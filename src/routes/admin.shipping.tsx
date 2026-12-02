@@ -1,3 +1,5 @@
+import { useScheduleExceptions } from "@/hooks/useScheduleExceptions";
+import { ExceptionBadge } from "@/components/admin/ScheduleExceptionNotice";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
@@ -39,6 +41,8 @@ function ShippingPage() {
   const { unreadTargets } = useAdminNotifications(300);
   const [statuses, setStatuses] = useState<string[]>(OPEN_STATUSES);
   const [search, setSearch] = useState("");
+  const [onlyExceptions, setOnlyExceptions] = useState(false);
+  const exceptions = useScheduleExceptions(!!isAdmin);
 
   async function markShipped(orderId: string) {
     const code = (tracking[orderId] ?? "").trim();
@@ -125,6 +129,7 @@ function ShippingPage() {
     const qd = q.replace(/\D/g, "");
     return orders.filter((o) => {
       if (!statuses.includes(o.status)) return false;
+      if (onlyExceptions && !exceptions[o.id]) return false;
       if (!matchesFulfillmentFilter(ff, { id: o.id, modality: modalityOfOrder(o), eventId: o.event_id, scheduledAt: o.scheduled_at, feeStatus: o.hand_delivery_fee_status }, unreadTargets)) return false;
       if (q) {
         const hay = [o.id, o.recipient_name, o.email, o.city, o.neighborhood, o.tracking_code, ...(o.order_items ?? []).map((i: any) => i.card_name)]
@@ -134,7 +139,7 @@ function ShippingPage() {
       }
       return true;
     });
-  }, [orders, statuses, ff, unreadTargets, search]);
+  }, [orders, statuses, ff, unreadTargets, search, onlyExceptions, exceptions]);
 
   const toggleAll = () => {
     setSelected((prev) =>
@@ -210,6 +215,7 @@ function ShippingPage() {
         <div className="no-print mb-6 space-y-3">
           <FulfillmentFilters value={ff} onChange={setFf} count={filtered.length} />
           <div className="rounded-lg border border-border bg-card p-3 flex flex-wrap items-center gap-2 text-xs">
+            <label className="flex items-center gap-1.5 rounded-md border border-amber-300 bg-amber-50 px-2 py-1"><input type="checkbox" checked={onlyExceptions} onChange={(e) => setOnlyExceptions(e.target.checked)} />Com exceção</label>
             <input
               type="search"
               value={search}
@@ -265,6 +271,7 @@ function ShippingPage() {
                         <p className="font-mono text-base font-bold">
                           #{o.id.slice(0, 8).toUpperCase()}
                         </p>
+                        {exceptions[o.id] && <ExceptionBadge reason={exceptions[o.id]} />}
                         <p className="text-xs text-muted-foreground">
                           {new Date(o.created_at).toLocaleDateString("pt-BR")}
                         </p>

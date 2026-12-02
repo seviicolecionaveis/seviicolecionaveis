@@ -18,6 +18,8 @@ import {
 import { notifyEventOrders } from "@/lib/event-notify.functions";
 import { AddEventOrderPanel, EventSlotChooser } from "@/components/admin/EventOrdersTools";
 import { canAddToEvent, EVENT_BLOCKED_MESSAGE } from "@/lib/event-hub";
+import { scheduleOverrides, validateExceptionReason } from "@/lib/schedule-exceptions";
+import { ScheduleExceptionNotice } from "@/components/admin/ScheduleExceptionNotice";
 import { markEventOrderDeliveredFn, removeOrderFromEventFn, rescheduleEventOrderFn } from "@/lib/event-hub.functions";
 import { eventDays, eventTimeRangeLabel, formatYmd, type PickupEvent } from "@/lib/events";
 import { ORDER_STATUS_LABELS } from "@/lib/order-status";
@@ -115,6 +117,7 @@ function EventosAdminPage() {
   const notifyFn = useServerFn(notifyEventOrders);
   const [adding, setAdding] = useState(false);
   const [moving, setMoving] = useState<{ id: string; at: string | null } | null>(null);
+  const [moveReason, setMoveReason] = useState("");
   const [rowBusy, setRowBusy] = useState<string | null>(null);
   const rescheduleFn = useServerFn(rescheduleEventOrderFn);
   const removeFn = useServerFn(removeOrderFromEventFn);
@@ -576,10 +579,11 @@ function EventosAdminPage() {
                     {moving?.id === o.id && (
                       <tr className="print:hidden"><td colSpan={6} className="py-2">
                         <EventSlotChooser event={selected} orders={orders} value={moving.at} onChange={(at) => setMoving({ id: o.id, at })} />
+                        {(() => { const r = moving.at ? scheduleOverrides({ mode: "event", at: moving.at }, selected) : []; return <ScheduleExceptionNotice rules={r} reason={moveReason} onReason={setMoveReason} />; })()}
                         <div className="mt-2 flex gap-2">
                           <button type="button" onClick={() => setMoving(null)} className="rounded border border-border px-2 py-1">Cancelar</button>
-                          <button type="button" disabled={!moving.at || rowBusy === o.id}
-                            onClick={() => moving.at && rowAction(o.id, () => rescheduleFn({ data: { eventId: selected.id, orderId: o.id, at: moving.at!, notifyClient: true } }), "Horário alterado.").then(() => setMoving(null))}
+                          <button type="button" disabled={!moving.at || rowBusy === o.id || !!validateExceptionReason(scheduleOverrides({ mode: "event", at: moving.at }, selected), moveReason)}
+                            onClick={() => moving.at && rowAction(o.id, () => rescheduleFn({ data: { eventId: selected.id, orderId: o.id, at: moving.at!, notifyClient: true, exceptionReason: moveReason || null } }), "Horário alterado.").then(() => setMoving(null))}
                             className="rounded bg-foreground px-2 py-1 text-background">Salvar horário</button>
                         </div>
                       </td></tr>

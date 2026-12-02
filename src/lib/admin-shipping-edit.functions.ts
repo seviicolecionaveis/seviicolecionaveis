@@ -25,15 +25,16 @@ export const adminEditOrderShippingFn = createServerFn({ method: "POST" })
       applyToStack: z.boolean(),
       selectedOrderIds: z.array(z.string().uuid()).min(1).max(500).optional(),
       operationKey: z.string().uuid().optional(),
+      exceptionReason: z.string().max(300).nullable().optional(),
     }).parse(d),
   )
   .handler(async ({ context, data }) => {
     const { data: isAdmin } = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
     if (!isAdmin) throw new Error("Acesso negado.");
     const { adminEditOrderShipping } = await import("@/lib/admin-shipping-edit.server");
-    const { orderId, notifyClient, applyToStack, selectedOrderIds, operationKey, ...input } = data;
+    const { orderId, notifyClient, applyToStack, selectedOrderIds, operationKey, exceptionReason, ...input } = data;
     return adminEditOrderShipping(
       { id: context.userId, email: (context.claims as any)?.email ?? null },
-      orderId, input, { notifyClient, applyToStack, selectedOrderIds, operationKey },
+      orderId, input, { notifyClient, applyToStack, selectedOrderIds, operationKey, exceptionReason, source: selectedOrderIds && selectedOrderIds.length > 1 ? "Editar envio/retirada (grupo)" : "Editar envio/retirada" },
     );
   });

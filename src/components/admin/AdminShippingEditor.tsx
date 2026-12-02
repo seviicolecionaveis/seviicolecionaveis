@@ -15,6 +15,8 @@ import { activePickupEvents, eventDays, eventSlotsForDay, formatYmd, type Pickup
 import { listFulfillmentCandidates } from "@/lib/fulfillment-groups.functions";
 import { FulfillmentOrderSelection } from "@/components/FulfillmentOrderSelection";
 import { ACTIVE_PICKUP_POINTS } from "@/lib/pickup-points";
+import { EXCEPTION_TOOLTIP, scheduleOverrides, validateExceptionReason } from "@/lib/schedule-exceptions";
+import { ScheduleExceptionNotice } from "@/components/admin/ScheduleExceptionNotice";
 
 const MODES: AdminShippingMode[] = ["pickup", "event", "delivery", "tracked", "stack"];
 const input = "w-full rounded-md border border-border bg-background px-2 py-1.5 text-sm";
@@ -47,21 +49,25 @@ export function AdminShippingEditor({ order, onSaved }: { order: any; onSaved: (
   const [orders, setOrders] = useState<any[]>([]);
   const [selectedOrderIds, setSelectedOrderIds] = useState<string[]>([]);
   const [operationKey, setOperationKey] = useState("");
+  const [reason, setReason] = useState("");
+  const [deliveryTime, setDeliveryTime] = useState(initLocal && order.schedule_kind === "delivery" ? initLocal.time : "19:00");
 
   useEffect(() => {
     if (!open) return;
     setOperationKey(crypto.randomUUID());
     candidates({ data: { orderId: order.id } }).then((rows) => { setOrders(rows); setSelectedOrderIds(rows.map((o) => o.id)); }).catch(() => toast.error("Não foi possível consultar os pedidos."));
-    (supabase as any).from("events").select("*").eq("active", true).order("start_date").then(({ data }: any) =>
+    (supabase as any).from("events").select("*").order("start_date").then(({ data }: any) =>
       setEvents((data ?? []).map((e: any) => ({
         ...e, start_time: String(e.start_time).slice(0, 5), end_time: String(e.end_time).slice(0, 5),
       }))),
     );
   }, [open]);
 
-  const availableEvents = useMemo(() => activePickupEvents(events), [events]);
+  // Admin vê todos os eventos; os fora da regra ficam marcados.
+  const activeIds = useMemo(() => new Set(activePickupEvents(events).map((e) => e.id)), [events]);
+  const availableEvents = events;
   const ev = availableEvents.find((e) => e.id === eventId) ?? null;
-  const at = date && (mode === "delivery" || slot) ? toIso(date, mode === "delivery" ? "19:00" : slot) : null;
+  const at = date && (mode === "delivery" ? deliveryTime : slot) ? toIso(date, mode === "delivery" ? deliveryTime : slot) : null;
   const payload: AdminShippingInput = {
     mode, at: ["pickup", "event", "delivery"].includes(mode) ? at : null,
     pickupPoint: mode === "pickup" ? (pickupPoint || null) : null,
@@ -72,7 +78,9 @@ export function AdminShippingEditor({ order, onSaved }: { order: any; onSaved: (
     shippingCents: mode === "tracked" && shippingReais.trim() ? Math.round(Number(shippingReais.replace(",", ".")) * 100) : null,
   };
   const error = validateAdminShippingInput(payload);
-  const warnings = useMemo(() => adminShippingWarnings(payload, ev), [JSON.stringify(payload), ev]);
+  const rules = useMemo(() => scheduleOverrides(payload, ev), [JSON.stringify(payload), ev]);
+  const warnings = useMemo(() => rules.length ? [] : adminShippingWarnings(payload, ev), [JSON.stringify(payload), ev, rules.length]);
+  const reasonError = validateExceptionReason(rules, reason);
 
   const currentText = cur
     ? `${ADMIN_SHIPPING_MODE_LABELS[cur].replace("Manter na ", "")}${order.scheduled_at ? ` — ${formatSchedule(order.schedule_kind, order.scheduled_at)}` : ""}`
@@ -82,7 +90,7 @@ export function AdminShippingEditor({ order, onSaved }: { order: any; onSaved: (
   async function submit() {
     setBusy(true);
     try {
-      const r = await save({ data: { orderId: order.id, ...payload, notifyClient, applyToStack, selectedOrderIds, operationKey } as any });
+      const r = await save({ data: { orderId: order.id, ...payload, notifyClient, applyToStack, selectedOrderIds, operationKey, exceptionReason: rules.length ? reason : null } as any });
       toast.success(r.updated > 1 ? `Envio/retirada atualizado em ${r.updated} pedidos.` : "Envio/retirada atualizado.");
       setOpen(false); setStep("edit"); onSaved();
     } catch (e) {
@@ -120,30 +128,29 @@ export function AdminShippingEditor({ order, onSaved }: { order: any; onSaved: (
               {ACTIVE_PICKUP_POINTS.map((k) => <option key={k} value={k}>{PICKUP_POINT_LABELS[k]}</option>)}
             </select>
             <input type="date" className={input} value={date} onChange={(e) => setDate(e.target.value)} />
-            <select className={input} value={slot} onChange={(e) => setSlot(e.target.value)}>
-              <option value="">Horário…</option>
-              {slotsFor("pickup").map((s) => <option key={s} value={s}>{s}</option>)}
-            </select>
+            <input type="time" aria-label="Horário da retirada" list="admin-pickup-slots" className={input} value={slot} onChange={(e) => setSlot(e.target.value)} title={EXCEPTION_TOOLTIP} />
+            <datalist id="admin-pickup-slots">{slotsFor("pickup").map((s) => <option key={s} value={s} />)}</datalist>
+            <p className="text-xs text-muted-foreground">Qualquer data/horário é aceito; fora da regra fica marcado como exceção.</p>
           </div>}
 
           {mode === "event" && <div className="space-y-2">
             <select className={input} value={ev?.id ?? ""} onChange={(e) => { setEventId(e.target.value); setDate(""); setSlot(""); }}>
               <option value="">Evento…</option>
-              {availableEvents.map((e) => <option key={e.id} value={e.id}>{e.name} — {formatYmd(e.start_date)}</option>)}
+              {availableEvents.map((e) => <option key={e.id} value={e.id} title={activeIds.has(e.id) ? undefined : EXCEPTION_TOOLTIP}>{activeIds.has(e.id) ? "" : "⚠ "}{e.name} — {formatYmd(e.start_date)}{activeIds.has(e.id) ? "" : " (fora da regra)"}</option>)}
             </select>
-            {ev && <select className={input} value={date} onChange={(e) => { setDate(e.target.value); setSlot(""); }}>
-              <option value="">Dia…</option>
-              {eventDays(ev).map((d) => <option key={d} value={d}>{formatYmd(d)}</option>)}
-            </select>}
-            {ev && date && <select className={input} value={slot} onChange={(e) => setSlot(e.target.value)}>
-              <option value="">Horário…</option>
-              {eventSlotsForDay(ev, date).map((s) => <option key={s} value={s}>{s}</option>)}
-            </select>}
+            {ev && <input type="date" aria-label="Dia no evento" list="admin-event-days" className={input} value={date} onChange={(e) => { setDate(e.target.value); setSlot(""); }} />}
+            {ev && <datalist id="admin-event-days">{eventDays(ev).map((d) => <option key={d} value={d} />)}</datalist>}
+            {ev && date && <input type="time" aria-label="Horário no evento" list="admin-event-slots" className={input} value={slot} onChange={(e) => setSlot(e.target.value)} title={EXCEPTION_TOOLTIP} />}
+            {ev && date && <datalist id="admin-event-slots">{eventSlotsForDay(ev, date).map((s) => <option key={s} value={s} />)}</datalist>}
+            {ev && <p className="text-xs text-muted-foreground">Dias do evento: {eventDays(ev).map(formatYmd).join(", ") || "—"}</p>}
           </div>}
 
           {mode === "delivery" && <div className="space-y-2">
             <label className="block text-xs text-muted-foreground">Quinta-feira da entrega (a partir das 19h)</label>
-            <input type="date" className={input} value={date} onChange={(e) => setDate(e.target.value)} />
+            <div className="grid grid-cols-2 gap-2">
+              <input type="date" aria-label="Data da entrega" className={input} value={date} onChange={(e) => setDate(e.target.value)} />
+              <input type="time" aria-label="Horário da entrega" className={input} value={deliveryTime} onChange={(e) => setDeliveryTime(e.target.value)} title={EXCEPTION_TOOLTIP} />
+            </div>
             <div className="grid grid-cols-3 gap-2">{A("street", "Rua")}{A("number", "Número")}{A("complement", "Complemento")}</div>
             <div className="grid grid-cols-3 gap-2">{A("neighborhood", "Bairro")}{A("city", "Cidade")}{A("state", "UF")}</div>
             <textarea className={input} placeholder="Informações adicionais" value={deliveryInfo} onChange={(e) => setDeliveryInfo(e.target.value)} />
@@ -160,6 +167,7 @@ export function AdminShippingEditor({ order, onSaved }: { order: any; onSaved: (
             <input className={input} inputMode="decimal" placeholder="Valor do frete (R$)" value={shippingReais} onChange={(e) => setShippingReais(e.target.value)} />
           </div>}
 
+          <ScheduleExceptionNotice rules={rules} reason={reason} onReason={setReason} />
           {warnings.map((w) => <p key={w} className="rounded-md border border-destructive/40 bg-destructive/10 px-2 py-1 text-xs font-semibold text-destructive">{w}</p>)}
 
           <label className="flex items-center gap-2"><input type="checkbox" checked={notifyClient} onChange={(e) => setNotifyClient(e.target.checked)} />Enviar e-mail de confirmação ao cliente</label>
@@ -171,6 +179,7 @@ export function AdminShippingEditor({ order, onSaved }: { order: any; onSaved: (
             <div className="rounded-md border border-primary p-3"><p className="text-xs font-bold uppercase tracking-widest text-primary mb-1">Novo</p>{newText}</div>
           </div>
           {warnings.map((w) => <p key={w} className="text-xs font-semibold text-destructive">{w} — confirmar mesmo assim?</p>)}
+          {rules.length > 0 && <div className="rounded-md border border-amber-400 bg-amber-50 p-3 text-xs text-amber-950"><strong>Exceção:</strong> {reason} — vale para {Math.max(selectedOrderIds.length, 1)} pedido(s) e ficará registrada no histórico.</div>}
           {applyToStack && <p className="text-xs text-muted-foreground">Será aplicado a todos os pedidos desta pilha. O prazo de 30 dias não muda.</p>}
           <FulfillmentOrderSelection orders={orders} selected={selectedOrderIds} onChange={setSelectedOrderIds} />
         </div>}
@@ -178,7 +187,7 @@ export function AdminShippingEditor({ order, onSaved }: { order: any; onSaved: (
         <DialogFooter>
           {step === "edit"
             ? <><Button variant="outline" onClick={() => setOpen(false)}>Cancelar</Button>
-                <Button disabled={!!error} onClick={() => setStep("review")}>Revisar</Button></>
+                <Button disabled={!!error || !!reasonError} onClick={() => setStep("review")}>Revisar</Button></>
             : <><Button variant="outline" disabled={busy} onClick={() => setStep("edit")}>Voltar</Button>
                 <Button disabled={busy || !selectedOrderIds.length} onClick={submit}>{busy && <Loader2 className="h-4 w-4 animate-spin" />}Confirmar alteração</Button></>}
         </DialogFooter>

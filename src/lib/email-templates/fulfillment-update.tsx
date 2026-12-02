@@ -24,6 +24,7 @@ interface Props {
   adminUrl?: string;
   customerUrl?: string;
   calendarUrl?: string;
+  exceptionNote?: string;
 }
 
 const WHATSAPP = "https://wa.me/5579981509552";
@@ -56,6 +57,7 @@ function FulfillmentUpdateEmail(p: Props) {
           {p.location && <><strong>Local:</strong> {p.location}<br /></>}
           {p.fee && <><strong>Taxa:</strong> {p.fee}<br /></>}
           {p.relatedOrders && <><strong>Pedidos incluídos:</strong> {p.relatedOrders}<br /></>}
+          {store && p.exceptionNote && <><strong>Agendamento excepcional:</strong> {p.exceptionNote}<br /></>}
         </Text>
       </Section>
       {store && (

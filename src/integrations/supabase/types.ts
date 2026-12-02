@@ -3427,6 +3427,61 @@ export type Database = {
         }
         Relationships: []
       }
+      schedule_exceptions: {
+        Row: {
+          admin_email: string | null
+          admin_id: string
+          affected_count: number
+          created_at: string
+          group_id: string | null
+          id: string
+          mode: string | null
+          new_value: string | null
+          operation_key: string | null
+          order_id: string
+          previous_value: string | null
+          reason: string
+          rules: string[]
+          scheduled_at: string | null
+          source: string
+        }
+        ComputedFields: never
+        Insert: {
+          admin_email?: string | null
+          admin_id: string
+          affected_count?: number
+          created_at?: string
+          group_id?: string | null
+          id?: string
+          mode?: string | null
+          new_value?: string | null
+          operation_key?: string | null
+          order_id: string
+          previous_value?: string | null
+          reason: string
+          rules: string[]
+          scheduled_at?: string | null
+          source: string
+        }
+        Update: {
+          admin_email?: string | null
+          admin_id?: string
+          affected_count?: number
+          created_at?: string
+          group_id?: string | null
+          id?: string
+          mode?: string | null
+          new_value?: string | null
+          operation_key?: string | null
+          order_id?: string
+          previous_value?: string | null
+          reason?: string
+          rules?: string[]
+          scheduled_at?: string | null
+          source?: string
+        }
+        Relationships: []
+      }
       sealed_products: {
         Row: {
           active: boolean

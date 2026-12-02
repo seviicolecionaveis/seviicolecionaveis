@@ -1,3 +1,4 @@
+import { OrderExceptionHistory } from "@/components/admin/ScheduleExceptionNotice";
 import { OrderProductLink } from "@/components/products/OrderProductLink";
 import { effectiveFulfillment } from "@/lib/fulfillment-groups";
 import { MANUAL_PAYMENT_METHODS, MANUAL_SOURCES } from "@/lib/manual-order";
@@ -670,6 +671,7 @@ function AdminOrderDetailPage() {
                 ? <AdminShippingEditor order={order} onSaved={load} />
                 : <span className="text-xs text-muted-foreground">Pedido entregue — edição bloqueada</span>}
             </div>
+            <OrderExceptionHistory orderId={order.id} refreshKey={order.updated_at} />
             {(order.shipping_edit_history ?? []).length > 0 && (
               <ul className="text-xs text-muted-foreground list-disc pl-4 space-y-0.5">
                 {(order.shipping_edit_history as any[]).map((h, i) => (

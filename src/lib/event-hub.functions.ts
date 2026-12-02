@@ -20,7 +20,7 @@ export const searchEventCandidatesFn = createServerFn({ method: "POST" })
 
 export const addOrdersToEventFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d) => z.object({ eventId: uuid, orderIds: z.array(uuid).min(1).max(50), includeStack: z.boolean(), at: z.string().datetime(), notifyClient: z.boolean() }).parse(d))
+  .inputValidator((d) => z.object({ eventId: uuid, orderIds: z.array(uuid).min(1).max(50), includeStack: z.boolean(), at: z.string().datetime(), notifyClient: z.boolean(), exceptionReason: z.string().max(300).nullable().optional() }).parse(d))
   .handler(async ({ context, data }) => {
     const admin = await adminOf(context);
     const { addOrdersToEvent } = await import("@/lib/event-hub.server");
@@ -29,7 +29,7 @@ export const addOrdersToEventFn = createServerFn({ method: "POST" })
 
 export const rescheduleEventOrderFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d) => z.object({ eventId: uuid, orderId: uuid, at: z.string().datetime(), notifyClient: z.boolean() }).parse(d))
+  .inputValidator((d) => z.object({ eventId: uuid, orderId: uuid, at: z.string().datetime(), notifyClient: z.boolean(), exceptionReason: z.string().max(300).nullable().optional() }).parse(d))
   .handler(async ({ context, data }) => {
     const admin = await adminOf(context);
     const { rescheduleEventOrder } = await import("@/lib/event-hub.server");

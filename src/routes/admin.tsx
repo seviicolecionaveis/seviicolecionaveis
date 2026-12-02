@@ -1,3 +1,5 @@
+import { useScheduleExceptions } from "@/hooks/useScheduleExceptions";
+import { ExceptionBadge } from "@/components/admin/ScheduleExceptionNotice";
 import { ORDER_STATUSES, ORDER_STATUS_LABELS, PAID_ORDER_STATUSES } from "@/lib/order-status";
 import { createFileRoute, Link, Outlet, useLocation, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
@@ -55,6 +57,8 @@ function AdminPage() {
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [groupFilter, setGroupFilter] = useState<string | null>(null);
+  const [onlyExceptions, setOnlyExceptions] = useState(false);
+  const exceptions = useScheduleExceptions(!!isAdmin);
   const ALL_STATUSES = [...STATUSES, "cancellation_requested"] as const;
   const [selectedStatuses, setSelectedStatuses] = useState<string[]>(() => {
     if (typeof window === "undefined") return [...ALL_STATUSES];
@@ -191,6 +195,7 @@ function AdminPage() {
 
   const filtered = orders.filter((o) => {
     if (groupFilter && o.fulfillment_group_id !== groupFilter) return false;
+    if (onlyExceptions && !exceptions[o.id]) return false;
     // Pedidos de leilão são geridos exclusivamente em /admin/pedidos-leilao
     if (o.origin === "auction") return false;
     if (!selectedStatuses.includes(o.status)) return false;
@@ -309,6 +314,7 @@ function AdminPage() {
             className="w-full rounded-lg border border-border bg-card py-2.5 pl-9 pr-4 text-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
           />
         </div>
+        <label className="mb-4 inline-flex items-center gap-1.5 rounded-md border border-amber-300 bg-amber-50 px-2 py-1 text-xs"><input type="checkbox" checked={onlyExceptions} onChange={(e) => setOnlyExceptions(e.target.checked)} />Com exceção</label>
 
         {loading ? (
           <p className="text-sm text-muted-foreground">Carregando...</p>
@@ -368,6 +374,7 @@ function AdminPage() {
                   <div className="flex-1 min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <p className="text-xs font-mono text-muted-foreground">#{o.id.slice(0, 8)}</p>
+                      {exceptions[o.id] && <ExceptionBadge reason={exceptions[o.id]} />}
                       <FulfillmentGroupBadge order={o} count={orders.filter((x) => x.fulfillment_group_id === o.fulfillment_group_id).length} onClick={() => setGroupFilter(o.fulfillment_group_id)} />
                       {o.origin === "manual" && <span className="inline-block rounded bg-foreground text-background px-1.5 py-0.5 text-[10px] font-bold uppercase">Manual</span>}
                       <ModalityBadge modality={modalityOfOrder(o)} scheduledAt={o.scheduled_at} unread={unreadTargets.has(o.id)} />

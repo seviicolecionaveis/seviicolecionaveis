@@ -36,6 +36,8 @@ export interface FulfillmentChange {
   notifyStore?: boolean; // padrão: true
   dedupeExtra?: string | null;
   reviewMessage?: string | null;
+  /** Só no e-mail da loja: agendamento excepcional feito pelo admin. */
+  exceptionNote?: string | null;
 }
 
 const SOURCE_LABEL = { customer: "pelo cliente", admin: "pelo admin", auto: "automático" } as const;
@@ -83,7 +85,7 @@ export async function notifyFulfillmentChange(c: FulfillmentChange): Promise<{ d
       target_type: c.targetType, target_id: c.targetId, target_code: c.code,
       customer_name: c.customerName ?? null, customer_email: c.customerEmail ?? null,
       modality: c.modality, scheduled_at: c.scheduledAt ?? null, event_id: c.eventId ?? null, event_name: c.eventName ?? null,
-      details: { when: c.when ?? null, location: c.location ?? null, before: c.before ?? null, related_orders: c.relatedOrders ?? [], review_message: c.reviewMessage ?? null },
+      details: { when: c.when ?? null, location: c.location ?? null, before: c.before ?? null, related_orders: c.relatedOrders ?? [], exception_note: c.exceptionNote ?? null, review_message: c.reviewMessage ?? null },
       dedupe_key: dedupeKey,
     }, { onConflict: "dedupe_key", ignoreDuplicates: true }).select("id");
     if (error) console.error("[fulfillment-alert] notification", error.message);
@@ -119,7 +121,7 @@ export async function notifyFulfillmentChange(c: FulfillmentChange): Promise<{ d
       templateData: {
         ...base, audience: "store", subject: `${fulfillmentTitle(c.action, c.modality)} · ${c.customerName ?? "Cliente"}`,
         sourceLabel: SOURCE_LABEL[c.source], customerEmail: c.customerEmail ?? undefined, customerPhone: c.customerPhone ?? undefined,
-        items: c.items, adminUrl, calendarUrl: c.calendarUrl ?? undefined,
+        items: c.items, adminUrl, calendarUrl: c.calendarUrl ?? undefined, exceptionNote: c.exceptionNote ?? undefined,
       },
     })).then((r) => ["store", r]));
   }

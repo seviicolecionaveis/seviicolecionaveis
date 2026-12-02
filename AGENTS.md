@@ -34,3 +34,4 @@ Regular-order statuses, labels, and paid-stage classification live in the browse
 - New pickup choices share browser-safe pickup-points availability and validation; retain historical address labels so existing bookings remain readable.
 
 - Mobile catalog navigation reuses SiteNav items in the scroll strip and accessible sheet, with phone-only CSS; this keeps destinations and desktop/tablet presentation shared and unchanged.
+- Admin schedule overrides: rules in src/lib/schedule-exceptions.ts (pure, tested); adminEditOrderShipping, manual orders and event-hub require a reason when any rule is overridden and append rows to the immutable schedule_exceptions table (server-only inserts, admin-only reads, update/delete blocked by trigger). Customer flows keep validateSchedule unchanged; Aracaju area check is never overridable.

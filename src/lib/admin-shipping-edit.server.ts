@@ -84,7 +84,7 @@ export async function adminEditOrderShipping(
   admin: { id: string; email: string | null },
   orderId: string,
   input: AdminShippingInput,
-  opts: { notifyClient: boolean; applyToStack: boolean; allowAnyMode?: boolean; selectedOrderIds?: string[]; operationKey?: string },
+  opts: { notifyClient: boolean; applyToStack: boolean; allowAnyMode?: boolean; selectedOrderIds?: string[]; operationKey?: string; exceptionReason?: string | null; source?: string },
 ) {
   const err = validateAdminShippingInput(input);
   if (err) throw new Error(err);
@@ -102,12 +102,21 @@ export async function adminEditOrderShipping(
     ev = toEvent(row);
   }
   const warnings = adminShippingWarnings(input, ev, now);
+  // Admin pode sobrepor regras de data/horário, mas sempre com motivo registrado.
+  const { scheduleOverrides, validateExceptionReason, describeRules } = await import("./schedule-exceptions");
+  const rules = scheduleOverrides(input, ev, now);
+  const reasonErr = validateExceptionReason(rules, opts.exceptionReason);
+  if (reasonErr) throw new Error(reasonErr);
+  const { recordScheduleExceptions } = await import("./schedule-exceptions.server");
+  const exceptionNote = rules.length ? `${opts.exceptionReason!.trim()} (${describeRules(rules)})` : null;
+  const source = opts.source ?? "Editar envio/retirada";
   if (opts.selectedOrderIds?.length) {
     const { canGroupOrder, effectiveFulfillment } = await import("./fulfillment-groups");
     const { data: selected, error: selectedError } = await db.from("orders").select("*").in("id", opts.selectedOrderIds);
     if (selectedError || selected?.length !== opts.selectedOrderIds.length || selected.some((x: any) => x.user_id !== o.user_id || !canGroupOrder(x))) throw new Error("Há pedidos que não podem ser incluídos.");
     if (input.mode === "tracked" && selected.length > 1) throw new Error("Frete agrupado exige uma nova cotação para todos os itens; confirme a cotação antes de continuar.");
     const { applyGroup } = await import("./fulfillment-groups.server");
+    const opKey = opts.operationKey ?? crypto.randomUUID();
     await applyGroup(opts.selectedOrderIds, {
       shipping_method: input.mode === "stack" ? "card_stack" : input.mode === "tracked" ? "fixed" : "arrange",
       schedule_kind: ["pickup", "event", "delivery"].includes(input.mode) ? input.mode : null,
@@ -115,7 +124,12 @@ export async function adminEditOrderShipping(
       notes: rebuildShippingNotes(effectiveFulfillment(o).notes, input, ev?.name),
       ...input.address, group_shipping_cents: input.mode === "delivery" ? 1500 : input.mode === "tracked" ? input.shippingCents ?? 0 : 0,
       hand_delivery_fee_status: input.mode === "delivery" ? input.feeStatus : null,
-    }, opts.operationKey ?? crypto.randomUUID(), { source: "admin", notifyClient: opts.notifyClient });
+    }, opKey, { source: "admin", notifyClient: opts.notifyClient });
+    await recordScheduleExceptions({
+      orderIds: opts.selectedOrderIds, groupId: o.fulfillment_group_id ?? null, operationKey: opKey, admin, rules,
+      reason: opts.exceptionReason ?? "", previous: describe(o), next: ADMIN_SHIPPING_MODE_LABELS[input.mode], mode: input.mode,
+      scheduledAt: input.at ?? null, source,
+    });
     return { updated: selected.length, warnings, after: ADMIN_SHIPPING_MODE_LABELS[input.mode] };
   }
 
@@ -137,6 +151,11 @@ export async function adminEditOrderShipping(
   const results = [];
   for (const t of targets) results.push(await applyToOrder(t, input, ev, admin, warnings, now));
   const main = results[0];
+  await recordScheduleExceptions({
+    orderIds: results.map((r) => r.order.id), groupId: o.fulfillment_group_id ?? null, operationKey: opts.operationKey ?? null,
+    admin, rules, reason: opts.exceptionReason ?? "", previous: main.before, next: main.after, mode: input.mode,
+    scheduledAt: input.at ?? null, source,
+  });
 
   // Alerta central: notificação no admin + e-mails (cliente opcional, loja sempre).
   const data = scheduleConfirmationData(main.order);
@@ -153,7 +172,7 @@ export async function adminEditOrderShipping(
       location: data?.address || null, before: main.before,
       relatedOrders: otherIds.length ? [`#${mo.id.slice(0, 8).toUpperCase()}`, ...otherIds] : undefined,
       calendarUrl: data?.calendarUrl ?? null, notifyClient: opts.notifyClient,
-      dedupeExtra: String(now.getTime()),
+      dedupeExtra: String(now.getTime()), exceptionNote,
     });
   } catch (e) { console.error("[admin-shipping-edit] alert", e); }
   return { updated: results.length, warnings, after: main.after };

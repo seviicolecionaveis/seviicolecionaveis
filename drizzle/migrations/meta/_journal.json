@@ -379,6 +379,13 @@
       "when": 1796242831978,
       "tag": "0053_hub_group_pix_storage",
       "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1796246592942,
+      "tag": "0054_schedule_exceptions",
+      "breakpoints": true
     }
   ]
 }

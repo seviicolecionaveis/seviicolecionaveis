@@ -1,3 +1,5 @@
+import { scheduleOverrides, validateExceptionReason } from "@/lib/schedule-exceptions";
+import { ScheduleExceptionNotice } from "@/components/admin/ScheduleExceptionNotice";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
@@ -150,7 +152,9 @@ function ManualOrderPage() {
     feeStatus: mode === "delivery" ? feeStatus : null,
     shippingCents: mode === "tracked" ? shippingCents : null,
   };
-  const shipError = shipPayload ? validateAdminShippingInput(shipPayload) : null;
+  const [exReason, setExReason] = useState("");
+  const exRules = shipPayload ? scheduleOverrides(shipPayload, ev) : [];
+  const shipError = (shipPayload ? validateAdminShippingInput(shipPayload) : null) ?? validateExceptionReason(exRules, exReason);
   const warnings = useMemo(() => shipPayload ? adminShippingWarnings(shipPayload, ev) : [], [JSON.stringify(shipPayload), ev]);
 
   const adjustments = {
@@ -174,7 +178,7 @@ function ManualOrderPage() {
           ? { userId: customer.userId, name: customer.name || customer.email, email: customer.email, phone: customer.phone, address: customer.address }
           : { userId: null, name: nc.name, email: nc.email, phone: nc.phone, address: ncAddr },
         items, adjustments, decrementStock, confirmStockOverride,
-        shipping: shipPayload ?? { mode: "later" },
+        shipping: shipPayload ? { ...shipPayload, exceptionReason: exRules.length ? exReason : null } : { mode: "later" },
         payment: { status: payStatus, method: payMethod, paidAt: paidAt ? new Date(paidAt).toISOString() : null, note: payNote },
         initialStatus: status as any, source, internalNotes: internal, sendEmail,
       } as any });
@@ -345,7 +349,8 @@ function ManualOrderPage() {
               <input className={inp} inputMode="decimal" placeholder="Valor do frete (R$)" value={shipText} onChange={(e) => setShipText(e.target.value)} />
             </div>}
             {mode === "later" && <p className="text-xs text-muted-foreground">O pedido fica sem modalidade até ser editado em "Editar envio/retirada".</p>}
-            {warnings.map((w) => <p key={w} className="rounded-md border border-destructive/40 bg-destructive/10 px-2 py-1 text-xs font-semibold text-destructive">{w}</p>)}
+            <ScheduleExceptionNotice rules={exRules} reason={exReason} onReason={setExReason} />
+            {!exRules.length && warnings.map((w) => <p key={w} className="rounded-md border border-destructive/40 bg-destructive/10 px-2 py-1 text-xs font-semibold text-destructive">{w}</p>)}
             {shipError && <p className="text-xs text-destructive">{shipError}</p>}
           </Section>
 

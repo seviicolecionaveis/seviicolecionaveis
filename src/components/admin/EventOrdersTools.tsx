@@ -6,6 +6,8 @@ import { toIso, MIN_LEAD_MS } from "@/lib/scheduling";
 import { slotCounts } from "@/lib/event-hub";
 import { OUT_OF_WINDOW_WARNING } from "@/lib/admin-shipping-edit";
 import { ORDER_STATUS_LABELS } from "@/lib/order-status";
+import { scheduleOverrides, validateExceptionReason } from "@/lib/schedule-exceptions";
+import { ScheduleExceptionNotice } from "@/components/admin/ScheduleExceptionNotice";
 import { addOrdersToEventFn, searchEventCandidatesFn } from "@/lib/event-hub.functions";
 
 type Candidate = Awaited<ReturnType<typeof searchEventCandidatesFn>>[number];
@@ -58,6 +60,8 @@ export function AddEventOrderPanel({ event, orders, onDone, onClose }: {
   const [notify, setNotify] = useState(true);
   const [step, setStep] = useState<"pick" | "confirm">("pick");
   const [busy, setBusy] = useState(false);
+  const [reason, setReason] = useState("");
+  const rules = at ? scheduleOverrides({ mode: "event", at }, event) : [];
 
   useEffect(() => {
     if (q.trim().replace(/^#/, "").length < 2) { setResults([]); return; }
@@ -77,7 +81,7 @@ export function AddEventOrderPanel({ event, orders, onDone, onClose }: {
     if (!at || !list.length || busy) return;
     setBusy(true);
     try {
-      const r = await add({ data: { eventId: event.id, orderIds: list.map((c) => c.id), includeStack, at, notifyClient: notify } });
+      const r = await add({ data: { eventId: event.id, orderIds: list.map((c) => c.id), includeStack, at, notifyClient: notify, exceptionReason: rules.length ? reason : null } });
       toast.success(`${r.added} pedido(s) adicionado(s) ao evento.${r.skipped ? ` ${r.skipped} já estavam no evento ou não podiam entrar.` : ""}`);
       onDone();
     } catch (e: any) { toast.error(e?.message ?? "Não foi possível adicionar."); }
@@ -116,7 +120,8 @@ export function AddEventOrderPanel({ event, orders, onDone, onClose }: {
                 <label className="flex items-center gap-2 text-xs"><input type="checkbox" className="accent-foreground" checked={includeStack} onChange={(e) => setIncludeStack(e.target.checked)} /> Incluir todos os pedidos desta pilha</label>
               )}
               <EventSlotChooser event={event} orders={orders} value={at} onChange={setAt} />
-              <button type="button" disabled={!at} onClick={() => setStep("confirm")} className="rounded-md bg-foreground px-4 py-2 text-xs font-semibold text-background disabled:opacity-40">Continuar</button>
+              <ScheduleExceptionNotice rules={rules} reason={reason} onReason={setReason} count={list.length} />
+              <button type="button" disabled={!at || !!validateExceptionReason(rules, reason)} onClick={() => setStep("confirm")} className="rounded-md bg-foreground px-4 py-2 text-xs font-semibold text-background disabled:opacity-40">Continuar</button>
             </>
           )}
         </>

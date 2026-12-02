@@ -175,6 +175,10 @@ export async function createManualOrder(admin: { id: string; email: string | nul
     }
     warnings = adminShippingWarnings(shipInput, ev, now);
   }
+  const { scheduleOverrides, validateExceptionReason } = await import("./schedule-exceptions");
+  const exRules = ship.mode === "later" ? [] : scheduleOverrides({ mode: ship.mode, at: ship.at }, ev, now);
+  const exErr = validateExceptionReason(exRules, (ship as any).exceptionReason);
+  if (exErr) return { ok: false as const, error: exErr };
 
   // Estoque: avisa e pede confirmação antes de seguir.
   const catalogIds = [...new Set(input.items.filter((i) => i.kind === "catalog").map((i) => i.cardId!))];
@@ -251,6 +255,14 @@ export async function createManualOrder(admin: { id: string; email: string | nul
     console.error("[manual-order] insert", error);
     throw new Error("Não foi possível criar o pedido.");
   }
+  if (exRules.length) {
+    const { recordScheduleExceptions } = await import("./schedule-exceptions.server");
+    await recordScheduleExceptions({
+      orderIds: [order.id], admin, rules: exRules, reason: (ship as any).exceptionReason ?? "",
+      previous: null, next: shipDesc, mode: ship.mode, scheduledAt: ship.at ?? null, source: "Pedido manual",
+    }).catch((e) => console.error("[manual-order] exception", e));
+  }
+
 
   const { data: cardRows } = catalogIds.filter((id) => UUID_RE.test(id)).length
     ? await db.from("cards").select("id, image, collection, card_number, finish, language, condition, liga_subcategory").in("id", catalogIds.filter((id) => UUID_RE.test(id)))

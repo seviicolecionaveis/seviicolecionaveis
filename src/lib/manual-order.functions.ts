@@ -61,6 +61,7 @@ const schema = z.object({
     deliveryInfo: z.string().max(500).nullable().optional(),
     feeStatus: z.enum(["pending", "confirmed"]).nullable().optional(),
     shippingCents: z.number().int().min(0).max(1_000_000).nullable().optional(),
+    exceptionReason: z.string().max(300).nullable().optional(),
   }),
   payment: z.object({
     status: z.enum(["pending", "paid"]),

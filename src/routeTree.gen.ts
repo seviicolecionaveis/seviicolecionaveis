@@ -57,6 +57,7 @@ import { Route as AdminEstoqueRouteImport } from './routes/admin.estoque'
 import { Route as AdminEventoRouteImport } from './routes/admin.evento'
 import { Route as AdminEventosRouteImport } from './routes/admin.eventos'
 import { Route as AdminEventosLojaRouteImport } from './routes/admin.eventos-loja'
+import { Route as AdminExcecoesRouteImport } from './routes/admin.excecoes'
 import { Route as AdminIntegrationsRouteImport } from './routes/admin.integrations'
 import { Route as AdminLeiloesRouteImport } from './routes/admin.leiloes'
 import { Route as AdminLeiloesWhatsappRouteImport } from './routes/admin.leiloes-whatsapp'
@@ -387,6 +388,11 @@ const AdminEventosRoute = AdminEventosRouteImport.update({
 const AdminEventosLojaRoute = AdminEventosLojaRouteImport.update({
   id: '/eventos-loja',
   path: '/eventos-loja',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminExcecoesRoute = AdminExcecoesRouteImport.update({
+  id: '/excecoes',
+  path: '/excecoes',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminIntegrationsRoute = AdminIntegrationsRouteImport.update({
@@ -912,6 +918,7 @@ export interface FileRoutesByFullPath {
   '/admin/evento': typeof AdminEventoRoute
   '/admin/eventos': typeof AdminEventosRoute
   '/admin/eventos-loja': typeof AdminEventosLojaRoute
+  '/admin/excecoes': typeof AdminExcecoesRoute
   '/admin/integrations': typeof AdminIntegrationsRoute
   '/admin/leiloes': typeof AdminLeiloesRoute
   '/admin/leiloes-whatsapp': typeof AdminLeiloesWhatsappRoute
@@ -1046,6 +1053,7 @@ export interface FileRoutesByTo {
   '/admin/evento': typeof AdminEventoRoute
   '/admin/eventos': typeof AdminEventosRoute
   '/admin/eventos-loja': typeof AdminEventosLojaRoute
+  '/admin/excecoes': typeof AdminExcecoesRoute
   '/admin/integrations': typeof AdminIntegrationsRoute
   '/admin/leiloes': typeof AdminLeiloesRoute
   '/admin/leiloes-whatsapp': typeof AdminLeiloesWhatsappRoute
@@ -1186,6 +1194,7 @@ export interface FileRoutesById {
   '/admin/evento': typeof AdminEventoRoute
   '/admin/eventos': typeof AdminEventosRoute
   '/admin/eventos-loja': typeof AdminEventosLojaRoute
+  '/admin/excecoes': typeof AdminExcecoesRoute
   '/admin/integrations': typeof AdminIntegrationsRoute
   '/admin/leiloes': typeof AdminLeiloesRoute
   '/admin/leiloes-whatsapp': typeof AdminLeiloesWhatsappRoute
@@ -1327,6 +1336,7 @@ export interface FileRouteTypes {
     | '/admin/evento'
     | '/admin/eventos'
     | '/admin/eventos-loja'
+    | '/admin/excecoes'
     | '/admin/integrations'
     | '/admin/leiloes'
     | '/admin/leiloes-whatsapp'
@@ -1461,6 +1471,7 @@ export interface FileRouteTypes {
     | '/admin/evento'
     | '/admin/eventos'
     | '/admin/eventos-loja'
+    | '/admin/excecoes'
     | '/admin/integrations'
     | '/admin/leiloes'
     | '/admin/leiloes-whatsapp'
@@ -1600,6 +1611,7 @@ export interface FileRouteTypes {
     | '/admin/evento'
     | '/admin/eventos'
     | '/admin/eventos-loja'
+    | '/admin/excecoes'
     | '/admin/integrations'
     | '/admin/leiloes'
     | '/admin/leiloes-whatsapp'
@@ -2114,6 +2126,13 @@ declare module '@tanstack/react-router' {
       path: '/eventos-loja'
       fullPath: '/admin/eventos-loja'
       preLoaderRoute: typeof AdminEventosLojaRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/excecoes': {
+      id: '/admin/excecoes'
+      path: '/excecoes'
+      fullPath: '/admin/excecoes'
+      preLoaderRoute: typeof AdminExcecoesRouteImport
       parentRoute: typeof AdminRoute
     }
     '/admin/integrations': {
@@ -2785,6 +2804,7 @@ interface AdminRouteChildren {
   AdminEventoRoute: typeof AdminEventoRoute
   AdminEventosRoute: typeof AdminEventosRoute
   AdminEventosLojaRoute: typeof AdminEventosLojaRoute
+  AdminExcecoesRoute: typeof AdminExcecoesRoute
   AdminIntegrationsRoute: typeof AdminIntegrationsRoute
   AdminLeiloesRoute: typeof AdminLeiloesRoute
   AdminLeiloesWhatsappRoute: typeof AdminLeiloesWhatsappRoute
@@ -2827,6 +2847,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminEventoRoute: AdminEventoRoute,
   AdminEventosRoute: AdminEventosRoute,
   AdminEventosLojaRoute: AdminEventosLojaRoute,
+  AdminExcecoesRoute: AdminExcecoesRoute,
   AdminIntegrationsRoute: AdminIntegrationsRoute,
   AdminLeiloesRoute: AdminLeiloesRoute,
   AdminLeiloesWhatsappRoute: AdminLeiloesWhatsappRoute,

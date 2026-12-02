@@ -55,7 +55,7 @@ export async function searchEventCandidates(eventId: string, rawQuery: string) {
   });
 }
 
-export async function addOrdersToEvent(admin: Admin, input: { eventId: string; orderIds: string[]; includeStack: boolean; at: string; notifyClient: boolean }) {
+export async function addOrdersToEvent(admin: Admin, input: { eventId: string; orderIds: string[]; includeStack: boolean; at: string; notifyClient: boolean; exceptionReason?: string | null }) {
   const ev = await loadEvent(input.eventId);
   if (!canAddToEvent(ev)) throw new Error(EVENT_BLOCKED_MESSAGE);
   const ids = new Set(input.orderIds);
@@ -81,7 +81,7 @@ export async function addOrdersToEvent(admin: Admin, input: { eventId: string; o
     const { data: claimed } = await (o.event_id ? claim.neq("event_id", input.eventId) : claim.is("event_id", null)).select("id");
     if (!claimed?.length) { skipped.push(id); continue; }
     try {
-      const r = await adminEditOrderShipping(admin, id, { mode: "event", eventId: input.eventId, at: input.at }, { notifyClient: input.notifyClient, applyToStack: false, allowAnyMode: true });
+      const r = await adminEditOrderShipping(admin, id, { mode: "event", eventId: input.eventId, at: input.at }, { notifyClient: input.notifyClient, applyToStack: false, allowAnyMode: true, exceptionReason: input.exceptionReason, source: "Inclusão manual no evento" });
       r.warnings.forEach((w: string) => warnings.add(w));
       added.push(id);
     } catch (e) {
@@ -92,11 +92,11 @@ export async function addOrdersToEvent(admin: Admin, input: { eventId: string; o
   return { added: added.length, skipped: skipped.length, warnings: [...warnings] };
 }
 
-export async function rescheduleEventOrder(admin: Admin, input: { eventId: string; orderId: string; at: string; notifyClient: boolean }) {
+export async function rescheduleEventOrder(admin: Admin, input: { eventId: string; orderId: string; at: string; notifyClient: boolean; exceptionReason?: string | null }) {
   const { data: o } = await db().from("orders").select("event_id, status").eq("id", input.orderId).maybeSingle();
   if (!o || o.event_id !== input.eventId) throw new Error("Pedido não está neste evento.");
   const { adminEditOrderShipping } = await import("@/lib/admin-shipping-edit.server");
-  const r = await adminEditOrderShipping(admin, input.orderId, { mode: "event", eventId: input.eventId, at: input.at }, { notifyClient: input.notifyClient, applyToStack: false, allowAnyMode: true });
+  const r = await adminEditOrderShipping(admin, input.orderId, { mode: "event", eventId: input.eventId, at: input.at }, { notifyClient: input.notifyClient, applyToStack: false, allowAnyMode: true, exceptionReason: input.exceptionReason, source: "Reagendar no evento" });
   return { warnings: r.warnings };
 }
 
