@@ -114,3 +114,4 @@
 ## Home e cabeçalho no celular
 - [x] Compactar cabeçalho/selos, menu horizontal com setas e painel completo, banner inteiro e WhatsApp seguro; estilos exclusivos de celular.
 - [x] Conferir 360/390/430px e telas deitadas correspondentes, além de 320px; setas, submenus, fechamento/navegação, conta/carrinho/filtros autenticados e deslize do banner conferidos sem compras. Desktop/tablet mantêm dimensões anteriores; nenhuma rolagem lateral nos celulares testados.
+- [ ] Entrega em mãos R$25 para Barra dos Coqueiros e Marcos Freire 1/2 (regras, telas, banco)

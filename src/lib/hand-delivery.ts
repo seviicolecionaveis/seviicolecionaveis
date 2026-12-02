@@ -1,24 +1,61 @@
 // Regras da Entrega em mãos: área (Aracaju/SE) e status do pagamento da taxa (só admin confirma).
 
 export const HAND_DELIVERY_AREA_MESSAGE =
-  "A Entrega em mãos é feita somente em Aracaju/SE. Escolha outra forma de receber seus pedidos.";
+  "A Entrega em mãos é feita somente em Aracaju, Barra dos Coqueiros e Marcos Freire 1 e 2 (Nossa Senhora do Socorro). Escolha outra forma de receber seus pedidos.";
 export const HAND_DELIVERY_OUT_OF_AREA_WARNING = "Endereço fora da área de entrega";
 
 function norm(s: string | null | undefined): string {
   return (s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ").trim().toLowerCase();
 }
 
-export interface AreaAddress { city?: string | null; state?: string | null; cep?: string | null }
+export interface AreaAddress { city?: string | null; state?: string | null; cep?: string | null; neighborhood?: string | null }
+
+export const HAND_DELIVERY_FEE_ARACAJU_CENTS = 1500;
+export const HAND_DELIVERY_FEE_METRO_CENTS = 2500;
+
+function isSergipe(a: AreaAddress): boolean {
+  const st = norm(a.state);
+  return st === "se" || st === "sergipe";
+}
+
+/** Marcos Freire 1 ou 2 (aceita "Marcos Freire", "I", "II", "1", "2"); nunca o 3/III. */
+export function isMarcosFreire12(neighborhood: string | null | undefined): boolean {
+  const n = norm(neighborhood).replace(/^(conjunto|conj\.?|cj\.?)\s+/, "");
+  const m = n.match(/^marcos freire(?:\s+(.*))?$/);
+  if (!m) return false;
+  const rest = (m[1] ?? "").trim();
+  return ["", "1", "2", "i", "ii"].includes(rest);
+}
+
+/** Barra dos Coqueiros/SE ou Nossa Senhora do Socorro/SE (somente Marcos Freire 1 e 2). */
+export function isHandDeliveryMetroArea(a: AreaAddress | null | undefined): boolean {
+  if (!a || !isSergipe(a)) return false;
+  const city = norm(a.city).replace(/^n\.? ?s(ra)?\.? /, "nossa senhora ");
+  if (city === "barra dos coqueiros") return true;
+  if (city === "nossa senhora do socorro" || city === "socorro") return isMarcosFreire12(a.neighborhood);
+  return false;
+}
 
 /** Aracaju/SE, tolerante a acentos, maiúsculas e espaços. Se houver CEP, ele precisa ser de Aracaju (49000-000 a 49099-999). */
-export function isHandDeliveryArea(a: AreaAddress | null | undefined): boolean {
+export function isHandDeliveryAracaju(a: AreaAddress | null | undefined): boolean {
   if (!a) return false;
   if (norm(a.city) !== "aracaju") return false;
-  const st = norm(a.state);
-  if (st !== "se" && st !== "sergipe") return false;
+  if (!isSergipe(a)) return false;
   const cep = (a.cep ?? "").replace(/\D/g, "");
   if (cep.length === 8 && !cep.startsWith("490")) return false;
   return true;
+}
+
+/** Área atendida pela Entrega em mãos (Aracaju + Barra dos Coqueiros + Marcos Freire 1/2). */
+export function isHandDeliveryArea(a: AreaAddress | null | undefined): boolean {
+  return isHandDeliveryAracaju(a) || isHandDeliveryMetroArea(a);
+}
+
+/** Taxa da Entrega em mãos pelo endereço: R$15 Aracaju, R$25 Barra/Marcos Freire; null fora da área. */
+export function handDeliveryFeeCents(a: AreaAddress | null | undefined): number | null {
+  if (isHandDeliveryAracaju(a)) return HAND_DELIVERY_FEE_ARACAJU_CENTS;
+  if (isHandDeliveryMetroArea(a)) return HAND_DELIVERY_FEE_METRO_CENTS;
+  return null;
 }
 
 export type HandDeliveryFeeStatus = "pending" | "confirmed";
