@@ -372,6 +372,13 @@
       "when": 1795193707237,
       "tag": "0052_hub_auxiliary_structure",
       "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "7",
+      "when": 1796242831978,
+      "tag": "0053_hub_group_pix_storage",
+      "breakpoints": true
     }
   ]
 }

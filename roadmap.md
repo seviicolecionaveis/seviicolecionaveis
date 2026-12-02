@@ -4,6 +4,8 @@
 - [ ] Corrigir leituras relacionadas e avanço das rotinas com testes isolados; aguarda aprovação da ampliação que envolve pagamentos e comunicações. Não executar operações na loja nem alterar pedidos concluídos.
 
 ## Hub de Retirada e Envio
+- [x] Estrutura segura de Pix por grupo aplicada em 02/12/2026 após backup privado e testes descartáveis de RLS, valor, identidade, concorrência e acesso revogado; 49 testes existentes passaram, sem cobranças reais.
+- [x] Grupo #74 vinculado somente ao controle auxiliar de R$15 pendentes; recuperação autenticada conferiu os dois pedidos integralmente antes/depois, preservando endereço e agenda de 03/12 às 19h. Nenhum Pix gerado.
 - [x] Investigar páginas, grupos, calendários, pagamentos, notificações e permissões existentes sem alterar dados ou fluxos; estrutura consultada em modo somente leitura.
 - [x] Plano apresentado e aprovado; leilões pagos somente leitura nos campos originais.
 - [x] Regras puras iniciais de elegibilidade, cidade, prazo, reagendamento pago e classificação de Pix implementadas com testes, sem ativar fluxos ou alterar pedidos.
