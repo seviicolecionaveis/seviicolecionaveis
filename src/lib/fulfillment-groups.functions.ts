@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { canGroupOrder, effectiveFulfillment } from "./fulfillment-groups";
+import { handDeliveryFeeCents } from "./hand-delivery";
 import { validatePickupPoint } from "./pickup-points";
 
 export const listFulfillmentCandidates = createServerFn({ method: "POST" })
@@ -20,7 +21,9 @@ export const listFulfillmentCandidates = createServerFn({ method: "POST" })
     }
     const { data: rows, error } = await context.supabase.from("orders").select("*, order_items(card_name,quantity)").eq("user_id", userId).order("created_at");
     if (error) throw new Error("Não foi possível consultar os pedidos.");
-    return (rows ?? []).filter(canGroupOrder).map(effectiveFulfillment);
+    const { data: deliveryAddress, error: addressError } = await context.supabase.from("addresses").select("cep,street,number,complement,neighborhood,city,state").eq("user_id", userId).order("is_default", { ascending: false }).limit(1).maybeSingle();
+    if (addressError) throw new Error("Não foi possível consultar o endereço de entrega.");
+    return (rows ?? []).filter(canGroupOrder).map((row) => ({ ...effectiveFulfillment(row), delivery_address: deliveryAddress ?? row }));
   });
 
 export const chooseOrderFulfillment = createServerFn({ method: "POST" })
@@ -67,8 +70,8 @@ export const chooseOrderFulfillment = createServerFn({ method: "POST" })
     }
     return applyGroup(data.orderIds, {
       shipping_method: "arrange", schedule_kind: data.kind, scheduled_at: data.at, event_id: data.kind === "event" ? data.eventId : null,
-      notes: data.kind === "event" ? `Retirada em eventos: ${eventName}.` : data.kind === "pickup" ? `Retirada em mãos: ${data.pickupPoint === "aeroporto" ? "Aeroporto" : "Aruana"}.` : "Entrega em mãos — taxa de R$15 via Pix.",
+      notes: data.kind === "event" ? `Retirada em eventos: ${eventName}.` : data.kind === "pickup" ? `Retirada em mãos: ${data.pickupPoint === "aeroporto" ? "Aeroporto" : "Aruana"}.` : `Entrega em mãos — taxa de R$${((handDeliveryFeeCents(address) ?? 0) / 100).toFixed(2).replace(".", ",")} via Pix.`,
       ...Object.fromEntries(["cep", "street", "number", "complement", "neighborhood", "city", "state"].map((k) => [k, address[k] ?? null])),
-      group_shipping_cents: data.kind === "delivery" ? 1500 : 0, hand_delivery_fee_status: data.kind === "delivery" ? "pending" : null,
+      group_shipping_cents: data.kind === "delivery" ? handDeliveryFeeCents(address) : 0, hand_delivery_fee_status: data.kind === "delivery" ? "pending" : null,
     }, data.key, { existingId: data.existingId });
   });

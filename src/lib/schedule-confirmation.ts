@@ -1,5 +1,7 @@
 import { formatSchedule, type ScheduleKind } from "./scheduling";
 
+import { recordedHandDeliveryFeeCents } from "./hand-delivery";
+
 export const SCHEDULE_EMAIL_SETTING = "schedule_confirmation_email";
 
 export interface ScheduledOrder {
@@ -16,6 +18,7 @@ export interface ScheduledOrder {
   state?: string | null;
   notes?: string | null;
   hand_delivery_fee_status?: string | null;
+  group_shipping_cents?: number | null;
 }
 
 export function scheduleConfirmationData(order: ScheduledOrder) {
@@ -55,6 +58,7 @@ export function scheduleConfirmationData(order: ScheduledOrder) {
   return {
     orderId: order.id, recipientName: order.recipient_name ?? "Cliente", service, when, address,
     delivery: kind === "delivery",
+    deliveryFeeCents: recordedHandDeliveryFeeCents(order),
     deliveryFeePending: kind === "delivery" && !["paid", "confirmed"].includes(order.hand_delivery_fee_status ?? ""),
     calendarUrl: `https://calendar.google.com/calendar/render?${params.toString()}`,
   };

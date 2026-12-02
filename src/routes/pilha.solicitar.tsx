@@ -16,9 +16,9 @@ import { ScheduleSlotPicker } from "@/components/ScheduleSlotPicker";
 import { listActiveEvents } from "@/lib/events.functions";
 import { validateEventSchedule, type PickupEvent } from "@/lib/events";
 import { toast } from "sonner";
-import { isHandDeliveryArea, HAND_DELIVERY_AREA_MESSAGE } from "@/lib/hand-delivery";
+import { isHandDeliveryArea, handDeliveryFeeCents, HAND_DELIVERY_AREA_MESSAGE } from "@/lib/hand-delivery";
 import { copyToClipboard } from "@/lib/clipboard";
-import { HAND_DELIVERY_FEE_CENTS, HAND_DELIVERY_PIX_KEY, formatSchedule } from "@/lib/scheduling";
+import { HAND_DELIVERY_PIX_KEY, formatSchedule } from "@/lib/scheduling";
 import { SERVICE_ORDER_METHOD_LABEL, SERVICE_ORDER_METHOD_DESC } from "@/lib/fulfillment-labels";
 import logoUrl from "@/assets/logo.webp";
 import { PICKUP_POINT_LABELS } from "@/lib/admin-shipping-edit";
@@ -82,7 +82,7 @@ function SolicitarPage() {
   const [city, setCity] = useState("");
   const [state, setState] = useState("");
   const [notes, setNotes] = useState("");
-  const handDeliveryEligible = isHandDeliveryArea({ city, state, cep });
+  const handDeliveryEligible = isHandDeliveryArea({ city, state, cep, neighborhood });
   useEffect(() => {
     if (!handDeliveryEligible && method === "app") {
       setMethod("correios");
@@ -592,7 +592,7 @@ function SolicitarPage() {
                 <ScheduleSlotPicker kind="delivery" value={scheduleIso} onChange={setScheduleIso} />
                 <div className="rounded-md border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900 space-y-1">
                   <p className="font-semibold">
-                    Taxa de entrega: R$ {(HAND_DELIVERY_FEE_CENTS / 100).toFixed(2).replace(".", ",")} via Pix
+                    Taxa de entrega: R$ {((handDeliveryFeeCents({ city, state, cep, neighborhood }) ?? 0) / 100).toFixed(2).replace(".", ",")} via Pix
                   </p>
                   <p>
                     Chave Pix: <span className="font-mono font-semibold">{HAND_DELIVERY_PIX_KEY}</span>
@@ -650,7 +650,7 @@ function SolicitarPage() {
               </div>
               {method === "app" && totalCents === 0 && (
                 <p className="text-xs text-muted-foreground mt-1">
-                  Sem cobrança online — a taxa de R$ {(HAND_DELIVERY_FEE_CENTS / 100).toFixed(2).replace(".", ",")} é paga via Pix e confirmada pela loja.
+                  Sem cobrança online — a taxa de R$ {((handDeliveryFeeCents({ city, state, cep, neighborhood }) ?? 0) / 100).toFixed(2).replace(".", ",")} é paga via Pix e confirmada pela loja.
                 </p>
               )}
             </div>
@@ -725,7 +725,7 @@ function SolicitarPage() {
         {result.whatsappUrl && (
           <div className="space-y-3">
             <p className="text-sm">
-              Solicitação registrada. Pague a taxa de R$ {(HAND_DELIVERY_FEE_CENTS / 100).toFixed(2).replace(".", ",")} via Pix
+              Solicitação registrada. Pague a taxa de R$ {((handDeliveryFeeCents({ city, state, cep, neighborhood }) ?? 0) / 100).toFixed(2).replace(".", ",")} via Pix
               (chave: <span className="font-mono font-semibold">{HAND_DELIVERY_PIX_KEY}</span>) e envie o comprovante no WhatsApp da loja:
             </p>
             <a

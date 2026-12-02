@@ -4216,6 +4216,7 @@ export type Database = {
         Returns: Json
       }
       fulfillment_rebalance: { Args: { p_group: string }; Returns: undefined }
+      hand_delivery_fee_cents: { Args: { p: Json }; Returns: number }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]

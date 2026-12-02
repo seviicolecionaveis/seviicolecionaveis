@@ -379,7 +379,7 @@ function AdminPage() {
                       {o.origin === "manual" && <span className="inline-block rounded bg-foreground text-background px-1.5 py-0.5 text-[10px] font-bold uppercase">Manual</span>}
                       <ModalityBadge modality={modalityOfOrder(o)} scheduledAt={o.scheduled_at} unread={unreadTargets.has(o.id)} />
                       {o.schedule_kind === "delivery" && <HandDeliveryFeeBadge status={(o as any).hand_delivery_fee_status} />}
-                      {o.schedule_kind === "delivery" && !isHandDeliveryArea({ city: o.city, state: o.state, cep: (o as any).cep }) && (
+                      {o.schedule_kind === "delivery" && !isHandDeliveryArea(o) && (
                         <span className="inline-block rounded bg-destructive/10 text-destructive px-1.5 py-0.5 text-[10px] font-bold">{HAND_DELIVERY_OUT_OF_AREA_WARNING}</span>
                       )}
                       {o.reschedule_required && <span className="inline-block rounded bg-amber-100 text-amber-900 px-1.5 py-0.5 text-[10px] font-bold">Retirada reaberta</span>}

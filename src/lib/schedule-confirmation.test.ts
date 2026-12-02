@@ -7,6 +7,18 @@ const order: ScheduledOrder = {
   street: "Rua A", number: "10", city: "Aracaju", state: "SE",
 };
 describe("confirmação de agendamento", () => {
+  it("taxa de Aracaju na confirmação é R$15", () => {
+    expect(scheduleConfirmationData(order)?.deliveryFeeCents).toBe(1500);
+  });
+  it("taxa de Barra na confirmação é R$25", () => {
+    expect(scheduleConfirmationData({ ...order, city: "Barra dos Coqueiros" })?.deliveryFeeCents).toBe(2500);
+  });
+  it("taxa de Marcos Freire 1 na confirmação é R$25", () => {
+    expect(scheduleConfirmationData({ ...order, city: "Nossa Senhora do Socorro", neighborhood: "Marcos Freire 1" })?.deliveryFeeCents).toBe(2500);
+  });
+  it("taxa de Marcos Freire 2 na confirmação é R$25", () => {
+    expect(scheduleConfirmationData({ ...order, city: "Nossa Senhora do Socorro", neighborhood: "Marcos Freire 2" })?.deliveryFeeCents).toBe(2500);
+  });
   it("inclui serviço, data e horário, endereço e número do pedido", () => {
     const data = scheduleConfirmationData(order);
     expect(data?.service).toBe("Entrega em mãos");

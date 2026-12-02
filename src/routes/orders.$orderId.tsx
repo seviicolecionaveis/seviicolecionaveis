@@ -5,6 +5,7 @@ import { BuyerReceiptConfirmation } from "@/components/BuyerReceiptConfirmation"
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { formatSchedule, HAND_DELIVERY_PIX_KEY, STORE_WHATSAPP } from "@/lib/scheduling";
 import { isHandDeliveryFeePaid } from "@/lib/hand-delivery";
+import { recordedHandDeliveryFeeCents } from "@/lib/hand-delivery";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
@@ -537,7 +538,7 @@ function OrderDetailPage() {
             {(order as any).schedule_kind === "delivery" && (
               <>
                 <p className="text-xs text-muted-foreground">
-                  Taxa de entrega: <strong>R$ 15,00</strong> via Pix para a chave{" "}
+                  Taxa de entrega: <strong>R$ {(recordedHandDeliveryFeeCents(order) / 100).toFixed(2).replace(".", ",")}</strong> via Pix para a chave{" "}
                   <span className="font-mono font-semibold text-foreground">{HAND_DELIVERY_PIX_KEY}</span>.{" "}
                   Status:{" "}
                   <strong>{isHandDeliveryFeePaid((order as any).hand_delivery_fee_status) ? "pagamento confirmado" : "aguardando confirmação de pagamento"}</strong>

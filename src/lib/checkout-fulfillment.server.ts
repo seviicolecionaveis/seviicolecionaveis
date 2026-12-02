@@ -1,6 +1,7 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { notifyGroup } from "./fulfillment-groups.server";
 import { notifyFulfillmentChange } from "./fulfillment-alerts.server";
+import { handDeliveryFeeCents } from "./hand-delivery";
 import { modalityOfOrder } from "./fulfillment-alerts";
 
 /** Store the intent only. Earlier orders must not change until this order is paid. */
@@ -9,7 +10,7 @@ export async function saveCheckoutFulfillment(orderId: string, userId: string, d
   const db = supabaseAdmin as any;
   const { error } = await db.rpc("save_checkout_fulfillment_intent", {
     p_order: orderId, p_user: userId, p_ids: [...new Set(data.schedule.orderIds)], p_existing: data.schedule.groupId ?? null,
-    p_choice: { shipping_method: data.shippingMethod, schedule_kind: data.schedule.kind, scheduled_at: data.schedule.at, event_id: data.schedule.eventId ?? null, notes: data.notes ?? null, ...data.address, group_shipping_cents: data.schedule.kind === "delivery" ? 1500 : 0, hand_delivery_fee_status: data.schedule.kind === "delivery" ? "pending" : null },
+    p_choice: { shipping_method: data.shippingMethod, schedule_kind: data.schedule.kind, scheduled_at: data.schedule.at, event_id: data.schedule.eventId ?? null, notes: data.notes ?? null, ...data.address, group_shipping_cents: data.schedule.kind === "delivery" ? handDeliveryFeeCents(data.address) : 0, hand_delivery_fee_status: data.schedule.kind === "delivery" ? "pending" : null },
   });
   if (error) throw new Error("Os pedidos selecionados mudaram. Confira o agrupamento novamente.");
 }

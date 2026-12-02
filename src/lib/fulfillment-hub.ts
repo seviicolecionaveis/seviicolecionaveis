@@ -1,5 +1,5 @@
 import { isPaidOrderStatus } from "./order-status";
-import { isHandDeliveryArea, isAracajuCep, isHandDeliveryFeePaid, type AreaAddress } from "./hand-delivery";
+import { isHandDeliveryArea, isHandDeliveryAracaju, isAracajuCep, isHandDeliveryFeePaid, type AreaAddress } from "./hand-delivery";
 import { addDaysYmd, HAND_DELIVERY_FEE_CENTS, localParts, MIN_LEAD_MS, toIso, validateSchedule } from "./scheduling";
 
 /** Hub rules do not modify an order, a payment, or a stack deadline. */
@@ -27,7 +27,7 @@ export function hubModes(address: AreaAddress | null, activeStack: boolean): Hub
   if (isHandDeliveryArea(address)) modes.push("delivery");
   // No shipping quote without an address; malformed/unknown locality is not a permission.
   if (address?.city?.trim() && address.state?.trim() && /^\d{8}$/.test((address.cep ?? "").replace(/\D/g, ""))
-    && !isAracajuCep(address.cep) && !isHandDeliveryArea({ ...address, cep: null })) modes.push("tracked");
+    && !isAracajuCep(address.cep) && !isHandDeliveryAracaju({ ...address, cep: null })) modes.push("tracked");
   if (activeStack) modes.push("stack");
   return modes;
 }

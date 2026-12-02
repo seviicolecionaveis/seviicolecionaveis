@@ -16,6 +16,7 @@ import { listFulfillmentCandidates } from "@/lib/fulfillment-groups.functions";
 import { FulfillmentOrderSelection } from "@/components/FulfillmentOrderSelection";
 import { ACTIVE_PICKUP_POINTS } from "@/lib/pickup-points";
 import { EXCEPTION_TOOLTIP, scheduleOverrides, validateExceptionReason } from "@/lib/schedule-exceptions";
+import { handDeliveryFeeCents } from "@/lib/hand-delivery";
 import { ScheduleExceptionNotice } from "@/components/admin/ScheduleExceptionNotice";
 
 const MODES: AdminShippingMode[] = ["pickup", "event", "delivery", "tracked", "stack"];
@@ -155,8 +156,8 @@ export function AdminShippingEditor({ order, onSaved }: { order: any; onSaved: (
             <div className="grid grid-cols-3 gap-2">{A("neighborhood", "Bairro")}{A("city", "Cidade")}{A("state", "UF")}</div>
             <textarea className={input} placeholder="Informações adicionais" value={deliveryInfo} onChange={(e) => setDeliveryInfo(e.target.value)} />
             <select className={input} value={feeStatus} onChange={(e) => setFeeStatus(e.target.value as any)}>
-              <option value="pending">Pix de R$ 15 — Pendente</option>
-              <option value="confirmed">Pix de R$ 15 — Pago</option>
+              <option value="pending">Pix de R$ {((handDeliveryFeeCents(addr) ?? 0) / 100).toFixed(2).replace(".", ",")} — Pendente</option>
+              <option value="confirmed">Pix de R$ {((handDeliveryFeeCents(addr) ?? 0) / 100).toFixed(2).replace(".", ",")} — Pago</option>
             </select>
           </div>}
 

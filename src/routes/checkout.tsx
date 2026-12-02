@@ -18,7 +18,7 @@ import {
 import { getMpCustomerForCheckout } from "@/lib/saved-cards.functions";
 import { getShippingQuotes } from "@/utils/shipping.functions";
 import { toast } from "sonner";
-import { isHandDeliveryArea, HAND_DELIVERY_AREA_MESSAGE, isAracajuCep } from "@/lib/hand-delivery";
+import { isHandDeliveryArea, handDeliveryFeeCents, HAND_DELIVERY_AREA_MESSAGE, isAracajuCep } from "@/lib/hand-delivery";
 import { Copy, Check, QrCode, CreditCard, Loader2, ShieldCheck, Sparkles, MessageCircle, X } from "lucide-react";
 import { trackEvent } from "@/lib/analytics";
 import { TrustBadges } from "@/components/TrustBadges";
@@ -182,7 +182,7 @@ function CheckoutPage() {
   useEffect(() => {
     if (aracajuNoCorreios && shipping === "fixed") setShipping("arrange");
   }, [aracajuNoCorreios, shipping]);
-  const handDeliveryEligible = isHandDeliveryArea({ city: form.city, state: form.state, cep: form.cep });
+  const handDeliveryEligible = isHandDeliveryArea(form);
   useEffect(() => {
     if (!handDeliveryEligible && pickupPoint === "app") {
       setPickupPoint(null);
@@ -498,7 +498,7 @@ function CheckoutPage() {
   const PICKUP_LABELS: Record<"aruana" | "aeroporto" | "app" | "evento", string> = {
     aruana: "Aruana — Rua Josepha Andrade Irmã Fontes, 600, Residencial Vista Aruana",
     aeroporto: "Aeroporto — Av. Silvério Leite Fontes, 1128, Palm Ville Residence",
-    app: "Entrega em mãos (somente em Aracaju)",
+    app: "Entrega em mãos",
     evento: "Retirada em eventos",
   };
 
@@ -512,7 +512,7 @@ function CheckoutPage() {
         ? pickupPoint === "evento"
           ? `Retirada em eventos: ${pickupEvents.find((e) => e.id === eventSel?.eventId)?.name ?? "Evento"} — ${eventSel ? formatSchedule("pickup", eventSel.iso) : "horário a definir"}.`
           : pickupPoint === "app"
-          ? `Entrega em mãos (Aracaju) — ${scheduleAt ? formatSchedule("delivery", scheduleAt) : "data a definir"}. Taxa R$ 15,00 via Pix (${HAND_DELIVERY_PIX_KEY}) — aguardando comprovante.${deliveryInfo.trim() ? `\nInformações adicionais: ${deliveryInfo.trim()}` : ""}`
+          ? `Entrega em mãos (${form.city}) — ${scheduleAt ? formatSchedule("delivery", scheduleAt) : "data a definir"}. Taxa R$ ${((handDeliveryFeeCents(form) ?? 0) / 100).toFixed(2).replace(".", ",")} via Pix (${HAND_DELIVERY_PIX_KEY}) — aguardando comprovante.${deliveryInfo.trim() ? `\nInformações adicionais: ${deliveryInfo.trim()}` : ""}`
           : `Retirada em mãos: ${PICKUP_LABELS[pickupPoint]} — ${scheduleAt ? formatSchedule("pickup", scheduleAt) : "horário a definir"}.`
         : "";
     const combined = [pickupLine, favsLine, form.notes.trim()].filter(Boolean).join("\n\n");
@@ -641,7 +641,7 @@ function CheckoutPage() {
     if (shipping === "arrange" && pickupPoint === "app" && (!form.street.trim() || !form.number.trim())) {
       return "Informe o endereço completo de entrega.";
     }
-    if (shipping === "arrange" && pickupPoint === "app" && !isHandDeliveryArea({ city: form.city, state: form.state, cep: form.cep })) {
+    if (shipping === "arrange" && pickupPoint === "app" && !isHandDeliveryArea(form)) {
       setPickupPoint(null);
       setScheduleAt(null);
       return HAND_DELIVERY_AREA_MESSAGE;
@@ -882,9 +882,9 @@ function CheckoutPage() {
                     className="mt-1"
                   />
                   <div className="flex-1">
-                    <p className="text-sm font-semibold">🛵 Entrega em mãos (somente em Aracaju)</p>
+                    <p className="text-sm font-semibold">🛵 Entrega em mãos</p>
                     <p className="text-xs text-muted-foreground">
-                      Entrega feita por entregador parceiro às quintas-feiras, a partir das 19h. Taxa fixa de R$15. A rota é montada de acordo com os endereços do dia, então o horário de chegada pode variar conforme a distância.
+                      Entrega feita por entregador parceiro às quintas-feiras, a partir das 19h. Taxa de R${((handDeliveryFeeCents(form) ?? 0) / 100).toFixed(2).replace(".", ",")}. A rota é montada de acordo com os endereços do dia, então o horário de chegada pode variar conforme a distância.
                     </p>
                   </div>
                 </label>
@@ -907,7 +907,7 @@ function CheckoutPage() {
                     />
                     <div className="rounded-md bg-secondary/60 border border-border p-3 text-xs text-muted-foreground space-y-1">
                       <p>
-                        <span className="font-semibold text-foreground">Pagamento da entrega:</span> R$ 15,00 via Pix para a chave{" "}
+                        <span className="font-semibold text-foreground">Pagamento da entrega:</span> R$ {((handDeliveryFeeCents(form) ?? 0) / 100).toFixed(2).replace(".", ",")} via Pix para a chave{" "}
                         <span className="font-mono font-semibold text-foreground">{HAND_DELIVERY_PIX_KEY}</span>.
                       </p>
                       <p>Depois de finalizar o pedido, envie o comprovante pelo botão "Enviar comprovante no WhatsApp" na página do pedido. A entrega fica aguardando confirmação do pagamento pela loja.</p>

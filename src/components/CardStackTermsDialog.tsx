@@ -73,9 +73,9 @@ export function CardStackTermsDialog({ open, onAccept, onCancel }: Props) {
               </div>
 
               <div className="rounded-md border border-border p-3">
-                <p className="font-semibold">🛵 Entrega em mãos (somente em Aracaju)</p>
+                <p className="font-semibold">🛵 Entrega em mãos</p>
                 <p className="text-muted-foreground text-xs mt-1">
-                  Entregador parceiro às quintas-feiras, a partir das 19h. Taxa fixa de R$ 15.
+                  Entregador parceiro às quintas-feiras, a partir das 19h. Aracaju: R$15. Barra dos Coqueiros e Marcos Freire 1 e 2 (Socorro): R$25.
                 </p>
               </div>
 

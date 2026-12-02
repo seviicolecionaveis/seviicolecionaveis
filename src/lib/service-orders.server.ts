@@ -101,6 +101,8 @@ export async function createServiceOrderServer(input: CreateServiceOrderInput): 
   let amountCents = 0;
   let shippingCostCents = 0;
   let arteCodeUsed: string | null = null;
+  let deliveryFeeCents = 0;
+  let deliveryAddress = input.address;
   let eventName = input.eventName?.trim() ?? "";
 
   if (input.method === "correios") {
@@ -113,19 +115,21 @@ export async function createServiceOrderServer(input: CreateServiceOrderInput): 
     amountCents = arte.feeCents;
     arteCodeUsed = arte.codeUsed;
   } else if (input.method === "app") {
-    const { isHandDeliveryArea, HAND_DELIVERY_AREA_MESSAGE } = await import("@/lib/hand-delivery");
-    let addr: { city?: string | null; state?: string | null; cep?: string | null } | null = input.address ?? null;
+    const { isHandDeliveryArea, handDeliveryFeeCents, HAND_DELIVERY_AREA_MESSAGE } = await import("@/lib/hand-delivery");
+    let addr: { city?: string | null; state?: string | null; cep?: string | null; neighborhood?: string | null } | null = input.address ?? null;
     if (!addr) {
-      const { data: saved } = await supabaseAdmin.from("addresses").select("city, state, cep")
+      const { data: saved } = await supabaseAdmin.from("addresses").select("*")
         .eq("user_id", input.userId).order("is_default", { ascending: false }).limit(1).maybeSingle();
       addr = saved ?? null;
+      if (saved) deliveryAddress = { recipientName: saved.recipient_name, phone: "", cep: saved.cep, street: saved.street, number: saved.number, complement: saved.complement, neighborhood: saved.neighborhood, city: saved.city, state: saved.state };
     }
     if (!isHandDeliveryArea(addr)) throw new Error(HAND_DELIVERY_AREA_MESSAGE);
     if (!input.scheduledAt) throw new Error("Escolha a quinta-feira da entrega.");
     const { validateSchedule } = await import("@/lib/scheduling");
     const dErr = validateSchedule("delivery", input.scheduledAt);
     if (dErr) throw new Error(dErr);
-    amountCents = 0; // taxa de R$ 15 paga via Pix e confirmada só pelo admin
+    deliveryFeeCents = handDeliveryFeeCents(addr) ?? 0;
+    amountCents = 0; // taxa separada do pagamento da OS
   } else if (input.method === "evento") {
     if (!input.eventId || !input.eventAt) throw new Error("Escolha o evento, o dia e o horário da retirada.");
     const { data: ev } = await supabaseAdmin.from("events").select("*").eq("id", input.eventId).maybeSingle();
@@ -174,15 +178,15 @@ export async function createServiceOrderServer(input: CreateServiceOrderInput): 
       status: amountCents > 0 ? "awaiting_payment" : "paid",
       amount_cents: amountCents,
       shipping_cost_cents: shippingCostCents,
-      recipient_name: input.address?.recipientName ?? null,
-      cep: input.address?.cep ?? null,
-      street: input.address?.street ?? null,
-      number: input.address?.number ?? null,
-      complement: input.address?.complement ?? null,
-      neighborhood: input.address?.neighborhood ?? null,
-      city: input.address?.city ?? null,
-      state: input.address?.state?.toUpperCase() ?? null,
-      phone: input.address?.phone ?? null,
+      recipient_name: deliveryAddress?.recipientName ?? null,
+      cep: deliveryAddress?.cep ?? null,
+      street: deliveryAddress?.street ?? null,
+      number: deliveryAddress?.number ?? null,
+      complement: deliveryAddress?.complement ?? null,
+      neighborhood: deliveryAddress?.neighborhood ?? null,
+      city: deliveryAddress?.city ?? null,
+      state: deliveryAddress?.state?.toUpperCase() ?? null,
+      phone: deliveryAddress?.phone ?? null,
       event_id: input.method === "evento" ? (input.eventId ?? null) : null,
       scheduled_at:
         input.method === "evento"
@@ -203,7 +207,7 @@ export async function createServiceOrderServer(input: CreateServiceOrderInput): 
         input.method === "evento"
           ? `Retirada em eventos: ${eventName}.${input.notes ? `\n\n${input.notes}` : ""}`
           : input.method === "app"
-            ? `Entrega em mãos — taxa de R$ 15,00 via Pix (chave: seviicolecionaveis@gmail.com), confirmada pela loja.${input.notes ? `\n\n${input.notes}` : ""}`
+            ? `Entrega em mãos — taxa de R$ ${(deliveryFeeCents / 100).toFixed(2).replace(".", ",")} via Pix (chave: seviicolecionaveis@gmail.com), confirmada pela loja.${input.notes ? `\n\n${input.notes}` : ""}`
             : input.method === "presencial" && input.pickupPoint
               ? `Retirada em mãos: ${input.pickupPoint === "aruana" ? "Aruana" : "Aeroporto"}.${input.notes ? `\n\n${input.notes}` : ""}`
               : (input.notes ?? null),
@@ -222,7 +226,7 @@ export async function createServiceOrderServer(input: CreateServiceOrderInput): 
     let whatsappUrl: string | undefined;
     if (input.method === "app") {
       const lines = items.map((i) => `• ${i.quantity}× ${i.card_name}`).join("\n");
-      const msg = `Olá! Solicitação de entrega em mãos — OS #${created.code}\n\nItens:\n${lines}\n\nSegue o comprovante do Pix de R$ 15,00 (taxa de entrega).`;
+      const msg = `Olá! Solicitação de entrega em mãos — OS #${created.code}\n\nItens:\n${lines}\n\nSegue o comprovante do Pix de R$ ${(deliveryFeeCents / 100).toFixed(2).replace(".", ",")} (taxa de entrega).`;
       whatsappUrl = `https://wa.me/${STORE_WHATSAPP}?text=${encodeURIComponent(msg)}`;
       await supabaseAdmin
         .from("service_orders")
@@ -360,7 +364,7 @@ export async function notifyServiceOrderChoice(
     customerPhone: so.phone ?? profile?.phone ?? null,
     scheduledAt: so.scheduled_at ?? null, when: so.scheduled_at ? formatSchedule("pickup", so.scheduled_at) : null,
     eventId: so.event_id ?? null, eventName: ev?.name ?? null, location,
-    fee: so.method === "app" ? "R$ 15,00 (combinar via WhatsApp)" : so.amount_cents > 0 ? `R$ ${(so.amount_cents / 100).toFixed(2).replace(".", ",")}` : null,
+    fee: so.method === "app" ? firstLine.match(/taxa de (R\$ [\d.,]+)/)?.[1] ?? "Taxa de entrega via Pix" : so.amount_cents > 0 ? `R$ ${(so.amount_cents / 100).toFixed(2).replace(".", ",")}` : null,
     items: (its ?? []).map((i: any) => `${i.quantity}× ${i.card_name}`),
     relatedOrders: orderIds.map((id) => `#${id.slice(0, 8).toUpperCase()}`),
     calendarUrl, notifyClient: opts?.notifyClient,

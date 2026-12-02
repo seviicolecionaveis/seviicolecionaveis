@@ -2,7 +2,7 @@
 import { formatSchedule, validateSchedule } from "./scheduling";
 import { validateEventSchedule, ymdOfIso, type PickupEvent } from "./events";
 import { localParts } from "./scheduling";
-import { isHandDeliveryArea, HAND_DELIVERY_AREA_MESSAGE } from "./hand-delivery";
+import { isHandDeliveryArea, handDeliveryFeeCents, HAND_DELIVERY_AREA_MESSAGE } from "./hand-delivery";
 import { validatePickupPoint } from "./pickup-points";
 
 export type AdminShippingMode = "pickup" | "event" | "delivery" | "tracked" | "stack";
@@ -56,7 +56,7 @@ export function validateAdminShippingInput(i: AdminShippingInput): string | null
       if (!i.at) return "Escolha a quinta-feira da entrega.";
       if (!addrOk(i.address)) return "Preencha o endereço da entrega (rua, número e cidade).";
       if (!isHandDeliveryArea(i.address)) return HAND_DELIVERY_AREA_MESSAGE;
-      if (!i.feeStatus) return "Informe o status do pagamento do Pix de R$ 15.";
+      if (!i.feeStatus) return "Informe o status do pagamento da taxa de entrega via Pix.";
       return null;
     case "tracked":
       if (!addrOk(i.address) || !i.address?.cep?.trim()) return "Preencha o endereço completo com CEP.";
@@ -83,7 +83,7 @@ export function adminShippingWarnings(i: AdminShippingInput, ev: PickupEvent | n
   return [...new Set(out)];
 }
 
-const SCHEDULE_LINE = /^(Retirada em mãos: |Retirada em eventos: |Entrega em mãos \(Aracaju\)|Informações adicionais: )/;
+const SCHEDULE_LINE = /^(Retirada em mãos: |Retirada em eventos: |Entrega em mãos|Informações adicionais: )/;
 
 /** Substitui as linhas de modalidade nas observações, mantendo o resto. */
 export function rebuildShippingNotes(prev: string | null, i: AdminShippingInput, eventName?: string | null): string | null {
@@ -94,7 +94,7 @@ export function rebuildShippingNotes(prev: string | null, i: AdminShippingInput,
   else if (i.mode === "event" && i.at)
     line = `Retirada em eventos: ${eventName ?? "Evento"} — ${formatSchedule("pickup", i.at)}.`;
   else if (i.mode === "delivery" && i.at)
-    line = `Entrega em mãos (Aracaju) — ${formatSchedule("delivery", i.at)}. Taxa R$ 15,00 via Pix — ${i.feeStatus === "confirmed" ? "pago" : "aguardando comprovante"}.` +
+    line = `Entrega em mãos (${i.address?.city ?? ""}) — ${formatSchedule("delivery", i.at)}. Taxa R$ ${((handDeliveryFeeCents(i.address) ?? 0) / 100).toFixed(2).replace(".", ",")} via Pix — ${i.feeStatus === "confirmed" ? "pago" : "aguardando comprovante"}.` +
       (i.deliveryInfo?.trim() ? `\nInformações adicionais: ${i.deliveryInfo.trim()}` : "");
   const out = [line, ...kept].filter((l) => l.trim()).join("\n");
   return out || null;

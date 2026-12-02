@@ -2,6 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
+import { recordedHandDeliveryFeeCents } from "@/lib/hand-delivery";
 import { ArrowLeft, MessageCircle } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
@@ -166,11 +167,11 @@ function AdminServiceOrderDetailPage() {
               {so.method === "app" && so.fee_status !== "confirmed" && (
                 <div className="mt-3 rounded-md border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900 flex flex-wrap items-center justify-between gap-2">
                   <span>
-                    <strong>Taxa de entrega R$ 15,00 pendente.</strong> Confirme após receber o comprovante do Pix.
+                    <strong>Taxa de entrega R$ {(recordedHandDeliveryFeeCents(so) / 100).toFixed(2).replace(".", ",")} pendente.</strong> Confirme após receber o comprovante do Pix.
                   </span>
                   <button
                     onClick={async () => {
-                      if (!window.confirm("Confirmar recebimento da taxa de R$ 15,00?")) return;
+                      if (!window.confirm(`Confirmar recebimento da taxa de R$ ${(recordedHandDeliveryFeeCents(so) / 100).toFixed(2).replace(".", ",")}?`)) return;
                       try {
                         await confirmFee({ data: { serviceOrderId: so.id } });
                         toast.success("Taxa confirmada.");
@@ -186,7 +187,7 @@ function AdminServiceOrderDetailPage() {
                 </div>
               )}
               {so.method === "app" && so.fee_status === "confirmed" && (
-                <p className="mt-3 text-xs font-semibold text-green-700">Taxa de entrega R$ 15,00 confirmada ✓</p>
+                <p className="mt-3 text-xs font-semibold text-green-700">Taxa de entrega R$ {(recordedHandDeliveryFeeCents(so) / 100).toFixed(2).replace(".", ",")} confirmada ✓</p>
               )}
             </div>
             <div className="flex flex-col items-end gap-1">

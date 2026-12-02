@@ -1,4 +1,4 @@
-// Regras da Entrega em mãos: área (Aracaju/SE) e status do pagamento da taxa (só admin confirma).
+// Regras da Entrega em mãos: área atendida e status do pagamento da taxa (só admin confirma).
 
 export const HAND_DELIVERY_AREA_MESSAGE =
   "A Entrega em mãos é feita somente em Aracaju, Barra dos Coqueiros e Marcos Freire 1 e 2 (Nossa Senhora do Socorro). Escolha outra forma de receber seus pedidos.";
@@ -18,13 +18,13 @@ function isSergipe(a: AreaAddress): boolean {
   return st === "se" || st === "sergipe";
 }
 
-/** Marcos Freire 1 ou 2 (aceita "Marcos Freire", "I", "II", "1", "2"); nunca o 3/III. */
+/** Marcos Freire 1 ou 2 (aceita "I", "II", "1", "2"); nunca o 3/III. */
 export function isMarcosFreire12(neighborhood: string | null | undefined): boolean {
   const n = norm(neighborhood).replace(/^(conjunto|conj\.?|cj\.?)\s+/, "");
   const m = n.match(/^marcos freire(?:\s+(.*))?$/);
   if (!m) return false;
   const rest = (m[1] ?? "").trim();
-  return ["", "1", "2", "i", "ii"].includes(rest);
+  return ["1", "2", "i", "ii"].includes(rest);
 }
 
 /** Barra dos Coqueiros/SE ou Nossa Senhora do Socorro/SE (somente Marcos Freire 1 e 2). */
@@ -56,6 +56,13 @@ export function handDeliveryFeeCents(a: AreaAddress | null | undefined): number 
   if (isHandDeliveryAracaju(a)) return HAND_DELIVERY_FEE_ARACAJU_CENTS;
   if (isHandDeliveryMetroArea(a)) return HAND_DELIVERY_FEE_METRO_CENTS;
   return null;
+}
+
+export function recordedHandDeliveryFeeCents(a: AreaAddress & { group_shipping_cents?: number | null; notes?: string | null }): number {
+  if (a.group_shipping_cents != null && a.group_shipping_cents > 0) return a.group_shipping_cents;
+  const recorded = a.notes?.match(/taxa(?: de)?\s+(?:R\$\s*)([\d]+(?:[.,]\d{2})?)/i)?.[1];
+  if (recorded) return Math.round(Number(recorded.replace(",", ".")) * 100);
+  return handDeliveryFeeCents(a) ?? HAND_DELIVERY_FEE_ARACAJU_CENTS;
 }
 
 export type HandDeliveryFeeStatus = "pending" | "confirmed";

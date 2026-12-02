@@ -12,7 +12,7 @@ import { listActiveEvents } from "@/lib/events.functions";
 import type { PickupEvent } from "@/lib/events";
 import { listFulfillmentCandidates, chooseOrderFulfillment } from "@/lib/fulfillment-groups.functions";
 import { MODALITY_LABELS, modalityOfOrder, formatScheduleShort } from "@/lib/fulfillment-alerts";
-import { isHandDeliveryArea } from "@/lib/hand-delivery";
+import { isHandDeliveryArea, handDeliveryFeeCents } from "@/lib/hand-delivery";
 
 export const Route = createFileRoute("/retirada-envio")({
   head: () => ({
@@ -20,7 +20,7 @@ export const Route = createFileRoute("/retirada-envio")({
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       { title: "Envios e Retirada — Sevii Colecionáveis" },
-      { name: "description", content: "Escolha como receber seus pedidos pagos: retirada em mãos, retirada em eventos ou entrega em mãos em Aracaju." },
+      { name: "description", content: "Escolha como receber seus pedidos pagos: retirada em mãos, retirada em eventos ou entrega em mãos em Aracaju, Barra dos Coqueiros ou Marcos Freire 1 e 2 (Socorro)." },
       { property: "og:title", content: "Envios e Retirada — Sevii Colecionáveis" },
       { property: "og:description", content: "Solicite a modalidade de retirada ou envio dos seus pedidos." },
       { name: "robots", content: "noindex, nofollow" },
@@ -71,7 +71,7 @@ function RetiradaEnvioPage() {
   }, [user]);
 
   const firstSelected = orders.find((o) => selected.includes(o.id));
-  const deliveryAvailable = firstSelected ? isHandDeliveryArea(firstSelected) : true;
+  const deliveryAvailable = firstSelected ? isHandDeliveryArea(firstSelected.delivery_address ?? firstSelected) : true;
 
   const confirm = async () => {
     if (!at || !selected.length) return;
@@ -96,7 +96,7 @@ function RetiradaEnvioPage() {
       <div className="rounded-2xl border border-border bg-card p-5 sm:p-8 shadow-sm">
       <h1 className="text-2xl font-bold">Envios e Retirada</h1>
       <p className="mt-1 text-sm text-muted-foreground">
-        Escolha como receber seus pedidos pagos: retirada em mãos, retirada em eventos ou entrega em mãos em Aracaju.
+        Escolha como receber seus pedidos pagos: retirada em mãos, retirada em eventos ou entrega em mãos em Aracaju, Barra dos Coqueiros ou Marcos Freire 1 e 2 (Socorro).
         Dúvidas? Consulte a <Link to="/envios" className="underline">política de envios e retirada</Link>.
       </p>
 
@@ -140,7 +140,7 @@ function RetiradaEnvioPage() {
                 className={`flex items-start gap-2 rounded-md border p-3 text-left text-sm transition-colors disabled:opacity-50 ${kind === "delivery" ? "border-primary bg-primary/5" : "border-border hover:bg-secondary"}`}
               >
                 <Bike className="mt-0.5 h-4 w-4 shrink-0" />
-                <span><span className="font-medium">Entrega em mãos · R$15</span><span className="block text-xs text-muted-foreground">Somente Aracaju, quintas-feiras a partir das 19h</span></span>
+                <span><span className="font-medium">Entrega em mãos · {firstSelected ? `R$${((handDeliveryFeeCents(firstSelected.delivery_address ?? firstSelected) ?? 0) / 100).toFixed(2).replace(".", ",")}` : "R$15 ou R$25"}</span><span className="block text-xs text-muted-foreground">Aracaju R$15; Barra dos Coqueiros e Marcos Freire 1/2 R$25. Quintas a partir das 19h</span></span>
               </button>
             </div>
             {kind === "pickup" && (

@@ -10,7 +10,7 @@ import type { PickupEvent } from "@/lib/events";
 import { listFulfillmentCandidates, chooseOrderFulfillment } from "@/lib/fulfillment-groups.functions";
 import { FulfillmentOrderSelection } from "./FulfillmentOrderSelection";
 import { formatScheduleShort } from "@/lib/fulfillment-alerts";
-import { isHandDeliveryArea } from "@/lib/hand-delivery";
+import { isHandDeliveryArea, handDeliveryFeeCents } from "@/lib/hand-delivery";
 
 export function OrderFulfillmentChooser({ order, onSaved }: { order: any; onSaved: () => void }) {
   const [open, setOpen] = useState(false);
@@ -32,6 +32,7 @@ export function OrderFulfillmentChooser({ order, onSaved }: { order: any; onSave
     list({ data: { orderId: order.id } }).then((rows) => { setOrders(rows); setSelected(rows.map((o) => o.id)); }).catch(() => toast.error("Não foi possível consultar seus pedidos."));
     listActiveEvents().then(setEvents).catch(() => {});
   }, [open, order.id, list]);
+  const deliveryAddress = orders.find((o) => selected.includes(o.id))?.delivery_address ?? order;
   const upcoming = orders.filter((o) => o.fulfillment_group_id && o.scheduled_at && new Date(o.scheduled_at).getTime() - Date.now() >= 86400000);
   return <>
     <Button variant="outline" size="sm" onClick={() => setOpen(true)}>Escolher envio/retirada</Button>
@@ -43,7 +44,7 @@ export function OrderFulfillmentChooser({ order, onSaved }: { order: any; onSave
         if (o) { setKind(o.schedule_kind); setAt(o.scheduled_at); }
       }}><option value="">Novo agendamento</option>{upcoming.filter((o, i, all) => all.findIndex((x) => x.fulfillment_group_id === o.fulfillment_group_id) === i).map((o) => <option key={o.id} value={o.fulfillment_group_id}>Incluir neste agendamento · {formatScheduleShort(o.scheduled_at)}</option>)}</select>}
       <select aria-label="Modalidade" className="border border-border bg-background rounded-md p-2 text-sm" value={kind} onChange={(e) => { setKind(e.target.value as typeof kind); setAt(null); setExistingId(null); }}>
-        <option value="pickup">Retirada em mãos</option><option value="event">Retirada em eventos</option>{isHandDeliveryArea(order) && <option value="delivery">Entrega em mãos · R$15</option>}
+        <option value="pickup">Retirada em mãos</option><option value="event">Retirada em eventos</option>{isHandDeliveryArea(deliveryAddress) && <option value="delivery">Entrega em mãos · R${((handDeliveryFeeCents(deliveryAddress) ?? 0) / 100).toFixed(2).replace(".", ",")}</option>}
       </select>
       {kind === "pickup" && <select aria-label="Ponto de retirada" className="border border-border bg-background rounded-md p-2 text-sm" value={point} onChange={(e) => setPoint(e.target.value as typeof point)}><option value="aeroporto">Aeroporto</option></select>}
       {kind === "event" ? <EventSlotPicker events={events} value={event} onChange={(v) => { setEvent(v); setAt(v?.iso ?? null); }} /> : <ScheduleSlotPicker kind={kind} value={at} onChange={setAt} />}

@@ -9,6 +9,8 @@ import {
   currentShippingMode, rebuildShippingNotes, validateAdminShippingInput, type AdminShippingInput,
 } from "@/lib/admin-shipping-edit";
 
+import { handDeliveryFeeCents } from "./hand-delivery";
+
 const FALLBACK_STORE_EMAIL = "seviicolecionaveis@gmail.com";
 
 function toEvent(e: any): PickupEvent {
@@ -122,7 +124,7 @@ export async function adminEditOrderShipping(
       schedule_kind: ["pickup", "event", "delivery"].includes(input.mode) ? input.mode : null,
       scheduled_at: input.at ?? null, event_id: input.mode === "event" ? input.eventId : null,
       notes: rebuildShippingNotes(effectiveFulfillment(o).notes, input, ev?.name),
-      ...input.address, group_shipping_cents: input.mode === "delivery" ? 1500 : input.mode === "tracked" ? input.shippingCents ?? 0 : 0,
+      ...input.address, group_shipping_cents: input.mode === "delivery" ? handDeliveryFeeCents(input.address) : input.mode === "tracked" ? input.shippingCents ?? 0 : 0,
       hand_delivery_fee_status: input.mode === "delivery" ? input.feeStatus : null,
     }, opKey, { source: "admin", notifyClient: opts.notifyClient });
     await recordScheduleExceptions({

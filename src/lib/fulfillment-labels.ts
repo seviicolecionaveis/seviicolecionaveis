@@ -27,7 +27,7 @@ export function serviceOrderMethodLabel(method: string | null | undefined): stri
 /** Descrição curta da modalidade para o cliente escolher (pilha/checkout). */
 export const SERVICE_ORDER_METHOD_DESC: Record<ServiceOrderMethodKey, string> = {
   correios: "Cotação automática e cobrança do frete via Pix",
-  app: "Somente Aracaju/SE — quintas-feiras a partir das 19h — taxa de R$ 15 via Pix",
+  app: "Aracaju R$15; Barra dos Coqueiros e Marcos Freire 1/2 (Socorro) R$25 — quintas a partir das 19h — via Pix",
   arte_em_cards: "Retire na loja parceira — taxa de R$ 5 ou código de ciclo",
   presencial: "Segunda a sexta, 14h às 19h — gratuito",
   evento: "Retire no evento que você vai comparecer — gratuito",

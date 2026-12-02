@@ -17,7 +17,8 @@ import {
   ADMIN_SHIPPING_MODE_LABELS, PICKUP_POINT_LABELS, adminShippingWarnings, validateAdminShippingInput,
   type AdminShippingInput, type PickupPoint,
 } from "@/lib/admin-shipping-edit";
-import { HAND_DELIVERY_FEE_CENTS, slotsFor, toIso } from "@/lib/scheduling";
+import { handDeliveryFeeCents } from "@/lib/hand-delivery";
+import { slotsFor, toIso } from "@/lib/scheduling";
 import { eventDays, eventSlotsForDay, formatYmd, type PickupEvent } from "@/lib/events";
 import { ORDER_STATUSES, ORDER_STATUS_LABELS } from "@/lib/order-status";
 
@@ -333,13 +334,13 @@ function ManualOrderPage() {
               </select>}
             </div>}
             {mode === "delivery" && <div className="space-y-2">
-              <label className="block text-xs text-muted-foreground">Quinta-feira da entrega (a partir das 19h) · taxa de {brl(HAND_DELIVERY_FEE_CENTS)} via Pix, por fora</label>
+              <label className="block text-xs text-muted-foreground">Quinta-feira da entrega (a partir das 19h) · taxa de {brl(handDeliveryFeeCents(addr) ?? 0)} via Pix, por fora</label>
               <input type="date" className={inp} value={date} onChange={(e) => setDate(e.target.value)} />
               <div className="grid grid-cols-3 gap-2">{A(addr, setAddr, "street", "Rua")}{A(addr, setAddr, "number", "Número")}{A(addr, setAddr, "complement", "Complemento")}</div>
               <div className="grid grid-cols-3 gap-2">{A(addr, setAddr, "neighborhood", "Bairro")}{A(addr, setAddr, "city", "Cidade")}{A(addr, setAddr, "state", "UF")}</div>
               <textarea className={inp} placeholder="Informações adicionais" value={deliveryInfo} onChange={(e) => setDeliveryInfo(e.target.value)} />
               <select className={inp} value={feeStatus} onChange={(e) => setFeeStatus(e.target.value as any)}>
-                <option value="pending">Pix de R$ 15 — Pendente</option><option value="confirmed">Pix de R$ 15 — Pago</option>
+                <option value="pending">Pix de {brl(handDeliveryFeeCents(addr) ?? 0)} — Pendente</option><option value="confirmed">Pix de {brl(handDeliveryFeeCents(addr) ?? 0)} — Pago</option>
               </select>
             </div>}
             {mode === "tracked" && <div className="space-y-2">
@@ -391,7 +392,7 @@ function ManualOrderPage() {
             {totals.surcharge > 0 && <div className="flex justify-between"><span>Acréscimo</span><span>{brl(totals.surcharge)}</span></div>}
             {totals.shipping > 0 && <div className="flex justify-between"><span>Frete</span><span>{brl(totals.shipping)}</span></div>}
             <div className="flex justify-between font-bold text-base border-t border-border pt-1"><span>Total</span><span>{brl(totals.total)}</span></div>
-            {mode === "delivery" && <p className="text-xs text-muted-foreground">+ taxa de entrega de {brl(HAND_DELIVERY_FEE_CENTS)} por fora</p>}
+            {mode === "delivery" && <p className="text-xs text-muted-foreground">+ taxa de entrega de {brl(handDeliveryFeeCents(addr) ?? 0)} por fora</p>}
           </div>
           <p className="text-xs text-muted-foreground">{payStatus === "paid" ? "Pago" : "Pagamento pendente"} · {MANUAL_PAYMENT_METHODS[payMethod]} · {ORDER_STATUS_LABELS[status]}</p>
           {formError && <p className="text-xs text-destructive">{formError}</p>}

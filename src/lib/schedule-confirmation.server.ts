@@ -32,7 +32,7 @@ export async function sendScheduleConfirmations(
     customerName: order.recipient_name, customerEmail: order.email, customerPhone: o.phone ?? null,
     scheduledAt: order.scheduled_at, when: data.when, eventId: o.event_id ?? null, eventName: ev?.name ?? null,
     location: data.address || null,
-    fee: data.delivery ? `R$ 15,00 ${data.deliveryFeePending ? "(a pagar via Pix)" : "(paga)"}` : null,
+    fee: data.delivery ? `R$ ${(data.deliveryFeeCents / 100).toFixed(2).replace(".", ",")} ${data.deliveryFeePending ? "(a pagar via Pix)" : "(paga)"}` : null,
     before: opts?.before ?? null,
     items: (items ?? []).map((i: any) => `${i.quantity}× ${i.card_name}`),
     relatedOrders: opts?.relatedOrders,

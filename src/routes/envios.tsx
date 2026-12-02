@@ -12,7 +12,7 @@ export const Route = createFileRoute("/envios")({
     meta: [
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
-      { title: "Política de Envios e Retirada (Apenas Aracaju) — Sevii Colecionáveis" },
+      { title: "Política de Envios e Retirada — Sevii Colecionáveis" },
       {
         name: "description",
         content:
@@ -89,7 +89,7 @@ function EnviosPage() {
             Política de Envios e Retirada
           </h1>
           <p className="mt-3 text-sm sm:text-base text-neutral-600">
-            Atendimento exclusivo para a região de Aracaju. Confira abaixo as opções
+            Entrega em mãos: Aracaju por R$15; Barra dos Coqueiros e Marcos Freire 1 e 2 (Nossa Senhora do Socorro) por R$25. Confira abaixo as opções
             disponíveis para retirar ou receber seu pedido.
           </p>
         </div>
