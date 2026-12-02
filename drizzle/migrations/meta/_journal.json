@@ -393,6 +393,20 @@
       "when": 1796248222577,
       "tag": "0055_hand_delivery_regional_fee",
       "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "7",
+      "when": 1796250192703,
+      "tag": "0056_admin_group_schedule_exceptions",
+      "breakpoints": true
+    },
+    {
+      "idx": 57,
+      "version": "7",
+      "when": 1796250264563,
+      "tag": "0057_admin_group_schedule_strict_validation",
+      "breakpoints": true
     }
   ]
 }

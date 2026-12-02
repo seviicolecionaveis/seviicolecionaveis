@@ -34,4 +34,4 @@ Regular-order statuses, labels, and paid-stage classification live in the browse
 - New pickup choices share browser-safe pickup-points availability and validation; retain historical address labels so existing bookings remain readable.
 
 - Mobile catalog navigation reuses SiteNav items in the scroll strip and accessible sheet, with phone-only CSS; this keeps destinations and desktop/tablet presentation shared and unchanged.
-- Admin schedule overrides: pure rules in src/lib/schedule-exceptions.ts; admin flows need a reason and log to immutable schedule_exceptions (server inserts, admin reads); customer validation and Aracaju check never bypassed.
+- Admin schedule overrides require a reason; group confirmations use caller-JWT fulfillment_apply with live admin checks and atomic immutable audit. Pure rules: schedule-exceptions.ts. Customer scheduling and delivery-area checks stay enforced.

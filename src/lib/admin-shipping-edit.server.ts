@@ -10,6 +10,8 @@ import {
 } from "@/lib/admin-shipping-edit";
 
 import { handDeliveryFeeCents } from "./hand-delivery";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
 
 const FALLBACK_STORE_EMAIL = "seviicolecionaveis@gmail.com";
 
@@ -86,7 +88,7 @@ export async function adminEditOrderShipping(
   admin: { id: string; email: string | null },
   orderId: string,
   input: AdminShippingInput,
-  opts: { notifyClient: boolean; applyToStack: boolean; allowAnyMode?: boolean; selectedOrderIds?: string[]; operationKey?: string; exceptionReason?: string | null; source?: string },
+  opts: { notifyClient: boolean; applyToStack: boolean; allowAnyMode?: boolean; selectedOrderIds?: string[]; operationKey?: string; exceptionReason?: string | null; source?: string; callerClient?: SupabaseClient<Database> },
 ) {
   const err = validateAdminShippingInput(input);
   if (err) throw new Error(err);
@@ -110,7 +112,7 @@ export async function adminEditOrderShipping(
   const reasonErr = validateExceptionReason(rules, opts.exceptionReason);
   if (reasonErr) throw new Error(reasonErr);
   const { recordScheduleExceptions } = await import("./schedule-exceptions.server");
-  const exceptionNote = rules.length ? `${opts.exceptionReason!.trim()} (${describeRules(rules)})` : null;
+  const exceptionNote = rules.length ? `${opts.exceptionReason?.trim() ?? ""} (${describeRules(rules)})` : null;
   const source = opts.source ?? "Editar envio/retirada";
   if (opts.selectedOrderIds?.length) {
     const { canGroupOrder, effectiveFulfillment } = await import("./fulfillment-groups");
@@ -126,12 +128,8 @@ export async function adminEditOrderShipping(
       notes: rebuildShippingNotes(effectiveFulfillment(o).notes, input, ev?.name),
       ...input.address, group_shipping_cents: input.mode === "delivery" ? handDeliveryFeeCents(input.address) : input.mode === "tracked" ? input.shippingCents ?? 0 : 0,
       hand_delivery_fee_status: input.mode === "delivery" ? input.feeStatus : null,
-    }, opKey, { source: "admin", notifyClient: opts.notifyClient });
-    await recordScheduleExceptions({
-      orderIds: opts.selectedOrderIds, groupId: o.fulfillment_group_id ?? null, operationKey: opKey, admin, rules,
-      reason: opts.exceptionReason ?? "", previous: describe(o), next: ADMIN_SHIPPING_MODE_LABELS[input.mode], mode: input.mode,
-      scheduledAt: input.at ?? null, source,
-    });
+    }, opKey, { source: "admin", notifyClient: opts.notifyClient, ...(opts.callerClient ? { callerClient: opts.callerClient } : {}), exceptionReason: opts.exceptionReason ?? null });
+    // The caller-JWT operation records group exceptions atomically with the change.
     return { updated: selected.length, warnings, after: ADMIN_SHIPPING_MODE_LABELS[input.mode] };
   }
 

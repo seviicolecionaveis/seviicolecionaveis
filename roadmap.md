@@ -116,3 +116,6 @@
 - [x] Conferir 360/390/430px e telas deitadas correspondentes, além de 320px; setas, submenus, fechamento/navegação, conta/carrinho/filtros autenticados e deslize do banner conferidos sem compras. Desktop/tablet mantêm dimensões anteriores; nenhuma rolagem lateral nos celulares testados.
 - [x] Entrega em mãos R$25 para Barra dos Coqueiros e Marcos Freire 1/2; Aracaju R$15: regras/telas, confirmação e Pix simulados em PostgreSQL descartável, atualização aplicada após backup; computador/celular conferidos sem pedidos ou cobranças reais.
 - Conferência desta alteração: dois testes antigos já incompatíveis com as regras atuais (frete rastreado editável e fuso Calendar) continuam falhando; não alterados neste escopo.
+
+## Correção de exceção na confirmação de grupos
+- [x] Aceitar exceções administrativas com JWT/admin ativo e auditoria atômica; backup verificado, testes PostgreSQL descartáveis e 25 testes unitários aprovados; revisão do #6440E21B conferida em computador/celular sem salvar pedidos reais, cobrar ou enviar avisos.

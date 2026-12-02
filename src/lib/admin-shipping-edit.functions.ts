@@ -35,6 +35,6 @@ export const adminEditOrderShippingFn = createServerFn({ method: "POST" })
     const { orderId, notifyClient, applyToStack, selectedOrderIds, operationKey, exceptionReason, ...input } = data;
     return adminEditOrderShipping(
       { id: context.userId, email: (context.claims as any)?.email ?? null },
-      orderId, input, { notifyClient, applyToStack, selectedOrderIds, operationKey, exceptionReason, source: selectedOrderIds && selectedOrderIds.length > 1 ? "Editar envio/retirada (grupo)" : "Editar envio/retirada" },
+      orderId, input, { notifyClient, applyToStack, selectedOrderIds, operationKey, exceptionReason, callerClient: context.supabase, source: selectedOrderIds && selectedOrderIds.length > 1 ? "Editar envio/retirada (grupo)" : "Editar envio/retirada" },
     );
   });

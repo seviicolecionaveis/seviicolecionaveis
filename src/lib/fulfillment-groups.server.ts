@@ -3,6 +3,8 @@ import { effectiveFulfillment, canGroupOrder, groupLabel } from "./fulfillment-g
 import { modalityOfOrder } from "./fulfillment-alerts";
 import { scheduleConfirmationData } from "./schedule-confirmation";
 import { notifyFulfillmentChange } from "./fulfillment-alerts.server";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
 
 export async function notifyGroup(groupId: string, key: string, source: "admin" | "customer" | "auto", notifyClient = true, before?: string | null) {
   const db = supabaseAdmin as any;
@@ -32,12 +34,15 @@ export async function notifyGroup(groupId: string, key: string, source: "admin" 
   });
 }
 
-export async function applyGroup(ids: string[], data: Record<string, unknown>, key: string, options?: { serviceId?: string | null; existingId?: string | null; source?: "customer" | "admin"; notifyClient?: boolean }) {
+export async function applyGroup(ids: string[], data: Record<string, unknown>, key: string, options?: { serviceId?: string | null; existingId?: string | null; source?: "customer" | "admin"; notifyClient?: boolean; callerClient?: SupabaseClient<Database>; exceptionReason?: string | null }) {
   const db = supabaseAdmin as any;
+  if (options?.source === "admin" && !options.callerClient) throw new Error("Sessão administrativa necessária para confirmar o grupo.");
   const { data: previous, error: readError } = await db.from("orders").select("*").in("id", ids);
   if (readError) throw new Error(readError.message);
   const before = (previous ?? []).map(effectiveFulfillment).filter((o: any) => o.scheduled_at).map((o: any) => `#${o.id.slice(0, 8)}: ${o.schedule_kind} ${o.scheduled_at}`).join("; ");
-  const { data: result, error } = await db.rpc("fulfillment_apply", { p_ids: ids, p_data: data, p_key: key, p_service: options?.serviceId ?? null, p_existing: options?.existingId ?? null, p_historical: false });
+  const writer = options?.source === "admin" ? options.callerClient : db;
+  const groupData = options?.source === "admin" ? { ...data, admin_exception_reason: options.exceptionReason ?? null } : data;
+  const { data: result, error } = await writer.rpc("fulfillment_apply", { p_ids: ids, p_data: groupData, p_key: key, p_service: options?.serviceId ?? null, p_existing: options?.existingId ?? null, p_historical: false });
   if (error) throw new Error(error.message);
   await notifyGroup(result.group_id, key, options?.source ?? "customer", options?.notifyClient !== false, before || null).catch((e: unknown) => console.error("[fulfillment-group] notification", e));
   return result;
