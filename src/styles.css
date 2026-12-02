@@ -190,3 +190,73 @@
     color: var(--color-foreground);
   }
 }
+
+/* Only phone layouts use the compact catalog treatment; tablet/desktop keep their existing utilities. */
+.category-arrow, .category-menu-trigger { display: none; }
+@media (max-width: 639px), (max-width: 932px) and (max-height: 430px) and (pointer: coarse) {
+  .catalog-header { padding-top: env(safe-area-inset-top); background: var(--background); }
+  .catalog-header-top { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; padding: 8px 12px; padding-right: 164px; min-height: 64px; }
+  .catalog-logo { min-width: 0; }
+  .catalog-logo img { height: 44px; max-width: 100%; object-fit: contain; }
+  .catalog-header-top > div { flex-shrink: 0; }
+  .catalog-header-top > nav { display: none; }
+  .catalog-filter-button { height: 44px; margin-left: 0; gap: 4px; padding: 0 8px; font-size: 12px; }
+  body:has(.catalog-page) .global-header-actions { top: calc(8px + env(safe-area-inset-top)); right: max(8px, env(safe-area-inset-right)); padding: 1px 3px; }
+  body:has(.catalog-page) .global-header-actions > div { gap: 0; }
+  body:has(.catalog-page) .global-header-actions button { min-width: 44px; min-height: 44px; }
+  body:has(.catalog-page) .global-header-actions a[href="/auth"] { min-height: 44px; display: inline-flex; align-items: center; padding: 0 8px; }
+  .catalog-header-bottom { padding: 4px 12px 8px; }
+  .catalog-header-bottom > * + * { margin-top: 4px; }
+  .mobile-category-menu { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px 44px; align-items: center; gap: 0; margin: 0 -4px; overflow: visible; }
+  .category-scroll { display: flex; position: relative; min-width: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; scroll-behavior: smooth; overscroll-behavior-x: contain; }
+  .category-scroll::-webkit-scrollbar { display: none; }
+  .category-scroll > * { flex-shrink: 0; }
+  .category-scroll > a, .category-scroll > button { min-height: 44px; display: inline-flex; align-items: center; }
+  .category-scroll[data-hidden-left="false"][data-hidden-right="true"] { mask-image: linear-gradient(to right, var(--foreground) 90%, transparent); }
+  .category-scroll[data-hidden-left="true"][data-hidden-right="false"] { mask-image: linear-gradient(to right, transparent, var(--foreground) 10%); }
+  .category-scroll[data-hidden-left="true"][data-hidden-right="true"] { mask-image: linear-gradient(to right, transparent, var(--foreground) 10%, var(--foreground) 90%, transparent); }
+  .category-arrow, .category-menu-trigger { display: inline-flex; width: 44px; height: 44px; }
+  .category-arrow:disabled { opacity: 0; }
+  .mobile-category-sheet { width: min(88vw, 360px); padding: calc(24px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom)); overflow-y: auto; }
+  .mobile-category-sheet > button { width: 44px; height: 44px; display: grid; place-items: center; }
+  .mobile-category-list { display: flex; flex-direction: column; gap: 4px; margin-top: 20px; }
+  .mobile-category-list > a, .mobile-category-list > button { width: 100%; min-height: 44px; display: flex; justify-content: flex-start; align-items: center; border-radius: 6px; padding: 10px 12px; }
+  .mobile-category-list > button svg { margin-left: auto; }
+  .mobile-nav-submenu { padding-left: 14px; border-left: 1px solid var(--border); margin: 0 12px 6px; }
+  .mobile-nav-submenu a { min-height: 44px; display: flex; align-items: center; }
+  .catalog-page .home-banner { padding: 8px 8px 0; }
+  .catalog-page .home-banner > div { border-radius: 12px; }
+  .catalog-page .home-banner img { object-fit: contain; }
+  .catalog-page .home-banner > div > div:last-child { bottom: 4px; }
+  .catalog-page .home-banner > div > div:last-child button { position: relative; }
+  .catalog-page .home-banner > div > div:last-child button::after { content: ""; position: absolute; inset: -14px -3px; }
+  .catalog-page .trust-badges > div { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 12px 8px; justify-items: stretch; }
+  .catalog-page .trust-badges > div > div { flex-direction: column; gap: 5px; text-align: center; min-width: 0; }
+  .catalog-page .trust-badges > div > div > div:first-child { width: 28px; height: 28px; }
+  .catalog-page .trust-badges svg { width: 16px; height: 16px; }
+  .catalog-page .trust-badges p { font-size: 11px; line-height: 1.25; }
+  .catalog-page .trust-badges p + p { font-size: 9px; margin-top: 3px; }
+  .catalog-page .new-arrivals > div { padding-top: 18px; padding-bottom: 24px; }
+  .catalog-page .new-arrivals > div > div:first-child { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; margin-bottom: 16px; align-items: center; }
+  .catalog-page .new-arrivals > div > div:first-child > div { min-width: 0; }
+  .catalog-page .new-arrivals h2 { letter-spacing: 0; }
+  .catalog-page .new-arrivals svg { flex-shrink: 0; }
+  .catalog-page footer > div > div > div { min-width: 0; }
+  .catalog-page footer a { overflow-wrap: anywhere; }
+  body:has(.catalog-page) .whatsapp-float { width: 44px; height: 44px; right: max(8px, env(safe-area-inset-right)); bottom: calc(8px + env(safe-area-inset-bottom)); }
+}
+@media (min-width: 640px) and (max-width: 932px) and (max-height: 430px) and (pointer: coarse) {
+  .catalog-page .home-banner > div { aspect-ratio: auto; height: calc(100svh - 178px); }
+}
+@media (max-width: 339px) {
+  .catalog-header-top { padding-right: 150px; padding-left: 8px; gap: 4px; }
+  .catalog-filter-button { padding: 0 4px; }
+  .catalog-page .trust-badges p + p { display: none; }
+  .catalog-page footer > div > div { grid-template-columns: minmax(0, 1fr); }
+  .catalog-page main section > div:first-child > div { flex-wrap: wrap; }
+  .catalog-page main section > .grid, .catalog-page .new-arrivals > div > .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .category-scroll { scroll-behavior: auto; }
+  .mobile-category-sheet { animation: none; transition: none; }
+}

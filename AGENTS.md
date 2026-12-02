@@ -32,3 +32,5 @@ Regular-order statuses, labels, and paid-stage classification live in the browse
 - Hub eligibility, allowed modalities, paid-delivery rebooking and provider-payment classification live in the pure fulfillment-hub module with focused tests; these helpers do not authorize writes or replace transaction-level ownership, role and payment checks.
 - Shipping history uses the tested shipping-pagination helper with stable created_at/id ordering and actual-row offsets until an empty page; this avoids Data API caps hiding newer open orders while preserving existing filters and RLS.
 - New pickup choices share browser-safe pickup-points availability and validation; retain historical address labels so existing bookings remain readable.
+
+- Mobile catalog navigation reuses SiteNav items in the scroll strip and accessible sheet, with phone-only CSS; this keeps destinations and desktop/tablet presentation shared and unchanged.

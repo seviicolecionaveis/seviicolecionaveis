@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -10,6 +10,7 @@ type Banner = {
 };
 
 export function BannerCarousel() {
+  const touchStart = useRef<{ x: number; y: number } | null>(null);
   const [banners, setBanners] = useState<Banner[] | null>(null);
   const [index, setIndex] = useState(0);
   const [interactionAt, setInteractionAt] = useState(0);
@@ -56,8 +57,8 @@ export function BannerCarousel() {
   ) : null;
 
   return (
-    <div className="mx-auto max-w-7xl px-4 sm:px-6 pt-6">
-      <div className="relative aspect-[16/5] w-full overflow-hidden rounded-2xl bg-secondary group">
+    <div className="home-banner mx-auto max-w-7xl px-4 sm:px-6 pt-6">
+      <div onTouchStart={(event) => { const touch = event.touches[0]; if (touch) touchStart.current = { x: touch.clientX, y: touch.clientY }; }} onTouchEnd={(event) => { const touch = event.changedTouches[0]; const start = touchStart.current; touchStart.current = null; if (!touch || !start) return; const dx = touch.clientX - start.x; if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(touch.clientY - start.y)) go(index + (dx < 0 ? 1 : -1)); }} className="relative aspect-[16/5] w-full overflow-hidden rounded-2xl bg-secondary group">
         {current?.link_url ? (
           <a href={current.link_url} target="_blank" rel="noopener noreferrer" className="block h-full w-full">
             {Img}

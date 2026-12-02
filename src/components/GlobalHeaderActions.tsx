@@ -11,7 +11,7 @@ export function GlobalHeaderActions() {
 
   return (
     <>
-      <div className="fixed top-3 right-3 z-40 rounded-full border border-border bg-background/90 backdrop-blur shadow-md px-1.5 py-1">
+      <div className="global-header-actions fixed top-3 right-3 z-40 rounded-full border border-border bg-background/90 backdrop-blur shadow-md px-1.5 py-1">
         <HeaderActions onCartOpen={() => setCartOpen(true)} />
       </div>
       <CartDrawer open={cartOpen} onClose={() => setCartOpen(false)} />

@@ -108,3 +108,7 @@
 - [x] Reabertura às 10h do dia seguinte ao fim do evento (cron diário 13h01 UTC), histórico "Não compareceu", e-mail com WhatsApp, reagendamento na página do pedido (retirada em mãos ou outro evento).
 - [x] Testado no navegador: evento criado no admin aparece no checkout com dia e horários.
 - [ ] Publicar o site para valer em produção.
+
+## Home e cabeçalho no celular
+- [x] Compactar cabeçalho/selos, menu horizontal com setas e painel completo, banner inteiro e WhatsApp seguro; estilos exclusivos de celular.
+- [x] Conferir 360/390/430px e telas deitadas correspondentes, além de 320px; setas, submenus, fechamento/navegação, conta/carrinho/filtros autenticados e deslize do banner conferidos sem compras. Desktop/tablet mantêm dimensões anteriores; nenhuma rolagem lateral nos celulares testados.

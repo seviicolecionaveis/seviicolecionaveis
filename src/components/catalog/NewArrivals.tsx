@@ -53,7 +53,7 @@ export function NewArrivals({ windowDays = 21, limit = 12 }: Props) {
   if (items.length < 4) return null;
 
   return (
-    <section className="border-b border-border">
+    <section className="new-arrivals border-b border-border">
       <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
         <div className="mb-6 flex items-end justify-between gap-4">
           <div className="flex items-center gap-2">

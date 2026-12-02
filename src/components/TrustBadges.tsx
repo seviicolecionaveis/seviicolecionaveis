@@ -25,7 +25,7 @@ export function TrustBadges({ variant = "row" }: TrustBadgesProps) {
   }
 
   return (
-    <section className="border-y border-border bg-secondary/40">
+    <section className="trust-badges border-y border-border bg-secondary/40">
       <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6 grid grid-cols-1 sm:grid-cols-3 gap-4 justify-items-center sm:justify-items-stretch">
         {items.map(({ icon: Icon, label, sub }) => (
           <div key={label} className="flex items-center gap-3">

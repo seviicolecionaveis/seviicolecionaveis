@@ -17,6 +17,7 @@ import { RecentlyViewed } from "@/components/catalog/RecentlyViewed";
 import { SearchOtherProducts } from "@/components/catalog/SearchOtherProducts";
 import { NewArrivals } from "@/components/catalog/NewArrivals";
 import { SiteNav } from "@/components/SiteNav";
+import { Button } from "@/components/ui/button";
 import logoUrl from "@/assets/logo.webp";
 
 const DEFAULT_FILTERS: FilterState = {
@@ -190,12 +191,12 @@ export function CatalogView({ heading = "Catálogo de Cartas Pokémon — Sevii 
 
 
   return (
-    <div className="min-h-screen text-foreground">
-      <header className="sticky top-0 z-40 border-b border-border bg-background/80 backdrop-blur-md">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-4 pr-40 sm:px-6 sm:pr-36 md:pr-32 lg:pr-6">
+    <div className="catalog-page min-h-screen text-foreground">
+      <header className="catalog-header sticky top-0 z-40 border-b border-border bg-background/80 backdrop-blur-md">
+        <div className="catalog-header-top mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-4 pr-40 sm:px-6 sm:pr-36 md:pr-32 lg:pr-6">
           <Link
             to="/"
-            className="flex items-center gap-3"
+            className="catalog-logo flex items-center gap-3"
             onClick={() => {
               reset();
               if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" });
@@ -215,17 +216,18 @@ export function CatalogView({ heading = "Catálogo de Cartas Pokémon — Sevii 
           <SiteNav className="hidden min-w-0 md:flex" />
 
           <div className="flex items-center gap-1">
-            <button
+            <Button
+              variant="outline"
               onClick={() => setDrawerOpen(true)}
-              className="flex lg:hidden items-center gap-2 rounded-full border border-border px-3 py-2 text-xs font-medium ml-1"
+              className="catalog-filter-button h-auto bg-transparent hover:bg-transparent shadow-none flex lg:hidden items-center gap-2 rounded-full border border-border px-3 py-2 text-xs font-medium ml-1"
             >
               <SlidersHorizontal className="h-4 w-4" /> Filtros
-            </button>
+            </Button>
           </div>
         </div>
 
-        <div className="border-t border-border px-4 py-3 space-y-3 sm:px-6">
-          <SiteNav className="md:hidden -mx-1 overflow-x-auto" />
+        <div className="catalog-header-bottom border-t border-border px-4 py-3 space-y-3 sm:px-6">
+          <SiteNav mobileControls className="md:hidden -mx-1 overflow-x-auto" />
           <div className="relative mx-auto w-full lg:max-w-md">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <label htmlFor="catalog-search" className="sr-only">Buscar cartas</label>
