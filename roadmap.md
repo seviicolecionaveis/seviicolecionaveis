@@ -119,3 +119,4 @@
 
 ## Correção de exceção na confirmação de grupos
 - [x] Aceitar exceções administrativas com JWT/admin ativo e auditoria atômica; backup verificado, testes PostgreSQL descartáveis e 25 testes unitários aprovados; revisão do #6440E21B conferida em computador/celular sem salvar pedidos reais, cobrar ou enviar avisos.
+- [x] Pilha: Entrega em mãos com Pix gerado no site (sem chave/WhatsApp).

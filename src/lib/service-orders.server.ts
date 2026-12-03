@@ -129,7 +129,7 @@ export async function createServiceOrderServer(input: CreateServiceOrderInput): 
     const dErr = validateSchedule("delivery", input.scheduledAt);
     if (dErr) throw new Error(dErr);
     deliveryFeeCents = handDeliveryFeeCents(addr) ?? 0;
-    amountCents = 0; // taxa separada do pagamento da OS
+    amountCents = deliveryFeeCents; // taxa paga pelo Pix gerado no site
   } else if (input.method === "evento") {
     if (!input.eventId || !input.eventAt) throw new Error("Escolha o evento, o dia e o horário da retirada.");
     const { data: ev } = await supabaseAdmin.from("events").select("*").eq("id", input.eventId).maybeSingle();
@@ -207,7 +207,7 @@ export async function createServiceOrderServer(input: CreateServiceOrderInput): 
         input.method === "evento"
           ? `Retirada em eventos: ${eventName}.${input.notes ? `\n\n${input.notes}` : ""}`
           : input.method === "app"
-            ? `Entrega em mãos — taxa de R$ ${(deliveryFeeCents / 100).toFixed(2).replace(".", ",")} via Pix (chave: seviicolecionaveis@gmail.com), confirmada pela loja.${input.notes ? `\n\n${input.notes}` : ""}`
+            ? `Entrega em mãos — taxa de R$ ${(deliveryFeeCents / 100).toFixed(2).replace(".", ",")} via Pix pelo site.${input.notes ? `\n\n${input.notes}` : ""}`
             : input.method === "presencial" && input.pickupPoint
               ? `Retirada em mãos: ${input.pickupPoint === "aruana" ? "Aruana" : "Aeroporto"}.${input.notes ? `\n\n${input.notes}` : ""}`
               : (input.notes ?? null),
@@ -277,7 +277,7 @@ export async function markServiceOrderPaid(serviceOrderId: string): Promise<void
 
   await supabaseAdmin
     .from("service_orders")
-    .update({ status: "paid", updated_at: new Date().toISOString() })
+    .update({ status: "paid", ...(so.method === "app" ? { fee_status: "confirmed" } : {}), updated_at: new Date().toISOString() })
     .eq("id", serviceOrderId);
 
   await supabaseAdmin

@@ -595,11 +595,7 @@ function SolicitarPage() {
                     Taxa de entrega: R$ {((handDeliveryFeeCents({ city, state, cep, neighborhood }) ?? 0) / 100).toFixed(2).replace(".", ",")} via Pix
                   </p>
                   <p>
-                    Chave Pix: <span className="font-mono font-semibold">{HAND_DELIVERY_PIX_KEY}</span>
-                  </p>
-                  <p>
-                    Após criar a solicitação, envie o comprovante pelo WhatsApp da loja. A entrega só é
-                    confirmada quando a loja confirmar o pagamento.
+                    Ao criar a solicitação, o Pix é gerado aqui no site. A entrega é confirmada assim que o pagamento cair.
                   </p>
                 </div>
               </section>
