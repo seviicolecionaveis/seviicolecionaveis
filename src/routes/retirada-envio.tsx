@@ -10,7 +10,8 @@ import { EventSlotPicker, type EventSelection } from "@/components/EventSlotPick
 import { FulfillmentOrderSelection } from "@/components/FulfillmentOrderSelection";
 import { listActiveEvents } from "@/lib/events.functions";
 import type { PickupEvent } from "@/lib/events";
-import { listFulfillmentCandidates, chooseOrderFulfillment } from "@/lib/fulfillment-groups.functions";
+import { listFulfillmentCandidates, chooseOrderFulfillment, openDeliveryFeePix, checkDeliveryFeePix } from "@/lib/fulfillment-groups.functions";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { MODALITY_LABELS, modalityOfOrder, formatScheduleShort } from "@/lib/fulfillment-alerts";
 import { isHandDeliveryArea, handDeliveryFeeCents } from "@/lib/hand-delivery";
 
@@ -46,6 +47,38 @@ function RetiradaEnvioPage() {
   const [key, setKey] = useState(() => crypto.randomUUID());
   const list = useServerFn(listFulfillmentCandidates);
   const save = useServerFn(chooseOrderFulfillment);
+  const openPix = useServerFn(openDeliveryFeePix);
+  const checkPix = useServerFn(checkDeliveryFeePix);
+  type PixView = Awaited<ReturnType<typeof openPix>>;
+  const [pix, setPix] = useState<PixView | null>(null);
+  const [pixOpen, setPixOpen] = useState(false);
+  const [pixError, setPixError] = useState<string | null>(null);
+  const [pixGroup, setPixGroup] = useState<string | null>(null);
+
+  const startPix = async (groupId: string) => {
+    setPixGroup(groupId);
+    setPix(null);
+    setPixError(null);
+    setPixOpen(true);
+    try {
+      setPix(await openPix({ data: { groupId } }));
+    } catch (e) {
+      setPixError(e instanceof Error ? e.message : "Não foi possível gerar o Pix.");
+    }
+  };
+
+  useEffect(() => {
+    if (!pixOpen || !pix || pix.status === "paid") return;
+    const t = setInterval(async () => {
+      try {
+        const v = await checkPix({ data: { paymentId: pix.paymentId } });
+        setPix(v);
+        if (v.status === "paid") { toast.success("Pagamento da taxa confirmado!"); load(); }
+      } catch { /* tenta de novo */ }
+    }, 5000);
+    return () => clearInterval(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pixOpen, pix?.paymentId, pix?.status]);
 
   useEffect(() => {
     if (!authLoading && !user) nav({ to: "/auth" });
@@ -70,6 +103,7 @@ function RetiradaEnvioPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user]);
 
+  const pendingFeeGroups = [...new Map(orders.filter((o: any) => o.fulfillment_group_id && o.schedule_kind === "delivery" && o.hand_delivery_fee_status === "pending").map((o: any) => [o.fulfillment_group_id as string, o])).values()];
   const firstSelected = orders.find((o) => selected.includes(o.id));
   const deliveryAvailable = firstSelected ? isHandDeliveryArea(firstSelected.delivery_address ?? firstSelected) : true;
 
@@ -77,8 +111,9 @@ function RetiradaEnvioPage() {
     if (!at || !selected.length) return;
     setBusy(true);
     try {
-      await save({ data: { orderIds: selected, key, kind, at, pickupPoint: point, eventId: eventSel?.eventId ?? null } });
-      toast.success("Escolha confirmada nos pedidos selecionados.");
+      const result: any = await save({ data: { orderIds: selected, key, kind, at, pickupPoint: point, eventId: eventSel?.eventId ?? null } });
+      toast.success(kind === "delivery" ? "Escolha salva. Pague a taxa de entrega pelo Pix para garantir o agendamento." : "Escolha confirmada nos pedidos selecionados.");
+      if (kind === "delivery" && result?.group_id) void startPix(result.group_id);
       setSelected([]);
       setAt(null);
       setEventSel(null);
@@ -108,6 +143,17 @@ function RetiradaEnvioPage() {
         </p>
       ) : (
         <div className="mt-6 space-y-6">
+          {pendingFeeGroups.length > 0 && (
+            <section className="space-y-2 rounded-md border border-primary/40 bg-primary/5 p-3">
+              <p className="text-sm font-medium">Taxa de Entrega em mãos aguardando pagamento</p>
+              {pendingFeeGroups.map((o: any) => (
+                <div key={o.fulfillment_group_id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 text-sm">
+                  <span className="min-w-0">{o.scheduled_at ? formatScheduleShort(o.scheduled_at) : "Entrega em mãos"} · R${(((o.group_shipping_cents ?? handDeliveryFeeCents(o.delivery_address ?? o)) ?? 0) / 100).toFixed(2).replace(".", ",")}</span>
+                  <Button size="sm" onClick={() => startPix(o.fulfillment_group_id)}>Pagar com Pix</Button>
+                </div>
+              ))}
+            </section>
+          )}
           <section className="space-y-2">
             <h2 className="text-sm font-semibold">1. Selecione os pedidos</h2>
             <p className="text-xs text-muted-foreground">Nenhum pedido é marcado automaticamente. A escolha vale somente para os pedidos que você marcar.</p>
@@ -171,11 +217,41 @@ function RetiradaEnvioPage() {
           )}
 
           <Button className="w-full sm:w-auto" disabled={busy || !at || !selected.length || (kind === "event" && !eventSel)} onClick={confirm}>
-            {busy ? "Confirmando…" : "Confirmar escolha"}
+            {busy ? "Confirmando…" : kind === "delivery" ? "Confirmar e pagar taxa" : "Confirmar escolha"}
           </Button>
         </div>
       )}
       </div>
+      <Dialog open={pixOpen} onOpenChange={setPixOpen}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Pagamento da taxa de entrega</DialogTitle>
+            <DialogDescription>Pague pelo Pix para garantir sua Entrega em mãos.</DialogDescription>
+          </DialogHeader>
+          {pixError ? (
+            <div className="space-y-3">
+              <p className="text-sm text-destructive">{pixError}</p>
+              {pixGroup && <Button variant="outline" onClick={() => startPix(pixGroup)}>Tentar novamente</Button>}
+            </div>
+          ) : !pix ? (
+            <p className="text-sm text-muted-foreground">Gerando o Pix…</p>
+          ) : pix.status === "paid" ? (
+            <p className="text-sm font-medium">Pagamento confirmado! Sua entrega está garantida.</p>
+          ) : (
+            <div className="space-y-3 text-center">
+              <p className="text-lg font-bold">R${(pix.amountCents / 100).toFixed(2).replace(".", ",")}</p>
+              {pix.qrCodeBase64 && <img src={`data:image/png;base64,${pix.qrCodeBase64}`} alt="QR Code Pix" className="mx-auto h-52 w-52" />}
+              {pix.qrCode && (
+                <>
+                  <textarea readOnly value={pix.qrCode} aria-label="Código Pix copia e cola" className="h-20 w-full rounded-md border border-border bg-background p-2 text-xs" />
+                  <Button className="w-full" onClick={() => { navigator.clipboard.writeText(pix.qrCode ?? ""); toast.success("Código Pix copiado."); }}>Copiar código Pix</Button>
+                </>
+              )}
+              <p className="text-xs text-muted-foreground">Aguardando pagamento… A confirmação aparece aqui automaticamente.{pix.expiresAt ? ` Pague até ${new Date(pix.expiresAt).toLocaleString("pt-BR", { timeZone: "America/Fortaleza", dateStyle: "short", timeStyle: "short" })}.` : ""}</p>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

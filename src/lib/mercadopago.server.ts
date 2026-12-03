@@ -287,7 +287,7 @@ export async function createPixPayment(input: CreatePixInput): Promise<PixPaymen
   };
 }
 
-export async function getPixPayment(paymentId: string | number): Promise<{ status: string; external_reference?: string; amount_cents?: number; currency_id?: string }> {
+export async function getPixPayment(paymentId: string | number): Promise<{ status: string; external_reference?: string; amount_cents?: number; currency_id?: string; payment_method_id?: string; date_approved?: string | null }> {
   const token = getAccessToken();
   const res = await fetchMpWithTimeout(`${MP_API}/v1/payments/${paymentId}`, {
     headers: { Authorization: `Bearer ${token}` },
@@ -297,7 +297,7 @@ export async function getPixPayment(paymentId: string | number): Promise<{ statu
     throw new Error(`MP get payment ${res.status}: ${text.slice(0, 200)}`);
   }
   const json: any = await res.json();
-  return { status: json.status, external_reference: json.external_reference, amount_cents: Math.round(Number(json.transaction_amount) * 100), currency_id: json.currency_id };
+  return { status: json.status, external_reference: json.external_reference, amount_cents: Math.round(Number(json.transaction_amount) * 100), currency_id: json.currency_id, payment_method_id: json.payment_method_id, date_approved: json.date_approved ?? null };
 }
 
 export async function findPaymentByExternalReference(

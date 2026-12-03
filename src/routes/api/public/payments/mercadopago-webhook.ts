@@ -94,7 +94,10 @@ export const Route = createFileRoute("/api/public/payments/mercadopago-webhook")
           }
 
           // Suporta dois tipos: pedidos normais (uuid) e ordens de serviço (so:<uuid>)
-          if (externalRef.startsWith("so:")) {
+          if (externalRef.startsWith("hub-pix-")) {
+            const { confirmGroupPixByReference } = await import("@/lib/hub-pix.server");
+            await confirmGroupPixByReference(externalRef, paymentId);
+          } else if (externalRef.startsWith("so:")) {
             const serviceOrderId = externalRef.slice(3);
             if (remote.status === "approved") {
               const { markServiceOrderPaid } = await import("@/lib/service-orders.server");

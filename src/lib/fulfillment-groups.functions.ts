@@ -75,3 +75,18 @@ export const chooseOrderFulfillment = createServerFn({ method: "POST" })
       group_shipping_cents: data.kind === "delivery" ? handDeliveryFeeCents(address) : 0, hand_delivery_fee_status: data.kind === "delivery" ? "pending" : null,
     }, data.key, { existingId: data.existingId });
   });
+export const openDeliveryFeePix = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => z.object({ groupId: z.string().uuid() }).parse(d))
+  .handler(async ({ data, context }) => {
+    const { openGroupPix } = await import("./hub-pix.server");
+    return openGroupPix(context.supabase, context.userId, data.groupId);
+  });
+
+export const checkDeliveryFeePix = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => z.object({ paymentId: z.string().uuid() }).parse(d))
+  .handler(async ({ data, context }) => {
+    const { groupPixStatus } = await import("./hub-pix.server");
+    return groupPixStatus(context.supabase, data.paymentId);
+  });
