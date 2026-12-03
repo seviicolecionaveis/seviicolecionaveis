@@ -1,6 +1,6 @@
 // Exceções de agendamento do admin (regras puras, seguras para o navegador).
 import { validateSchedule, localParts } from "./scheduling";
-import { validateEventSchedule, ymdOfIso, type PickupEvent } from "./events";
+import { validateEventSchedule, isEventDayClosed, ymdOfIso, type PickupEvent } from "./events";
 
 export const EXCEPTION_TOOLTIP = "Fora da regra padrão: será registrado como exceção";
 export const EXCEPTION_WARNING = "Você está agendando fora do prazo/regra padrão";
@@ -41,6 +41,8 @@ export function scheduleOverrides(
   } else if (ev) {
     if (!ev.active) out.push("eventInactive");
     if (validateEventSchedule({ ...ev, active: true }, ymdOfIso(i.at), localParts(i.at).time, far)) out.push("eventWindow");
+    // Espelha fulfillment_apply: o dia do evento fecha 24h antes do seu início.
+    if (!out.includes("past") && !out.includes("lead24h") && isEventDayClosed({ ...ev, active: true }, ymdOfIso(i.at), now)) out.push("lead24h");
   }
   return out;
 }

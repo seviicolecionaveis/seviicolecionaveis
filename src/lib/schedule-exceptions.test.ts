@@ -23,6 +23,12 @@ describe("scheduleOverrides", () => {
     const ev = { id: "e", name: "E", description: null, start_date: "2026-12-20", end_date: "2026-12-20", start_time: "14:00", end_time: "18:00", per_day_times: null, active: false } as any;
     expect(scheduleOverrides({ mode: "event", at: "2026-12-20T17:00:00Z" }, ev, now)).toContain("eventInactive");
   });
+  it("dia do evento já fechado exige motivo mesmo com horário a mais de 24h", () => {
+    const ev = { id: "e", name: "E", description: null, start_date: "2026-12-10", end_date: "2026-12-10", start_time: "10:00", end_time: "18:00", per_day_times: null, active: true } as any;
+    // 09/12 12h Fortaleza; slot 10/12 16h (28h depois), dia abriu 10h → fechou 09/12 10h.
+    expect(scheduleOverrides({ mode: "event", at: "2026-12-10T19:00:00Z" }, ev, new Date("2026-12-09T15:00:00Z"))).toEqual(["lead24h"]);
+    expect(scheduleOverrides({ mode: "event", at: "2026-12-10T19:00:00Z" }, ev, new Date("2026-12-08T12:00:00Z"))).toEqual([]);
+  });
   it("estender pilha é exceção", () => {
     expect(scheduleOverrides({ mode: "stack", extendStack: true }, null, now)).toEqual(["stackDeadline"]);
   });
