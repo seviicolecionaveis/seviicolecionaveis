@@ -543,7 +543,11 @@ function OrderDetailPage() {
                   Status:{" "}
                   <strong>{isHandDeliveryFeePaid((order as any).hand_delivery_fee_status) ? "pagamento confirmado" : "aguardando confirmação de pagamento"}</strong>
                 </p>
-                {!isHandDeliveryFeePaid((order as any).hand_delivery_fee_status) && (
+                {!isHandDeliveryFeePaid((order as any).hand_delivery_fee_status) && (order as any).fulfillment_group_id ? (
+                  <Link to="/retirada-envio" className="inline-block rounded-full bg-primary text-primary-foreground px-4 py-2 text-xs font-semibold hover:opacity-90">
+                    Pagar taxa com Pix
+                  </Link>
+                ) : !isHandDeliveryFeePaid((order as any).hand_delivery_fee_status) && (
                   <a
                     href={`https://wa.me/${STORE_WHATSAPP}?text=${encodeURIComponent(
                       `Olá! Envio o comprovante do Pix da Entrega em Mãos referente ao pedido #${order.id.slice(0, 8).toUpperCase()}`,
