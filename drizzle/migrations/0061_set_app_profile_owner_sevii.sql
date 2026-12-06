@@ -1,0 +1,1 @@
+update public.app_profiles set role = 'owner' where lower(email) = lower('seviicolecionaveis@gmail.com');
