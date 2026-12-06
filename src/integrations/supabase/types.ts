@@ -627,6 +627,7 @@ export type Database = {
           player_id: string | null
           role: string
           show_whatsapp: boolean
+          staff_pokemon: Json | null
           trainer_name: string
           visibility: string
         }
@@ -648,6 +649,7 @@ export type Database = {
           player_id?: string | null
           role?: string
           show_whatsapp?: boolean
+          staff_pokemon?: Json | null
           trainer_name?: string
           visibility?: string
         }
@@ -668,6 +670,7 @@ export type Database = {
           player_id?: string | null
           role?: string
           show_whatsapp?: boolean
+          staff_pokemon?: Json | null
           trainer_name?: string
           visibility?: string
         }
@@ -4732,6 +4735,8 @@ export type Database = {
           featured_badges: Json | null
           friend_code: string | null
           id: string | null
+          role: string | null
+          staff_pokemon: Json | null
           state: string | null
           trainer_name: string | null
           visibility: string | null
@@ -4747,6 +4752,8 @@ export type Database = {
           featured_badges?: Json | null
           friend_code?: string | null
           id?: string | null
+          role?: string | null
+          staff_pokemon?: never
           state?: never
           trainer_name?: string | null
           visibility?: string | null
@@ -4761,6 +4768,8 @@ export type Database = {
           featured_badges?: Json | null
           friend_code?: string | null
           id?: string | null
+          role?: string | null
+          staff_pokemon?: never
           state?: never
           trainer_name?: string | null
           visibility?: string | null

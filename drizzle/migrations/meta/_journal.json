@@ -435,6 +435,13 @@
       "when": 1796590083593,
       "tag": "0061_set_app_profile_owner_sevii",
       "breakpoints": true
+    },
+    {
+      "idx": 62,
+      "version": "7",
+      "when": 1796592524561,
+      "tag": "0062_app_staff_pokemon_and_role_in_view",
+      "breakpoints": true
     }
   ]
 }
