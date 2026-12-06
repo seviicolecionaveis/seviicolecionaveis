@@ -323,6 +323,460 @@ export type Database = {
         }
         Relationships: []
       }
+      app_badges: {
+        Row: {
+          color: string
+          created_at: string
+          description: string | null
+          icon: string
+          id: string
+          title: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          color?: string
+          created_at?: string
+          description?: string | null
+          icon?: string
+          id?: string
+          title: string
+          user_id: string
+        }
+        Update: {
+          color?: string
+          created_at?: string
+          description?: string | null
+          icon?: string
+          id?: string
+          title?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      app_binders: {
+        Row: {
+          created_at: string
+          id: string
+          items: NonNullable<Json>
+          name: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          items?: NonNullable<Json>
+          name: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          items?: NonNullable<Json>
+          name?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      app_buy_offers: {
+        Row: {
+          created_at: string
+          id: string
+          items: NonNullable<Json>
+          notes: string | null
+          offer_cash_cents: number | null
+          offer_credit_cents: number | null
+          seller_name: string
+          seller_phone: string
+          status: string
+          store_notes: string | null
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          items: NonNullable<Json>
+          notes?: string | null
+          offer_cash_cents?: number | null
+          offer_credit_cents?: number | null
+          seller_name?: string
+          seller_phone?: string
+          status?: string
+          store_notes?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          items?: NonNullable<Json>
+          notes?: string | null
+          offer_cash_cents?: number | null
+          offer_credit_cents?: number | null
+          seller_name?: string
+          seller_phone?: string
+          status?: string
+          store_notes?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      app_friendships: {
+        Row: {
+          addressee: string
+          created_at: string
+          id: string
+          requester: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          addressee: string
+          created_at?: string
+          id?: string
+          requester?: string
+          status?: string
+        }
+        Update: {
+          addressee?: string
+          created_at?: string
+          id?: string
+          requester?: string
+          status?: string
+        }
+        Relationships: []
+      }
+      app_notifications: {
+        Row: {
+          body: string
+          created_at: string
+          id: string
+          link: string | null
+          read: boolean
+          title: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          body?: string
+          created_at?: string
+          id?: string
+          link?: string | null
+          read?: boolean
+          title: string
+          user_id: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          id?: string
+          link?: string | null
+          read?: boolean
+          title?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      app_orders: {
+        Row: {
+          address: Json | null
+          code: string
+          cpf: string | null
+          created_at: string
+          customer_email: string
+          customer_name: string
+          customer_phone: string
+          delivery: string
+          id: string
+          items: NonNullable<Json>
+          notes: string | null
+          payment: string
+          shipping_cents: number
+          status: string
+          subtotal_cents: number
+          total_cents: number
+          tracking_code: string | null
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          address?: Json | null
+          code?: string
+          cpf?: string | null
+          created_at?: string
+          customer_email: string
+          customer_name: string
+          customer_phone: string
+          delivery: string
+          id?: string
+          items: NonNullable<Json>
+          notes?: string | null
+          payment: string
+          shipping_cents: number
+          status?: string
+          subtotal_cents: number
+          total_cents: number
+          tracking_code?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          address?: Json | null
+          code?: string
+          cpf?: string | null
+          created_at?: string
+          customer_email?: string
+          customer_name?: string
+          customer_phone?: string
+          delivery?: string
+          id?: string
+          items?: NonNullable<Json>
+          notes?: string | null
+          payment?: string
+          shipping_cents?: number
+          status?: string
+          subtotal_cents?: number
+          total_cents?: number
+          tracking_code?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      app_products: {
+        Row: {
+          card_type: string | null
+          collection: string | null
+          condition: string | null
+          created_at: string
+          description: string | null
+          finish: string | null
+          id: string
+          image: string | null
+          kind: string
+          language: string | null
+          name: string
+          number: string | null
+          pokemon_type: string | null
+          preorder: boolean
+          price_cents: number
+          release_date: string | null
+          reservable: boolean
+          stock: number
+        }
+        ComputedFields: never
+        Insert: {
+          card_type?: string | null
+          collection?: string | null
+          condition?: string | null
+          created_at?: string
+          description?: string | null
+          finish?: string | null
+          id?: string
+          image?: string | null
+          kind?: string
+          language?: string | null
+          name: string
+          number?: string | null
+          pokemon_type?: string | null
+          preorder?: boolean
+          price_cents?: number
+          release_date?: string | null
+          reservable?: boolean
+          stock?: number
+        }
+        Update: {
+          card_type?: string | null
+          collection?: string | null
+          condition?: string | null
+          created_at?: string
+          description?: string | null
+          finish?: string | null
+          id?: string
+          image?: string | null
+          kind?: string
+          language?: string | null
+          name?: string
+          number?: string | null
+          pokemon_type?: string | null
+          preorder?: boolean
+          price_cents?: number
+          release_date?: string | null
+          reservable?: boolean
+          stock?: number
+        }
+        Relationships: []
+      }
+      app_profiles: {
+        Row: {
+          address: Json | null
+          avatar: string | null
+          bio: string | null
+          birth_date: string | null
+          cpf: string | null
+          created_at: string
+          email: string
+          favorite_wants: NonNullable<Json>
+          featured_badges: NonNullable<Json>
+          friend_code: string | null
+          id: string
+          name: string
+          phone: string
+          player_id: string | null
+          role: string
+          show_whatsapp: boolean
+          trainer_name: string
+          visibility: string
+        }
+        ComputedFields: never
+        Insert: {
+          address?: Json | null
+          avatar?: string | null
+          bio?: string | null
+          birth_date?: string | null
+          cpf?: string | null
+          created_at?: string
+          email?: string
+          favorite_wants?: NonNullable<Json>
+          featured_badges?: NonNullable<Json>
+          friend_code?: string | null
+          id: string
+          name?: string
+          phone?: string
+          player_id?: string | null
+          role?: string
+          show_whatsapp?: boolean
+          trainer_name?: string
+          visibility?: string
+        }
+        Update: {
+          address?: Json | null
+          avatar?: string | null
+          bio?: string | null
+          birth_date?: string | null
+          cpf?: string | null
+          created_at?: string
+          email?: string
+          favorite_wants?: NonNullable<Json>
+          featured_badges?: NonNullable<Json>
+          friend_code?: string | null
+          id?: string
+          name?: string
+          phone?: string
+          player_id?: string | null
+          role?: string
+          show_whatsapp?: boolean
+          trainer_name?: string
+          visibility?: string
+        }
+        Relationships: []
+      }
+      app_push_tokens: {
+        Row: {
+          created_at: string
+          token: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          token: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          token?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      app_registrations: {
+        Row: {
+          created_at: string
+          deck: string | null
+          division: string | null
+          id: string
+          player_name: string
+          tournament_id: string
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          deck?: string | null
+          division?: string | null
+          id?: string
+          player_name: string
+          tournament_id: string
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          deck?: string | null
+          division?: string | null
+          id?: string
+          player_name?: string
+          tournament_id?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "app_registrations_tournament_id_fkey"
+            columns: ["tournament_id"]
+            isOneToOne: false
+            referencedRelation: "app_tournaments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      app_reservations: {
+        Row: {
+          created_at: string
+          customer_name: string
+          customer_phone: string
+          expires_at: string
+          id: string
+          image: string | null
+          price_cents: number
+          product_id: string
+          product_name: string
+          qty: number
+          status: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          customer_name: string
+          customer_phone?: string
+          expires_at: string
+          id?: string
+          image?: string | null
+          price_cents: number
+          product_id: string
+          product_name: string
+          qty: number
+          status?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          customer_name?: string
+          customer_phone?: string
+          expires_at?: string
+          id?: string
+          image?: string | null
+          price_cents?: number
+          product_id?: string
+          product_name?: string
+          qty?: number
+          status?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       app_settings: {
         Row: {
           key: string
@@ -341,6 +795,264 @@ export type Database = {
           value?: NonNullable<Json>
         }
         Relationships: []
+      }
+      app_stock_counts: {
+        Row: {
+          created_at: string
+          created_by_name: string
+          finished_at: string | null
+          id: string
+          items: NonNullable<Json>
+          name: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by_name?: string
+          finished_at?: string | null
+          id?: string
+          items?: NonNullable<Json>
+          name: string
+          status?: string
+        }
+        Update: {
+          created_at?: string
+          created_by_name?: string
+          finished_at?: string | null
+          id?: string
+          items?: NonNullable<Json>
+          name?: string
+          status?: string
+        }
+        Relationships: []
+      }
+      app_stock_moves: {
+        Row: {
+          by_name: string | null
+          created_at: string
+          delta: number
+          id: string
+          product_id: string
+          product_name: string
+          reason: string
+        }
+        ComputedFields: never
+        Insert: {
+          by_name?: string | null
+          created_at?: string
+          delta: number
+          id?: string
+          product_id: string
+          product_name: string
+          reason: string
+        }
+        Update: {
+          by_name?: string | null
+          created_at?: string
+          delta?: number
+          id?: string
+          product_id?: string
+          product_name?: string
+          reason?: string
+        }
+        Relationships: []
+      }
+      app_store_config: {
+        Row: {
+          data: NonNullable<Json>
+          id: number
+        }
+        ComputedFields: never
+        Insert: {
+          data?: NonNullable<Json>
+          id?: number
+        }
+        Update: {
+          data?: NonNullable<Json>
+          id?: number
+        }
+        Relationships: []
+      }
+      app_tournaments: {
+        Row: {
+          created_at: string
+          date: string
+          description: string | null
+          display: NonNullable<Json>
+          entry_fee_cents: number
+          game_format: string
+          id: string
+          location: string
+          max_players: number
+          name: string
+          podium: NonNullable<Json>
+          prizes: string | null
+          ranking: boolean
+          rounds: NonNullable<Json>
+          status: string
+          structure: string
+          swiss_rounds: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          date: string
+          description?: string | null
+          display?: NonNullable<Json>
+          entry_fee_cents?: number
+          game_format?: string
+          id?: string
+          location?: string
+          max_players?: number
+          name: string
+          podium?: NonNullable<Json>
+          prizes?: string | null
+          ranking?: boolean
+          rounds?: NonNullable<Json>
+          status?: string
+          structure?: string
+          swiss_rounds?: number | null
+        }
+        Update: {
+          created_at?: string
+          date?: string
+          description?: string | null
+          display?: NonNullable<Json>
+          entry_fee_cents?: number
+          game_format?: string
+          id?: string
+          location?: string
+          max_players?: number
+          name?: string
+          podium?: NonNullable<Json>
+          prizes?: string | null
+          ranking?: boolean
+          rounds?: NonNullable<Json>
+          status?: string
+          structure?: string
+          swiss_rounds?: number | null
+        }
+        Relationships: []
+      }
+      app_trade_deals: {
+        Row: {
+          created_at: string
+          description: string
+          id: string
+          partner: string
+          proposer: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          description: string
+          id?: string
+          partner: string
+          proposer?: string
+          status?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string
+          id?: string
+          partner?: string
+          proposer?: string
+          status?: string
+        }
+        Relationships: []
+      }
+      app_trade_items: {
+        Row: {
+          collection: string | null
+          condition: string | null
+          created_at: string
+          finish: string | null
+          game: string
+          id: string
+          language: string | null
+          list: string
+          name: string
+          notes: string | null
+          number: string | null
+          photo: string | null
+          quantity: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          collection?: string | null
+          condition?: string | null
+          created_at?: string
+          finish?: string | null
+          game?: string
+          id?: string
+          language?: string | null
+          list: string
+          name: string
+          notes?: string | null
+          number?: string | null
+          photo?: string | null
+          quantity?: number
+          user_id?: string
+        }
+        Update: {
+          collection?: string | null
+          condition?: string | null
+          created_at?: string
+          finish?: string | null
+          game?: string
+          id?: string
+          language?: string | null
+          list?: string
+          name?: string
+          notes?: string | null
+          number?: string | null
+          photo?: string | null
+          quantity?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
+      app_trade_ratings: {
+        Row: {
+          comment: string | null
+          created_at: string
+          deal_id: string
+          id: string
+          rated: string
+          rater: string
+          stars: number
+        }
+        ComputedFields: never
+        Insert: {
+          comment?: string | null
+          created_at?: string
+          deal_id: string
+          id?: string
+          rated: string
+          rater: string
+          stars: number
+        }
+        Update: {
+          comment?: string | null
+          created_at?: string
+          deal_id?: string
+          id?: string
+          rated?: string
+          rater?: string
+          stars?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "app_trade_ratings_deal_id_fkey"
+            columns: ["deal_id"]
+            isOneToOne: false
+            referencedRelation: "app_trade_deals"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       arte_em_cards_codes: {
         Row: {
@@ -3986,7 +4698,116 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      app_catalog: {
+        Row: {
+          card_type: string | null
+          collection: string | null
+          condition: string | null
+          created_at: string | null
+          description: string | null
+          finish: string | null
+          id: string | null
+          image: string | null
+          kind: string | null
+          language: string | null
+          name: string | null
+          number: string | null
+          pokemon_type: string | null
+          preorder: boolean | null
+          price_cents: number | null
+          release_date: string | null
+          reservable: boolean | null
+          stock: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          card_type?: string | null
+          collection?: string | null
+          condition?: string | null
+          created_at?: string | null
+          description?: string | null
+          finish?: string | null
+          id?: never
+          image?: string | null
+          kind?: string | null
+          language?: string | null
+          name?: string | null
+          number?: string | null
+          pokemon_type?: string | null
+          preorder?: boolean | null
+          price_cents?: number | null
+          release_date?: string | null
+          reservable?: boolean | null
+          stock?: number | null
+        }
+        Update: {
+          card_type?: string | null
+          collection?: string | null
+          condition?: string | null
+          created_at?: string | null
+          description?: string | null
+          finish?: string | null
+          id?: never
+          image?: string | null
+          kind?: string | null
+          language?: string | null
+          name?: string | null
+          number?: string | null
+          pokemon_type?: string | null
+          preorder?: boolean | null
+          price_cents?: number | null
+          release_date?: string | null
+          reservable?: boolean | null
+          stock?: number | null
+        }
+        Relationships: []
+      }
+      app_public_trainers: {
+        Row: {
+          avatar: string | null
+          bio: string | null
+          city: string | null
+          created_at: string | null
+          favorite_wants: Json | null
+          featured_badges: Json | null
+          friend_code: string | null
+          id: string | null
+          state: string | null
+          trainer_name: string | null
+          visibility: string | null
+          whatsapp: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          avatar?: string | null
+          bio?: string | null
+          city?: never
+          created_at?: string | null
+          favorite_wants?: Json | null
+          featured_badges?: Json | null
+          friend_code?: string | null
+          id?: string | null
+          state?: never
+          trainer_name?: string | null
+          visibility?: string | null
+          whatsapp?: never
+        }
+        Update: {
+          avatar?: string | null
+          bio?: string | null
+          city?: never
+          created_at?: string | null
+          favorite_wants?: Json | null
+          featured_badges?: Json | null
+          friend_code?: string | null
+          id?: string | null
+          state?: never
+          trainer_name?: string | null
+          visibility?: string | null
+          whatsapp?: never
+        }
+        Relationships: []
+      }
     }
     Functions: {
       accessory_claim_order_stock: {
@@ -4049,6 +4870,144 @@ export type Database = {
           total_cents: number
           user_id: string
         }[]
+      }
+      app_adjust_stock: {
+        Args: { p_delta: number; p_product: string; p_reason: string }
+        Returns: undefined
+      }
+      app_answer_deal: {
+        Args: { p_accept: boolean; p_id: string }
+        Returns: undefined
+      }
+      app_apply_count: { Args: { p_id: string }; Returns: undefined }
+      app_can_see: { Args: { p_owner: string }; Returns: boolean }
+      app_decide_buy_offer: {
+        Args: { p_id: string; p_status: string }
+        Returns: undefined
+      }
+      app_delete_account: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      app_division: {
+        Args: { p_birth: string; p_event: string }
+        Returns: string
+      }
+      app_expire_reservations: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      app_is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      app_is_owner: { Args: Record<PropertyKey, never>; Returns: boolean }
+      app_new_friend_code: { Args: Record<PropertyKey, never>; Returns: string }
+      app_notify: {
+        Args: {
+          p_body: string
+          p_link: string
+          p_title: string
+          p_user: string
+        }
+        Returns: undefined
+      }
+      app_notify_staff: {
+        Args: { p_body: string; p_link: string; p_title: string }
+        Returns: undefined
+      }
+      app_place_order: {
+        Args: {
+          p_address: Json
+          p_delivery: string
+          p_items: Json
+          p_notes: string
+          p_payment: string
+        }
+        Returns: {
+          address: Json | null
+          code: string
+          cpf: string | null
+          created_at: string
+          customer_email: string
+          customer_name: string
+          customer_phone: string
+          delivery: string
+          id: string
+          items: NonNullable<Json>
+          notes: string | null
+          payment: string
+          shipping_cents: number
+          status: string
+          subtotal_cents: number
+          total_cents: number
+          tracking_code: string | null
+          user_id: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "app_orders"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      app_rate_deal: {
+        Args: { p_comment: string; p_deal: string; p_stars: number }
+        Returns: undefined
+      }
+      app_register_tournament: {
+        Args: { p_deck: string; p_tournament: string }
+        Returns: {
+          created_at: string
+          deck: string | null
+          division: string | null
+          id: string
+          player_name: string
+          tournament_id: string
+          user_id: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "app_registrations"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      app_reputation: { Args: { p_user: string }; Returns: Json }
+      app_reserve: {
+        Args: { p_product: string; p_qty: number }
+        Returns: {
+          created_at: string
+          customer_name: string
+          customer_phone: string
+          expires_at: string
+          id: string
+          image: string | null
+          price_cents: number
+          product_id: string
+          product_name: string
+          qty: number
+          status: string
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "app_reservations"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      app_return_stock: {
+        Args: { p_id: string; p_qty: number }
+        Returns: undefined
+      }
+      app_set_role_by_email: {
+        Args: { p_email: string; p_role: string }
+        Returns: undefined
+      }
+      app_setting_on: { Args: { p_key: string }; Returns: boolean }
+      app_take_stock: { Args: { p_id: string; p_qty: number }; Returns: Json }
+      app_trainer_stats: { Args: { p_user: string }; Returns: Json }
+      app_update_reservation: {
+        Args: { p_id: string; p_status: string }
+        Returns: undefined
       }
       apply_event_stock_sales: {
         Args: { _items: Json; _reason?: string }

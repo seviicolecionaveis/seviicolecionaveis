@@ -407,6 +407,13 @@
       "when": 1796250264563,
       "tag": "0057_admin_group_schedule_strict_validation",
       "breakpoints": true
+    },
+    {
+      "idx": 58,
+      "version": "7",
+      "when": 1796585366430,
+      "tag": "0058_app_schema",
+      "breakpoints": true
     }
   ]
 }
