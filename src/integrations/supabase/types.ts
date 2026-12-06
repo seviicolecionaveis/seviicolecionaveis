@@ -4720,46 +4720,6 @@ export type Database = {
           stock: number | null
         }
         ComputedFields: never
-        Insert: {
-          card_type?: string | null
-          collection?: string | null
-          condition?: string | null
-          created_at?: string | null
-          description?: string | null
-          finish?: string | null
-          id?: never
-          image?: string | null
-          kind?: string | null
-          language?: string | null
-          name?: string | null
-          number?: string | null
-          pokemon_type?: string | null
-          preorder?: boolean | null
-          price_cents?: number | null
-          release_date?: string | null
-          reservable?: boolean | null
-          stock?: number | null
-        }
-        Update: {
-          card_type?: string | null
-          collection?: string | null
-          condition?: string | null
-          created_at?: string | null
-          description?: string | null
-          finish?: string | null
-          id?: never
-          image?: string | null
-          kind?: string | null
-          language?: string | null
-          name?: string | null
-          number?: string | null
-          pokemon_type?: string | null
-          preorder?: boolean | null
-          price_cents?: number | null
-          release_date?: string | null
-          reservable?: boolean | null
-          stock?: number | null
-        }
         Relationships: []
       }
       app_public_trainers: {
