@@ -997,20 +997,9 @@ function CheckoutPage() {
                   <div role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm font-semibold text-destructive">
                     ⚠️ Não é permitido o envio pelos Correios para quem mora em Aracaju.
                   </div>
-                  <p className="text-sm font-semibold">🛵 Envio semanal por entregador (Aracaju)</p>
                   <p className="text-xs text-muted-foreground">
-                    Para Aracaju não enviamos pelos Correios. Escolha retirada, entrega em mãos ou Pilha de cartas — ou combine o envio semanal por entregador (quintas-feiras), solicitando com pelo menos 24h de antecedência.
+                    Escolha retirada, Entrega em mãos ou Pilha de cartas nas opções acima. Para Entrega em mãos, selecione a data disponível e confirme o agendamento aqui no site, com pelo menos 24h de antecedência.
                   </p>
-                  <Button asChild variant="outline" className="w-full">
-                    <a
-                      href={`https://wa.me/${STORE_WHATSAPP_NUMBER}?text=${encodeURIComponent("Olá! Sou de Aracaju e quero programar o envio por entregador na quinta-feira.")}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center justify-center gap-2"
-                    >
-                      <MessageCircle className="h-4 w-4" /> Programar envio no WhatsApp
-                    </a>
-                  </Button>
                 </div>
               ) : (
               <div className="rounded-lg border border-border p-4">
