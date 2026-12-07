@@ -164,10 +164,12 @@ async function resolvePointsRedemption(
   const want = Math.max(0, Math.floor(desired ?? 0));
   if (want <= 0 || maxDiscountableCents <= 0) return { points: 0, discountCents: 0 };
   const { normalizeRedeemPoints, pointsToDiscountCents } = await import("@/lib/loyalty");
+  const { getLoyaltyRules } = await import("@/lib/loyalty-rules.server");
+  const rules = await getLoyaltyRules();
   const { data: balRow } = await supabaseAdmin.rpc("user_points_balance", { _user_id: userId });
   const balance = Number(balRow ?? 0);
-  const points = normalizeRedeemPoints(want, balance, maxDiscountableCents);
-  return { points, discountCents: pointsToDiscountCents(points) };
+  const points = normalizeRedeemPoints(want, balance, maxDiscountableCents, rules);
+  return { points, discountCents: pointsToDiscountCents(points, rules) };
 }
 
 /** Verifica se o cliente já atingiu o limite de usos por conta do cupom (pedidos não cancelados). */

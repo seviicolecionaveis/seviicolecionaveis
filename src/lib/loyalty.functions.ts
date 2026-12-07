@@ -9,6 +9,12 @@ export const getMyLoyaltyStatus = createServerFn({ method: "GET" })
     return loyaltyStatusFor(context.userId);
   });
 
+/** Regras de fidelidade em vigor (públicas: valores, níveis, bônus e validade). */
+export const getLoyaltyRulesPublic = createServerFn({ method: "GET" }).handler(async () => {
+  const { getLoyaltyRules } = await import("./loyalty-rules.server");
+  return getLoyaltyRules();
+});
+
 export const previewPointsRedemption = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data: unknown) =>
@@ -25,10 +31,12 @@ export const previewPointsRedemption = createServerFn({ method: "POST" })
     const { data: balRow } = await supabaseAdmin
       .rpc("user_points_balance", { _user_id: context.userId });
     const balance = Number(balRow ?? 0);
-    const points = normalizeRedeemPoints(data.points, balance, data.maxDiscountableCents);
+    const { getLoyaltyRules } = await import("./loyalty-rules.server");
+    const rules = await getLoyaltyRules();
+    const points = normalizeRedeemPoints(data.points, balance, data.maxDiscountableCents, rules);
     return {
       balance,
       points,
-      discountCents: pointsToDiscountCents(points),
+      discountCents: pointsToDiscountCents(points, rules),
     };
   });

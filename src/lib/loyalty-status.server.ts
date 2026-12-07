@@ -3,6 +3,8 @@ import { supabaseAdmin } from "@/integrations/supabase/client.server";
 // Resumo de fidelidade do cliente, usado pelo site (getMyLoyaltyStatus) e
 // pela API do app (/api/public/app/account).
 export async function loyaltyStatusFor(userId: string) {
+  const { getLoyaltyRules } = await import("@/lib/loyalty-rules.server");
+  const rules = await getLoyaltyRules();
   const [balRes, lifeRes, tierRes, multRes] = await Promise.all([
     supabaseAdmin.rpc("user_points_balance", { _user_id: userId }),
     supabaseAdmin.rpc("user_lifetime_earned", { _user_id: userId }),
@@ -37,7 +39,7 @@ export async function loyaltyStatusFor(userId: string) {
       .maybeSingle();
     if (oldest) {
       const d = new Date(oldest.created_at);
-      d.setMonth(d.getMonth() + 12);
+      d.setMonth(d.getMonth() + rules.expirationMonths);
       nextExpirationAt = d.toISOString();
     }
   }
@@ -49,6 +51,7 @@ export async function loyaltyStatusFor(userId: string) {
     .maybeSingle();
 
   return {
+    rules,
     balance,
     lifetimeEarned,
     tier,

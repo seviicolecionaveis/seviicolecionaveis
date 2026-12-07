@@ -41,6 +41,15 @@ export async function authenticate(request: Request): Promise<AppAuth> {
   return { userId: sub, supabase };
 }
 
+/** Exige que o usuário seja admin ou dono do app (app_profiles.role), checado com o JWT dele. */
+export async function requireAppAdmin(auth: AppAuth): Promise<void> {
+  // app_is_admin é uma função do app, ainda fora dos tipos gerados do site.
+  const rpc = auth.supabase.rpc as unknown as (
+    fn: string,
+  ) => Promise<{ data: unknown; error: unknown }>;
+  const { data, error } = await rpc.call(auth.supabase, "app_is_admin");
+  if (error || data !== true) throw new AppApiError("Acesso negado.", 403);
+}
 /** Lê o corpo JSON e valida com o schema. */
 export async function readBody<T>(request: Request, schema: z.ZodType<T>): Promise<T> {
   let raw: unknown;

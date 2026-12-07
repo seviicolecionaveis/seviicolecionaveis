@@ -12,7 +12,6 @@ export const Route = createFileRoute("/api/public/app/config")({
           const hd = await import("@/lib/hand-delivery");
           const { HAND_DELIVERY_PIX_KEY, STORE_WHATSAPP } = await import("@/lib/scheduling");
           const { ACTIVE_PICKUP_POINTS } = await import("@/lib/pickup-points");
-          const loyalty = await import("@/lib/loyalty");
           return {
             mercadoPagoPublicKey: getMercadoPagoPublicKeyServer(),
             pixDiscountPercent: PIX_DISCOUNT_PERCENT,
@@ -31,16 +30,7 @@ export const Route = createFileRoute("/api/public/app/config")({
             },
             aracajuNoCorreiosMessage: hd.ARACAJU_NO_CORREIOS_MESSAGE,
             storeWhatsapp: STORE_WHATSAPP,
-            loyalty: {
-              reaisPerPoint: loyalty.REAIS_PER_POINT,
-              pointsPerRedeemBlock: loyalty.POINTS_PER_REDEEM_BLOCK,
-              centsPerRedeemBlock: loyalty.CENTS_PER_REDEEM_BLOCK,
-              minRedeemPoints: loyalty.MIN_REDEEM_POINTS,
-              signupBonusPoints: loyalty.SIGNUP_BONUS_POINTS,
-              birthdayBonusPoints: loyalty.BIRTHDAY_BONUS_POINTS,
-              expirationMonths: loyalty.EXPIRATION_MONTHS,
-              tiers: loyalty.TIERS,
-            },
+            loyalty: await (await import("@/lib/loyalty-rules.server")).getLoyaltyRules(),
             schedule: await scheduleAvailability(),
           };
         });

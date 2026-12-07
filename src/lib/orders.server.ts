@@ -85,7 +85,8 @@ async function applyLoyaltyForOrder(orderId: string) {
   const { data: mp } = await supabaseAdmin.rpc("user_tier_multiplier_bp", { _user_id: order.user_id });
   if (typeof mp === "number" && mp > 0) multiplierBp = mp;
 
-  const earned = pointsEarnedFromCents(base, multiplierBp);
+  const { getLoyaltyRules } = await import("@/lib/loyalty-rules.server");
+  const earned = pointsEarnedFromCents(base, multiplierBp, await getLoyaltyRules());
 
 
   if (earned > 0 && (order.points_earned ?? 0) === 0) {

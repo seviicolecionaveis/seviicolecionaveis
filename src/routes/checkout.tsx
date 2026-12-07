@@ -44,9 +44,8 @@ import { cartIsAllTestCard } from "@/lib/test-card";
 import { getMyLoyaltyStatus } from "@/lib/loyalty.functions";
 import { useEventMode } from "@/lib/event-mode";
 const STORE_WHATSAPP_NUMBER = "5579981509552";
+import { useLoyaltyRules } from "@/hooks/useLoyaltyRules";
 import {
-  POINTS_PER_REDEEM_BLOCK,
-  CENTS_PER_REDEEM_BLOCK,
   normalizeRedeemPoints,
   pointsToDiscountCents,
   formatPoints,
@@ -196,6 +195,7 @@ function CheckoutPage() {
   const [groupOrders, setGroupOrders] = useState<any[]>([]);
   const [groupSelected, setGroupSelected] = useState<string[]>([]);
   const readGroupOrders = useServerFn(listFulfillmentCandidates);
+  const loyaltyRules = useLoyaltyRules();
   useEffect(() => {
     if (!user) return;
     setGroupSelected([]);
@@ -419,8 +419,8 @@ function CheckoutPage() {
       subtotalCents - noDiscountCents - bundleDiscountCents - couponDiscountCents,
     ),
   );
-  const pointsRedeemed = normalizeRedeemPoints(pointsInput, pointsBalance, pointsMaxDiscountableCents);
-  const pointsDiscountCents = pointsToDiscountCents(pointsRedeemed);
+  const pointsRedeemed = normalizeRedeemPoints(pointsInput, pointsBalance, pointsMaxDiscountableCents, loyaltyRules);
+  const pointsDiscountCents = pointsToDiscountCents(pointsRedeemed, loyaltyRules);
 
   const pixDiscountCents =
     paymentMethod === "pix"
@@ -1115,14 +1115,14 @@ function CheckoutPage() {
             )}
           </div>
 
-          {user && pointsBalance >= POINTS_PER_REDEEM_BLOCK && singlesCents <= 0 && (
+          {user && pointsBalance >= loyaltyRules.pointsPerRedeemBlock && singlesCents <= 0 && (
             <div className="rounded-lg border border-amber-300 bg-amber-50 dark:bg-amber-950/30 p-3">
               <p className="flex items-center gap-2 text-xs font-semibold text-amber-800 dark:text-amber-200">
                 <Sparkles className="h-3.5 w-3.5" /> Você tem {formatPoints(pointsBalance)} pontos Sevii, mas o resgate vale apenas para cartas avulsas.
               </p>
             </div>
           )}
-          {user && pointsBalance >= POINTS_PER_REDEEM_BLOCK && singlesCents > 0 && (
+          {user && pointsBalance >= loyaltyRules.pointsPerRedeemBlock && singlesCents > 0 && (
             <div className="rounded-lg border border-amber-300 bg-amber-50 dark:bg-amber-950/30 p-3">
               <label className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide mb-2 text-amber-800 dark:text-amber-200">
                 <Sparkles className="h-3.5 w-3.5" /> Usar pontos Sevii (saldo: {formatPoints(pointsBalance)})
@@ -1131,16 +1131,16 @@ function CheckoutPage() {
                 <input
                   type="number"
                   min={0}
-                  step={POINTS_PER_REDEEM_BLOCK}
-                  max={Math.min(pointsBalance, Math.floor(pointsMaxDiscountableCents / CENTS_PER_REDEEM_BLOCK) * POINTS_PER_REDEEM_BLOCK)}
+                  step={loyaltyRules.pointsPerRedeemBlock}
+                  max={Math.min(pointsBalance, Math.floor(pointsMaxDiscountableCents / loyaltyRules.centsPerRedeemBlock) * loyaltyRules.pointsPerRedeemBlock)}
                   value={pointsInput || ""}
                   onChange={(e) => setPointsInput(Math.max(0, Number(e.target.value) || 0))}
-                  placeholder={`Mín. ${POINTS_PER_REDEEM_BLOCK}`}
+                  placeholder={`Mín. ${loyaltyRules.pointsPerRedeemBlock}`}
                   className="w-32 rounded-md border border-border bg-background px-3 py-2 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-amber-500"
                 />
                 <button
                   type="button"
-                  onClick={() => setPointsInput(Math.min(pointsBalance, Math.floor(pointsMaxDiscountableCents / CENTS_PER_REDEEM_BLOCK) * POINTS_PER_REDEEM_BLOCK))}
+                  onClick={() => setPointsInput(Math.min(pointsBalance, Math.floor(pointsMaxDiscountableCents / loyaltyRules.centsPerRedeemBlock) * loyaltyRules.pointsPerRedeemBlock))}
                   className="text-xs font-semibold uppercase tracking-wide px-3 py-2 rounded-md border border-amber-400 hover:bg-amber-100 dark:hover:bg-amber-900/40"
                 >
                   Usar máx
@@ -1152,7 +1152,7 @@ function CheckoutPage() {
                 )}
               </div>
               <p className="mt-1 text-[11px] text-amber-700 dark:text-amber-300">
-                {POINTS_PER_REDEEM_BLOCK} pts = R$ {(CENTS_PER_REDEEM_BLOCK / 100).toFixed(2)} · use em múltiplos de {POINTS_PER_REDEEM_BLOCK} · resgate válido apenas em cartas avulsas
+                {loyaltyRules.pointsPerRedeemBlock} pts = R$ {(loyaltyRules.centsPerRedeemBlock / 100).toFixed(2)} · use em múltiplos de {loyaltyRules.pointsPerRedeemBlock} · resgate válido apenas em cartas avulsas
               </p>
             </div>
           )}

@@ -154,6 +154,7 @@ import { Route as ApiPublicBotGroupsUpsertRouteImport } from './routes/api/publi
 import { Route as ApiPublicBotOrdersCreateRouteImport } from './routes/api/public/bot/orders/create'
 import { Route as ApiPublicBotSchedulesPendingRouteImport } from './routes/api/public/bot/schedules/pending'
 import { Route as ApiPublicBotUsersSenhaRouteImport } from './routes/api/public/bot/users/senha'
+import { Route as ApiPublicAppAdminOrdersStatusRouteImport } from './routes/api/public/app/admin/orders/status'
 import { Route as ApiPublicBotAuctionsBidsLiveRouteImport } from './routes/api/public/bot/auctions/bids.live'
 import { Route as ApiPublicBotCommandsIdMarkRouteImport } from './routes/api/public/bot/commands/$id.mark'
 import { Route as ApiPublicBotSchedulesIdMarkRouteImport } from './routes/api/public/bot/schedules/$id.mark'
@@ -916,6 +917,12 @@ const ApiPublicBotUsersSenhaRoute = ApiPublicBotUsersSenhaRouteImport.update({
   path: '/api/public/bot/users/senha',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicAppAdminOrdersStatusRoute =
+  ApiPublicAppAdminOrdersStatusRouteImport.update({
+    id: '/api/public/app/admin/orders/status',
+    path: '/api/public/app/admin/orders/status',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicBotAuctionsBidsLiveRoute =
   ApiPublicBotAuctionsBidsLiveRouteImport.update({
     id: '/api/public/bot/auctions/bids/live',
@@ -1081,6 +1088,7 @@ export interface FileRoutesByFullPath {
   '/api/public/bot/schedules/pending': typeof ApiPublicBotSchedulesPendingRoute
   '/api/public/bot/users/senha': typeof ApiPublicBotUsersSenhaRoute
   '/api/public/bot/groups/': typeof ApiPublicBotGroupsIndexRoute
+  '/api/public/app/admin/orders/status': typeof ApiPublicAppAdminOrdersStatusRoute
   '/api/public/bot/auctions/bids/live': typeof ApiPublicBotAuctionsBidsLiveRoute
   '/api/public/bot/commands/$id/mark': typeof ApiPublicBotCommandsIdMarkRoute
   '/api/public/bot/schedules/$id/mark': typeof ApiPublicBotSchedulesIdMarkRoute
@@ -1226,6 +1234,7 @@ export interface FileRoutesByTo {
   '/api/public/bot/schedules/pending': typeof ApiPublicBotSchedulesPendingRoute
   '/api/public/bot/users/senha': typeof ApiPublicBotUsersSenhaRoute
   '/api/public/bot/groups': typeof ApiPublicBotGroupsIndexRoute
+  '/api/public/app/admin/orders/status': typeof ApiPublicAppAdminOrdersStatusRoute
   '/api/public/bot/auctions/bids/live': typeof ApiPublicBotAuctionsBidsLiveRoute
   '/api/public/bot/commands/$id/mark': typeof ApiPublicBotCommandsIdMarkRoute
   '/api/public/bot/schedules/$id/mark': typeof ApiPublicBotSchedulesIdMarkRoute
@@ -1377,6 +1386,7 @@ export interface FileRoutesById {
   '/api/public/bot/schedules/pending': typeof ApiPublicBotSchedulesPendingRoute
   '/api/public/bot/users/senha': typeof ApiPublicBotUsersSenhaRoute
   '/api/public/bot/groups/': typeof ApiPublicBotGroupsIndexRoute
+  '/api/public/app/admin/orders/status': typeof ApiPublicAppAdminOrdersStatusRoute
   '/api/public/bot/auctions/bids/live': typeof ApiPublicBotAuctionsBidsLiveRoute
   '/api/public/bot/commands/$id/mark': typeof ApiPublicBotCommandsIdMarkRoute
   '/api/public/bot/schedules/$id/mark': typeof ApiPublicBotSchedulesIdMarkRoute
@@ -1529,6 +1539,7 @@ export interface FileRouteTypes {
     | '/api/public/bot/schedules/pending'
     | '/api/public/bot/users/senha'
     | '/api/public/bot/groups/'
+    | '/api/public/app/admin/orders/status'
     | '/api/public/bot/auctions/bids/live'
     | '/api/public/bot/commands/$id/mark'
     | '/api/public/bot/schedules/$id/mark'
@@ -1674,6 +1685,7 @@ export interface FileRouteTypes {
     | '/api/public/bot/schedules/pending'
     | '/api/public/bot/users/senha'
     | '/api/public/bot/groups'
+    | '/api/public/app/admin/orders/status'
     | '/api/public/bot/auctions/bids/live'
     | '/api/public/bot/commands/$id/mark'
     | '/api/public/bot/schedules/$id/mark'
@@ -1824,6 +1836,7 @@ export interface FileRouteTypes {
     | '/api/public/bot/schedules/pending'
     | '/api/public/bot/users/senha'
     | '/api/public/bot/groups/'
+    | '/api/public/app/admin/orders/status'
     | '/api/public/bot/auctions/bids/live'
     | '/api/public/bot/commands/$id/mark'
     | '/api/public/bot/schedules/$id/mark'
@@ -1920,6 +1933,7 @@ export interface RootRouteChildren {
   ApiPublicBotSchedulesPendingRoute: typeof ApiPublicBotSchedulesPendingRoute
   ApiPublicBotUsersSenhaRoute: typeof ApiPublicBotUsersSenhaRoute
   ApiPublicBotGroupsIndexRoute: typeof ApiPublicBotGroupsIndexRoute
+  ApiPublicAppAdminOrdersStatusRoute: typeof ApiPublicAppAdminOrdersStatusRoute
   ApiPublicBotAuctionsBidsLiveRoute: typeof ApiPublicBotAuctionsBidsLiveRoute
   ApiPublicBotCommandsIdMarkRoute: typeof ApiPublicBotCommandsIdMarkRoute
   ApiPublicBotSchedulesIdMarkRoute: typeof ApiPublicBotSchedulesIdMarkRoute
@@ -2942,6 +2956,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicBotUsersSenhaRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/app/admin/orders/status': {
+      id: '/api/public/app/admin/orders/status'
+      path: '/api/public/app/admin/orders/status'
+      fullPath: '/api/public/app/admin/orders/status'
+      preLoaderRoute: typeof ApiPublicAppAdminOrdersStatusRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/bot/auctions/bids/live': {
       id: '/api/public/bot/auctions/bids/live'
       path: '/api/public/bot/auctions/bids/live'
@@ -3272,6 +3293,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicBotSchedulesPendingRoute: ApiPublicBotSchedulesPendingRoute,
   ApiPublicBotUsersSenhaRoute: ApiPublicBotUsersSenhaRoute,
   ApiPublicBotGroupsIndexRoute: ApiPublicBotGroupsIndexRoute,
+  ApiPublicAppAdminOrdersStatusRoute: ApiPublicAppAdminOrdersStatusRoute,
   ApiPublicBotAuctionsBidsLiveRoute: ApiPublicBotAuctionsBidsLiveRoute,
   ApiPublicBotCommandsIdMarkRoute: ApiPublicBotCommandsIdMarkRoute,
   ApiPublicBotSchedulesIdMarkRoute: ApiPublicBotSchedulesIdMarkRoute,
