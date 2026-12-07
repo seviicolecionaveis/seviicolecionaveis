@@ -449,6 +449,13 @@
       "when": 1796605659361,
       "tag": "0063_app_site_integration_loyalty_settings",
       "breakpoints": true
+    },
+    {
+      "idx": 64,
+      "version": "7",
+      "when": 1796657280462,
+      "tag": "0064_app_sanctions_ranking_division",
+      "breakpoints": true
     }
   ]
 }

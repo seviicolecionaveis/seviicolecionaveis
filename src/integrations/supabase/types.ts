@@ -780,6 +780,46 @@ export type Database = {
         }
         Relationships: []
       }
+      app_sanctions: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          created_by_name: string
+          id: string
+          kind: string
+          reason: string
+          revoked_at: string | null
+          revoked_by_name: string | null
+          until: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          created_by_name?: string
+          id?: string
+          kind: string
+          reason: string
+          revoked_at?: string | null
+          revoked_by_name?: string | null
+          until?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          created_by_name?: string
+          id?: string
+          kind?: string
+          reason?: string
+          revoked_at?: string | null
+          revoked_by_name?: string | null
+          until?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       app_settings: {
         Row: {
           key: string
@@ -4968,6 +5008,10 @@ export type Database = {
       }
       app_apply_count: { Args: { p_id: string }; Returns: undefined }
       app_can_see: { Args: { p_owner: string }; Returns: boolean }
+      app_check_restricted: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       app_decide_buy_offer: {
         Args: { p_id: string; p_status: string }
         Returns: undefined
@@ -4985,11 +5029,13 @@ export type Database = {
         Returns: undefined
       }
       app_is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      app_is_banned: { Args: { p_user: string }; Returns: boolean }
       app_is_loyalty_admin: {
         Args: Record<PropertyKey, never>
         Returns: boolean
       }
       app_is_owner: { Args: Record<PropertyKey, never>; Returns: boolean }
+      app_is_restricted: { Args: { p_user: string }; Returns: boolean }
       app_new_friend_code: { Args: Record<PropertyKey, never>; Returns: string }
       app_notify: {
         Args: {
@@ -5106,6 +5152,33 @@ export type Database = {
       app_return_stock: {
         Args: { p_id: string; p_qty: number }
         Returns: undefined
+      }
+      app_revoke_sanction: { Args: { p_id: string }; Returns: undefined }
+      app_sanction: {
+        Args: {
+          p_days?: number
+          p_kind: string
+          p_reason: string
+          p_user: string
+        }
+        Returns: {
+          created_at: string
+          created_by: string | null
+          created_by_name: string
+          id: string
+          kind: string
+          reason: string
+          revoked_at: string | null
+          revoked_by_name: string | null
+          until: string | null
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "app_sanctions"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       app_set_role_by_email: {
         Args: { p_email: string; p_role: string }
