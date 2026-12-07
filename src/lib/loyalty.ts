@@ -28,15 +28,78 @@ export const TIERS: TierConfig[] = [
   { key: "gold",   label: "Ouro",   threshold: 2000, multiplierBp: 15000, color: "yellow-500" },
 ];
 
-export function tierFromLifetime(lifetimeEarned: number): TierConfig {
-  let current = TIERS[0];
-  for (const t of TIERS) if (lifetimeEarned >= t.threshold) current = t;
+// ---------------- Regras configuráveis ----------------
+// As regras ficam na tabela public.loyalty_settings (editadas pelo painel do
+// site ou pelo hub de fidelidade do app). As constantes acima são os valores
+// iniciais e o padrão quando a tabela não responde.
+export interface LoyaltyRules {
+  reaisPerPoint: number;
+  pointsPerRedeemBlock: number;
+  centsPerRedeemBlock: number;
+  minRedeemPoints: number;
+  signupBonusPoints: number;
+  birthdayBonusPoints: number;
+  expirationMonths: number;
+  silverThreshold: number;
+  goldThreshold: number;
+  silverMultiplierBp: number;
+  goldMultiplierBp: number;
+}
+
+export const DEFAULT_LOYALTY_RULES: LoyaltyRules = {
+  reaisPerPoint: REAIS_PER_POINT,
+  pointsPerRedeemBlock: POINTS_PER_REDEEM_BLOCK,
+  centsPerRedeemBlock: CENTS_PER_REDEEM_BLOCK,
+  minRedeemPoints: MIN_REDEEM_POINTS,
+  signupBonusPoints: SIGNUP_BONUS_POINTS,
+  birthdayBonusPoints: BIRTHDAY_BONUS_POINTS,
+  expirationMonths: EXPIRATION_MONTHS,
+  silverThreshold: 500,
+  goldThreshold: 2000,
+  silverMultiplierBp: 12500,
+  goldMultiplierBp: 15000,
+};
+
+/** Converte a linha de public.loyalty_settings em LoyaltyRules (com padrão para campos ausentes). */
+export function rulesFromRow(row: Record<string, unknown> | null | undefined): LoyaltyRules {
+  const n = (v: unknown, d: number) => (typeof v === "number" && Number.isFinite(v) && v > 0 ? v : d);
+  const D = DEFAULT_LOYALTY_RULES;
+  if (!row) return D;
+  return {
+    reaisPerPoint: n(row.reais_per_point, D.reaisPerPoint),
+    pointsPerRedeemBlock: n(row.points_per_redeem_block, D.pointsPerRedeemBlock),
+    centsPerRedeemBlock: n(row.cents_per_redeem_block, D.centsPerRedeemBlock),
+    minRedeemPoints: n(row.min_redeem_points, D.minRedeemPoints),
+    signupBonusPoints: typeof row.signup_bonus_points === "number" ? row.signup_bonus_points : D.signupBonusPoints,
+    birthdayBonusPoints: typeof row.birthday_bonus_points === "number" ? row.birthday_bonus_points : D.birthdayBonusPoints,
+    expirationMonths: n(row.expiration_months, D.expirationMonths),
+    silverThreshold: n(row.silver_threshold, D.silverThreshold),
+    goldThreshold: n(row.gold_threshold, D.goldThreshold),
+    silverMultiplierBp: n(row.silver_multiplier_bp, D.silverMultiplierBp),
+    goldMultiplierBp: n(row.gold_multiplier_bp, D.goldMultiplierBp),
+  };
+}
+
+/** Níveis com os limites e multiplicadores das regras atuais. */
+export function tiersFor(rules: LoyaltyRules = DEFAULT_LOYALTY_RULES): TierConfig[] {
+  return [
+    { ...TIERS[0] },
+    { ...TIERS[1], threshold: rules.silverThreshold, multiplierBp: rules.silverMultiplierBp },
+    { ...TIERS[2], threshold: rules.goldThreshold, multiplierBp: rules.goldMultiplierBp },
+  ];
+}
+
+export function tierFromLifetime(lifetimeEarned: number, rules: LoyaltyRules = DEFAULT_LOYALTY_RULES): TierConfig {
+  const tiers = tiersFor(rules);
+  let current = tiers[0];
+  for (const t of tiers) if (lifetimeEarned >= t.threshold) current = t;
   return current;
 }
 
-export function nextTier(currentKey: LoyaltyTier): TierConfig | null {
-  const idx = TIERS.findIndex((t) => t.key === currentKey);
-  return idx >= 0 && idx < TIERS.length - 1 ? TIERS[idx + 1] : null;
+export function nextTier(currentKey: LoyaltyTier, rules: LoyaltyRules = DEFAULT_LOYALTY_RULES): TierConfig | null {
+  const tiers = tiersFor(rules);
+  const idx = tiers.findIndex((t) => t.key === currentKey);
+  return idx >= 0 && idx < tiers.length - 1 ? tiers[idx + 1] : null;
 }
 
 export function multiplierLabel(bp: number): string {
@@ -48,19 +111,23 @@ export function multiplierLabel(bp: number): string {
  * Pontos ganhos em um pedido pago (base = subtotal − descontos, em centavos),
  * aplicando o multiplicador de tier (em basis points; 10000 = 1.00x).
  */
-export function pointsEarnedFromCents(baseAfterDiscountCents: number, multiplierBp: number = 10000): number {
+export function pointsEarnedFromCents(
+  baseAfterDiscountCents: number,
+  multiplierBp: number = 10000,
+  rules: LoyaltyRules = DEFAULT_LOYALTY_RULES,
+): number {
   if (!baseAfterDiscountCents || baseAfterDiscountCents <= 0) return 0;
   // R$ 5 = 1 pt → centavos/500 = pts (base). Multiplicador via bp.
-  const base = baseAfterDiscountCents / (100 * REAIS_PER_POINT);
+  const base = baseAfterDiscountCents / (100 * rules.reaisPerPoint);
   return Math.floor((base * multiplierBp) / 10000);
 }
 
 
 /** Converte pontos resgatados em desconto (centavos). */
-export function pointsToDiscountCents(points: number): number {
+export function pointsToDiscountCents(points: number, rules: LoyaltyRules = DEFAULT_LOYALTY_RULES): number {
   if (!points || points <= 0) return 0;
-  const blocks = Math.floor(points / POINTS_PER_REDEEM_BLOCK);
-  return blocks * CENTS_PER_REDEEM_BLOCK;
+  const blocks = Math.floor(points / rules.pointsPerRedeemBlock);
+  return blocks * rules.centsPerRedeemBlock;
 }
 
 /** Normaliza pontos para múltiplos válidos, respeitando saldo e teto. */
@@ -68,13 +135,14 @@ export function normalizeRedeemPoints(
   desired: number,
   balance: number,
   maxDiscountableCents: number,
+  rules: LoyaltyRules = DEFAULT_LOYALTY_RULES,
 ): number {
-  if (!desired || desired < MIN_REDEEM_POINTS) return 0;
-  const maxByCents = Math.floor(maxDiscountableCents / CENTS_PER_REDEEM_BLOCK) * POINTS_PER_REDEEM_BLOCK;
+  if (!desired || desired < rules.minRedeemPoints) return 0;
+  const maxByCents = Math.floor(maxDiscountableCents / rules.centsPerRedeemBlock) * rules.pointsPerRedeemBlock;
   const cap = Math.min(balance, maxByCents);
-  if (cap < MIN_REDEEM_POINTS) return 0;
-  const blocks = Math.floor(Math.min(desired, cap) / POINTS_PER_REDEEM_BLOCK);
-  return blocks * POINTS_PER_REDEEM_BLOCK;
+  if (cap < rules.minRedeemPoints) return 0;
+  const blocks = Math.floor(Math.min(desired, cap) / rules.pointsPerRedeemBlock);
+  return blocks * rules.pointsPerRedeemBlock;
 }
 
 // ---------------- Resgate restrito a cartas avulsas ----------------

@@ -164,10 +164,12 @@ async function resolvePointsRedemption(
   const want = Math.max(0, Math.floor(desired ?? 0));
   if (want <= 0 || maxDiscountableCents <= 0) return { points: 0, discountCents: 0 };
   const { normalizeRedeemPoints, pointsToDiscountCents } = await import("@/lib/loyalty");
+  const { getLoyaltyRules } = await import("@/lib/loyalty-rules.server");
+  const rules = await getLoyaltyRules();
   const { data: balRow } = await supabaseAdmin.rpc("user_points_balance", { _user_id: userId });
   const balance = Number(balRow ?? 0);
-  const points = normalizeRedeemPoints(want, balance, maxDiscountableCents);
-  return { points, discountCents: pointsToDiscountCents(points) };
+  const points = normalizeRedeemPoints(want, balance, maxDiscountableCents, rules);
+  return { points, discountCents: pointsToDiscountCents(points, rules) };
 }
 
 /** Verifica se o cliente já atingiu o limite de usos por conta do cupom (pedidos não cancelados). */
@@ -977,7 +979,9 @@ export async function createOrderCheckoutServer(data: StripeInput, userId: strin
   return { clientSecret: session.client_secret, orderId: order.id };
 }
 
-export async function createPixOrderServer(data: PixInput, userId: string) {
+export type OrderOrigin = "site" | "app";
+
+export async function createPixOrderServer(data: PixInput, userId: string, origin: OrderOrigin = "site") {
   await assertSalesOpen();
   await cancelOtherPendingOrdersForUser(userId);
 
@@ -1030,6 +1034,7 @@ export async function createPixOrderServer(data: PixInput, userId: string) {
     .from("orders")
     .insert({
       user_id: userId,
+      origin,
       status: "pending",
       payment_method: "pix",
       shipping_method: data.shippingMethod,
@@ -1198,7 +1203,7 @@ export async function checkPixOrderStatusServer(orderId: string, userId: string 
   return { status: order.status as "pending" | "cancelled" | "paid" };
 }
 
-export async function createCardOrderServer(data: CardInput, userId: string) {
+export async function createCardOrderServer(data: CardInput, userId: string, origin: OrderOrigin = "site") {
   await assertSalesOpen();
   await cancelOtherPendingOrdersForUser(userId);
 
@@ -1244,6 +1249,7 @@ export async function createCardOrderServer(data: CardInput, userId: string) {
     .from("orders")
     .insert({
       user_id: userId,
+      origin,
       status: "pending",
       payment_method: "mercadopago_card",
       shipping_method: data.shippingMethod,
@@ -1737,4 +1743,60 @@ async function resolveExistingOrderPayer(order: { user_id: string; cpf: string |
   const email = account.user?.email ?? order.email;
   if (email.endsWith("@whatsapp.seviicolecionaveis.com.br")) throw new Error("Entre na sua conta da loja e confira seu WhatsApp no cadastro para vincular o pedido.");
   return { cpf: resolvePaymentCpf(profile?.cpf, order.cpf), email, name: profile?.full_name?.trim() || order.recipient_name || "Cliente" };
+}
+
+/**
+ * Prévia dos valores do checkout, sem criar pedido nem reservar cupom/estoque.
+ * Usa as mesmas regras de createPixOrderServer/createCardOrderServer (preço do
+ * servidor, combo, cupom, pontos só em cartas avulsas, frete e 5% no Pix).
+ * Usada pela API do app para mostrar o total antes de pagar.
+ */
+export async function previewCheckoutTotalsServer(data: PixInput, userId: string) {
+  const items = await resolveCardIds(data.items);
+  await ensureAvailableStock(items);
+  await assertSchedule(data);
+
+  const subtotalCents = items.reduce((s, i) => s + Math.round(i.unitPrice * 100) * i.quantity, 0);
+  const shippingCents = computeShippingCents(data);
+
+  const bundle = computeBundleDiscount(items);
+  const bundleDiscountCents = bundle.bundleDiscountCents;
+  const noDiscountCents = (await import("@/lib/no-discount-items")).noDiscountSubtotalCents(items);
+  const nonBundleSubtotalCents = Math.max(0, subtotalCents - bundle.bundleSubtotalCents - noDiscountCents);
+
+  let couponDiscountCents = 0;
+  let couponError: string | null = null;
+  let couponCode: string | null = null;
+  if (data.couponCode?.trim()) {
+    const c = await previewCouponServer(userId, data.couponCode, nonBundleSubtotalCents);
+    if (c.valid) {
+      couponDiscountCents = c.discountCents;
+      couponCode = c.code;
+    } else couponError = c.error;
+  }
+
+  const singlesCents = Math.max(0, (await import("@/lib/loyalty")).singlesSubtotalCents(items) - noDiscountCents);
+  const pointsBase = Math.min(singlesCents, Math.max(0, subtotalCents - noDiscountCents - bundleDiscountCents - couponDiscountCents));
+  const { points: pointsRedeemed, discountCents: pointsDiscountCents } =
+    await resolvePointsRedemption(userId, data.pointsToRedeem, pointsBase);
+
+  const pixBase = Math.max(0, nonBundleSubtotalCents - couponDiscountCents - pointsDiscountCents);
+  const pixDiscountCents = Math.round((pixBase * PIX_DISCOUNT_PERCENT) / 100);
+  const cardDiscountCents = bundleDiscountCents + couponDiscountCents + pointsDiscountCents;
+
+  return {
+    items: items.map((i) => ({ cardId: i.cardId, name: i.name, quantity: i.quantity, unitPriceCents: Math.round(i.unitPrice * 100) })),
+    subtotalCents,
+    shippingCents,
+    bundleDiscountCents,
+    couponCode,
+    couponDiscountCents,
+    couponError,
+    pointsRedeemed,
+    pointsDiscountCents,
+    maxPointsDiscountCents: pointsBase,
+    pixDiscountCents,
+    pixTotalCents: Math.max(0, subtotalCents - cardDiscountCents - pixDiscountCents + shippingCents),
+    cardTotalCents: Math.max(0, subtotalCents - cardDiscountCents + shippingCents),
+  };
 }

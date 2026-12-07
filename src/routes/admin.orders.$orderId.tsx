@@ -1,3 +1,4 @@
+import { OrderOriginBadge } from "@/components/admin/OrderOriginBadge";
 import { OrderExceptionHistory } from "@/components/admin/ScheduleExceptionNotice";
 import { OrderProductLink } from "@/components/products/OrderProductLink";
 import { effectiveFulfillment } from "@/lib/fulfillment-groups";
@@ -320,6 +321,7 @@ function AdminOrderDetailPage() {
             <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <p className="text-xs font-mono text-muted-foreground">#{order.id.slice(0, 8).toUpperCase()}</p>
+                <OrderOriginBadge origin={order.origin} />
                 {order.origin === "auction" && (
                   <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-primary/10 text-primary">
                     <Gavel className="h-3 w-3" /> Pedido de Leilão

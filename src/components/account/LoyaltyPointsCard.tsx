@@ -4,13 +4,8 @@ import { getMyLoyaltyStatus } from "@/lib/loyalty.functions";
 import {
   REASON_LABEL,
   formatPoints,
-  REAIS_PER_POINT,
-  CENTS_PER_REDEEM_BLOCK,
-  POINTS_PER_REDEEM_BLOCK,
-  EXPIRATION_MONTHS,
-  MIN_REDEEM_POINTS,
-
-  TIERS,
+  DEFAULT_LOYALTY_RULES,
+  tiersFor,
   tierFromLifetime,
   nextTier,
   multiplierLabel,
@@ -39,13 +34,15 @@ export function LoyaltyPointsCard({ onGoToProfile }: { onGoToProfile?: () => voi
   const balance = data?.balance ?? 0;
   const lifetime = data?.lifetimeEarned ?? 0;
   const history = data?.history ?? [];
-  const reaisEquivalent = (Math.floor(balance / POINTS_PER_REDEEM_BLOCK) * CENTS_PER_REDEEM_BLOCK) / 100;
+  const rules = data?.rules ?? DEFAULT_LOYALTY_RULES;
+  const tiers = tiersFor(rules);
+  const reaisEquivalent = (Math.floor(balance / rules.pointsPerRedeemBlock) * rules.centsPerRedeemBlock) / 100;
 
-  const tierKey = (data?.tier as LoyaltyTier) || tierFromLifetime(lifetime).key;
-  const tierCfg = TIERS.find((t) => t.key === tierKey) ?? tierFromLifetime(lifetime);
+  const tierKey = (data?.tier as LoyaltyTier) || tierFromLifetime(lifetime, rules).key;
+  const tierCfg = tiers.find((t) => t.key === tierKey) ?? tierFromLifetime(lifetime, rules);
   const visual = TIER_VISUAL[tierKey];
   const TierIcon = visual.icon;
-  const next = nextTier(tierKey);
+  const next = nextTier(tierKey, rules);
   const progressPct = next ? Math.min(100, Math.round(((lifetime - tierCfg.threshold) / (next.threshold - tierCfg.threshold)) * 100)) : 100;
   const missingToNext = next ? Math.max(0, next.threshold - lifetime) : 0;
 
@@ -65,13 +62,13 @@ export function LoyaltyPointsCard({ onGoToProfile }: { onGoToProfile?: () => voi
               <span className="text-4xl font-extrabold tabular-nums">{formatPoints(balance)}</span>
               <span className="text-sm text-muted-foreground">pontos</span>
             </div>
-            {balance >= POINTS_PER_REDEEM_BLOCK ? (
+            {balance >= rules.pointsPerRedeemBlock ? (
               <p className={`mt-1 text-sm ${visual.text}`}>
                 Vale até <strong>R$ {reaisEquivalent.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}</strong> no próximo pedido.
               </p>
             ) : (
               <p className="mt-1 text-sm text-muted-foreground">
-                Faltam {POINTS_PER_REDEEM_BLOCK - balance} pontos para resgatar (mínimo {POINTS_PER_REDEEM_BLOCK} pts).
+                Faltam {rules.pointsPerRedeemBlock - balance} pontos para resgatar (mínimo {rules.pointsPerRedeemBlock} pts).
               </p>
             )}
           </div>
@@ -143,11 +140,11 @@ export function LoyaltyPointsCard({ onGoToProfile }: { onGoToProfile?: () => voi
       <div className="rounded-xl border border-border bg-card p-5">
         <h3 className="text-sm font-bold uppercase tracking-widest mb-3">Como funciona</h3>
         <ul className="space-y-2 text-sm text-muted-foreground">
-          <li className="flex gap-2"><ShoppingBag className="h-4 w-4 mt-0.5 shrink-0" /> Ganhe <strong className="text-foreground">1 ponto a cada R$ {REAIS_PER_POINT},00</strong> em cada pedido pago (× multiplicador do seu nível).</li>
-          <li className="flex gap-2"><Gift className="h-4 w-4 mt-0.5 shrink-0" /> {POINTS_PER_REDEEM_BLOCK} pontos = <strong className="text-foreground">R$ {(CENTS_PER_REDEEM_BLOCK / 100).toFixed(2)}</strong> de desconto.</li>
-          <li className="flex gap-2"><Sparkles className="h-4 w-4 mt-0.5 shrink-0" /> Resgate mínimo de <strong className="text-foreground">{MIN_REDEEM_POINTS} pontos</strong>, em múltiplos de {POINTS_PER_REDEEM_BLOCK}.</li>
-          <li className="flex gap-2"><Cake className="h-4 w-4 mt-0.5 shrink-0" /> 100 pontos extras no seu aniversário.</li>
-          <li className="flex gap-2"><Clock className="h-4 w-4 mt-0.5 shrink-0" /> Pontos válidos por <strong className="text-foreground">{EXPIRATION_MONTHS} meses</strong> a partir da data em que foram creditados.</li>
+          <li className="flex gap-2"><ShoppingBag className="h-4 w-4 mt-0.5 shrink-0" /> Ganhe <strong className="text-foreground">1 ponto a cada R$ {rules.reaisPerPoint},00</strong> em cada pedido pago (× multiplicador do seu nível).</li>
+          <li className="flex gap-2"><Gift className="h-4 w-4 mt-0.5 shrink-0" /> {rules.pointsPerRedeemBlock} pontos = <strong className="text-foreground">R$ {(rules.centsPerRedeemBlock / 100).toFixed(2)}</strong> de desconto.</li>
+          <li className="flex gap-2"><Sparkles className="h-4 w-4 mt-0.5 shrink-0" /> Resgate mínimo de <strong className="text-foreground">{rules.minRedeemPoints} pontos</strong>, em múltiplos de {rules.pointsPerRedeemBlock}.</li>
+          <li className="flex gap-2"><Cake className="h-4 w-4 mt-0.5 shrink-0" /> {rules.birthdayBonusPoints} pontos extras no seu aniversário.</li>
+          <li className="flex gap-2"><Clock className="h-4 w-4 mt-0.5 shrink-0" /> Pontos válidos por <strong className="text-foreground">{rules.expirationMonths} meses</strong> a partir da data em que foram creditados.</li>
           <li className="flex gap-2"><ShoppingBag className="h-4 w-4 mt-0.5 shrink-0" /> O <strong className="text-foreground">frete não acumula pontos</strong> e compras pagas totalmente com créditos/vale-presente também não geram pontos.</li>
 
         </ul>
@@ -157,7 +154,7 @@ export function LoyaltyPointsCard({ onGoToProfile }: { onGoToProfile?: () => voi
       <div className="rounded-xl border border-border bg-card p-5">
         <h3 className="text-sm font-bold uppercase tracking-widest mb-3 flex items-center gap-2"><Trophy className="h-4 w-4" /> Níveis</h3>
         <div className="grid sm:grid-cols-3 gap-3">
-          {TIERS.map((t) => {
+          {tiers.map((t) => {
             const v = TIER_VISUAL[t.key];
             const Icon = v.icon;
             const isCurrent = t.key === tierKey;

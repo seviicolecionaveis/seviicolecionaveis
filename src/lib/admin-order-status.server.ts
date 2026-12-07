@@ -9,14 +9,30 @@ export interface AdminOrderStatusInput {
   tracking_url?: string | null;
 }
 
-/** Shared admin status/tracking rules used by the panel and the MCP integration. */
-export async function applyAdminOrderStatus(userId: string, data: AdminOrderStatusInput) {
+/** Status que os admins do app (equipe da loja) podem aplicar: só etapas de separação e entrega de pedidos já pagos. */
+export const APP_STAFF_STATUSES = ["preparing", "separated", "shipped", "awaiting_pickup", "cards_pending_delivery", "delivered"] as const;
+
+/** Shared admin status/tracking rules used by the panel, the MCP integration and the app API. */
+export async function applyAdminOrderStatus(
+  userId: string,
+  data: AdminOrderStatusInput,
+  opts?: { appStaff?: boolean },
+) {
     const { isAdmin, getOrderById, updateOrder, deleteStockReservations } =
       await import("@/lib/order-cancellation.server");
     const { sendTransactionalEmailSafe } = await import("@/lib/email/send.server");
-    if (!(await isAdmin(userId))) throw new Response("Acesso negado", { status: 403 });
+    // appStaff: a rota do app já confirmou que o usuário é admin do app (app_is_admin).
+    if (!opts?.appStaff && !(await isAdmin(userId))) throw new Response("Acesso negado", { status: 403 });
     const order = await getOrderById(data.order_id, "id, status, email, recipient_name, tracking_code, carrier, tracking_url, fulfillment_group_id");
     if (!order) throw new Response("Pedido não encontrado", { status: 404 });
+    if (opts?.appStaff) {
+      if (!(APP_STAFF_STATUSES as readonly string[]).includes(data.status)) {
+        throw new Response("Pelo app só dá para mudar a etapa de separação e entrega.", { status: 400 });
+      }
+      if (!PAID_ORDER_STATUSES.includes(order.status)) {
+        throw new Response("Este pedido ainda não está pago (ou foi cancelado). Use o painel do site.", { status: 400 });
+      }
+    }
     if (data.status === "delivered" && order.fulfillment_group_id) {
       const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
       const { error } = await supabaseAdmin.rpc("fulfillment_deliver", { p_order: order.id, p_all: data.groupAll ?? false });
