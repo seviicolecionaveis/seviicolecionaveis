@@ -738,6 +738,43 @@ export type Database = {
         }
         Relationships: []
       }
+      app_price_checks: {
+        Row: {
+          card_name: string
+          card_number: string | null
+          checked_by: string | null
+          collection: string | null
+          created_at: string
+          id: string
+          language: string | null
+          liga_url: string | null
+          prices: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          card_name: string
+          card_number?: string | null
+          checked_by?: string | null
+          collection?: string | null
+          created_at?: string
+          id?: string
+          language?: string | null
+          liga_url?: string | null
+          prices?: NonNullable<Json>
+        }
+        Update: {
+          card_name?: string
+          card_number?: string | null
+          checked_by?: string | null
+          collection?: string | null
+          created_at?: string
+          id?: string
+          language?: string | null
+          liga_url?: string | null
+          prices?: NonNullable<Json>
+        }
+        Relationships: []
+      }
       app_products: {
         Row: {
           card_type: string | null
@@ -1029,6 +1066,25 @@ export type Database = {
           key?: string
           updated_at?: string
           value?: NonNullable<Json>
+        }
+        Relationships: []
+      }
+      app_staff_secrets: {
+        Row: {
+          name: string
+          updated_at: string
+          value: string
+        }
+        ComputedFields: never
+        Insert: {
+          name: string
+          updated_at?: string
+          value: string
+        }
+        Update: {
+          name?: string
+          updated_at?: string
+          value?: string
         }
         Relationships: []
       }
