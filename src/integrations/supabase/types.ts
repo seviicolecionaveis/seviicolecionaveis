@@ -3003,6 +3003,86 @@ export type Database = {
           },
         ]
       }
+      loyalty_settings: {
+        Row: {
+          birthday_bonus_points: number
+          cents_per_redeem_block: number
+          expiration_months: number
+          gold_multiplier_bp: number
+          gold_threshold: number
+          id: boolean
+          min_redeem_points: number
+          points_per_redeem_block: number
+          reais_per_point: number
+          signup_bonus_points: number
+          silver_multiplier_bp: number
+          silver_threshold: number
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          birthday_bonus_points?: number
+          cents_per_redeem_block?: number
+          expiration_months?: number
+          gold_multiplier_bp?: number
+          gold_threshold?: number
+          id?: boolean
+          min_redeem_points?: number
+          points_per_redeem_block?: number
+          reais_per_point?: number
+          signup_bonus_points?: number
+          silver_multiplier_bp?: number
+          silver_threshold?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          birthday_bonus_points?: number
+          cents_per_redeem_block?: number
+          expiration_months?: number
+          gold_multiplier_bp?: number
+          gold_threshold?: number
+          id?: boolean
+          min_redeem_points?: number
+          points_per_redeem_block?: number
+          reais_per_point?: number
+          signup_bonus_points?: number
+          silver_multiplier_bp?: number
+          silver_threshold?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
+      loyalty_settings_log: {
+        Row: {
+          after: NonNullable<Json>
+          before: NonNullable<Json>
+          changed_by: string | null
+          created_at: string
+          id: string
+          reason: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          after: NonNullable<Json>
+          before: NonNullable<Json>
+          changed_by?: string | null
+          created_at?: string
+          id?: string
+          reason?: string | null
+        }
+        Update: {
+          after?: NonNullable<Json>
+          before?: NonNullable<Json>
+          changed_by?: string | null
+          created_at?: string
+          id?: string
+          reason?: string | null
+        }
+        Relationships: []
+      }
       mcp_access_audit: {
         Row: {
           action: string
@@ -3307,9 +3387,14 @@ export type Database = {
           updated_at: string
           user_id: string
           wallet_deduction_cents: number
+          app_order_json: Json | null
+          app_order_modality: string | null
           auction_order_reassignable: boolean | null
         }
-        ComputedFields: "auction_order_reassignable"
+        ComputedFields:
+          | "app_order_json"
+          | "app_order_modality"
+          | "auction_order_reassignable"
         Insert: {
           arte_em_cards_code?: string | null
           auction_id?: string | null
@@ -4753,7 +4838,7 @@ export type Database = {
           friend_code?: string | null
           id?: string | null
           role?: string | null
-          staff_pokemon?: never
+          staff_pokemon?: Json | null
           state?: never
           trainer_name?: string | null
           visibility?: string | null
@@ -4769,7 +4854,7 @@ export type Database = {
           friend_code?: string | null
           id?: string | null
           role?: string | null
-          staff_pokemon?: never
+          staff_pokemon?: Json | null
           state?: never
           trainer_name?: string | null
           visibility?: string | null
@@ -4844,6 +4929,39 @@ export type Database = {
         Args: { p_delta: number; p_product: string; p_reason: string }
         Returns: undefined
       }
+      app_admin_loyalty_adjust: {
+        Args: { p_delta: number; p_reason: string; p_user: string }
+        Returns: number
+      }
+      app_admin_loyalty_customers: {
+        Args: { p_limit?: number; p_search?: string }
+        Returns: Json
+      }
+      app_admin_loyalty_history: { Args: { p_user: string }; Returns: Json }
+      app_admin_loyalty_summary: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      app_admin_order: { Args: { p_id: string }; Returns: Json }
+      app_admin_order_counts: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      app_admin_orders: {
+        Args: {
+          p_limit?: number
+          p_modality?: string
+          p_offset?: number
+          p_origin?: string
+          p_search?: string
+          p_statuses?: string[]
+        }
+        Returns: Json
+      }
+      app_admin_surveys: {
+        Args: { p_limit?: number; p_offset?: number }
+        Returns: Json
+      }
       app_answer_deal: {
         Args: { p_accept: boolean; p_id: string }
         Returns: undefined
@@ -4867,6 +4985,10 @@ export type Database = {
         Returns: undefined
       }
       app_is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      app_is_loyalty_admin: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       app_is_owner: { Args: Record<PropertyKey, never>; Returns: boolean }
       app_new_friend_code: { Args: Record<PropertyKey, never>; Returns: string }
       app_notify: {
@@ -4881,6 +5003,24 @@ export type Database = {
       app_notify_staff: {
         Args: { p_body: string; p_link: string; p_title: string }
         Returns: undefined
+      }
+      app_order_json: {
+        Args: {
+          o: Omit<
+            Database["public"]["Tables"]["orders"]["Row"],
+            Database["public"]["Tables"]["orders"]["ComputedFields"]
+          >
+        }
+        Returns: Json
+      }
+      app_order_modality: {
+        Args: {
+          o: Omit<
+            Database["public"]["Tables"]["orders"]["Row"],
+            Database["public"]["Tables"]["orders"]["ComputedFields"]
+          >
+        }
+        Returns: string
       }
       app_place_order: {
         Args: {
@@ -4974,6 +5114,10 @@ export type Database = {
       app_setting_on: { Args: { p_key: string }; Returns: boolean }
       app_take_stock: { Args: { p_id: string; p_qty: number }; Returns: Json }
       app_trainer_stats: { Args: { p_user: string }; Returns: Json }
+      app_update_loyalty_settings: {
+        Args: { p_reason: string; p_rules: Json }
+        Returns: Json
+      }
       app_update_reservation: {
         Args: { p_id: string; p_status: string }
         Returns: undefined

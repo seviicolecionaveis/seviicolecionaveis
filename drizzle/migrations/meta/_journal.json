@@ -442,6 +442,13 @@
       "when": 1796592524561,
       "tag": "0062_app_staff_pokemon_and_role_in_view",
       "breakpoints": true
+    },
+    {
+      "idx": 63,
+      "version": "7",
+      "when": 1796605659361,
+      "tag": "0063_app_site_integration_loyalty_settings",
+      "breakpoints": true
     }
   ]
 }
