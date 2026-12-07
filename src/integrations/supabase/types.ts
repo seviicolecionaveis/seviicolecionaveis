@@ -323,6 +323,199 @@ export type Database = {
         }
         Relationships: []
       }
+      app_auction_bids: {
+        Row: {
+          amount_cents: number
+          auto: boolean
+          created_at: string
+          id: string
+          lot_id: string
+          user_id: string | null
+          user_name: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_cents: number
+          auto?: boolean
+          created_at?: string
+          id?: string
+          lot_id: string
+          user_id?: string | null
+          user_name: string
+        }
+        Update: {
+          amount_cents?: number
+          auto?: boolean
+          created_at?: string
+          id?: string
+          lot_id?: string
+          user_id?: string | null
+          user_name?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "app_auction_bids_lot_id_fkey"
+            columns: ["lot_id"]
+            isOneToOne: false
+            referencedRelation: "app_auction_lots"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      app_auction_lots: {
+        Row: {
+          auction_id: string
+          bids_count: number
+          condition: string | null
+          created_at: string
+          current_cents: number | null
+          details: string | null
+          ends_at: string | null
+          finalized_at: string | null
+          id: string
+          increment_cents: number
+          leader_id: string | null
+          leader_name: string | null
+          name: string
+          notes: string | null
+          opens_at: string | null
+          order_id: string | null
+          pay_until: string | null
+          photos: string[]
+          seq: number
+          start_cents: number
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          auction_id: string
+          bids_count?: number
+          condition?: string | null
+          created_at?: string
+          current_cents?: number | null
+          details?: string | null
+          ends_at?: string | null
+          finalized_at?: string | null
+          id?: string
+          increment_cents?: number
+          leader_id?: string | null
+          leader_name?: string | null
+          name: string
+          notes?: string | null
+          opens_at?: string | null
+          order_id?: string | null
+          pay_until?: string | null
+          photos?: string[]
+          seq?: number
+          start_cents?: number
+          status?: string
+        }
+        Update: {
+          auction_id?: string
+          bids_count?: number
+          condition?: string | null
+          created_at?: string
+          current_cents?: number | null
+          details?: string | null
+          ends_at?: string | null
+          finalized_at?: string | null
+          id?: string
+          increment_cents?: number
+          leader_id?: string | null
+          leader_name?: string | null
+          name?: string
+          notes?: string | null
+          opens_at?: string | null
+          order_id?: string | null
+          pay_until?: string | null
+          photos?: string[]
+          seq?: number
+          start_cents?: number
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "app_auction_lots_auction_id_fkey"
+            columns: ["auction_id"]
+            isOneToOne: false
+            referencedRelation: "app_auctions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      app_auction_maxbids: {
+        Row: {
+          lot_id: string
+          max_cents: number
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          lot_id: string
+          max_cents: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          lot_id?: string
+          max_cents?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "app_auction_maxbids_lot_id_fkey"
+            columns: ["lot_id"]
+            isOneToOne: false
+            referencedRelation: "app_auction_lots"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      app_auctions: {
+        Row: {
+          created_at: string
+          description: string | null
+          extend_seconds: number
+          gap_seconds: number
+          id: string
+          lot_seconds: number
+          payment_hours: number
+          starts_at: string | null
+          status: string
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          description?: string | null
+          extend_seconds?: number
+          gap_seconds?: number
+          id?: string
+          lot_seconds?: number
+          payment_hours?: number
+          starts_at?: string | null
+          status?: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          extend_seconds?: number
+          gap_seconds?: number
+          id?: string
+          lot_seconds?: number
+          payment_hours?: number
+          starts_at?: string | null
+          status?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       app_badges: {
         Row: {
           color: string
@@ -5007,6 +5200,21 @@ export type Database = {
         Returns: undefined
       }
       app_apply_count: { Args: { p_id: string }; Returns: undefined }
+      app_auction_bid: {
+        Args: { p_lot: string; p_max_cents: number }
+        Returns: Json
+      }
+      app_auction_checkout: {
+        Args: { p_lot: string; p_payment: string; p_shipping: string }
+        Returns: string
+      }
+      app_auction_control: {
+        Args: { p_action: string; p_auction: string }
+        Returns: undefined
+      }
+      app_auction_second_chance: { Args: { p_lot: string }; Returns: undefined }
+      app_auction_tick: { Args: { p_auction: string }; Returns: undefined }
+      app_brl: { Args: { p_cents: number }; Returns: string }
       app_can_see: { Args: { p_owner: string }; Returns: boolean }
       app_check_restricted: {
         Args: Record<PropertyKey, never>
