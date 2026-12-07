@@ -1,3 +1,4 @@
+import { OrderOriginBadge } from "@/components/admin/OrderOriginBadge";
 import { useScheduleExceptions } from "@/hooks/useScheduleExceptions";
 import { ExceptionBadge } from "@/components/admin/ScheduleExceptionNotice";
 import { ORDER_STATUSES, ORDER_STATUS_LABELS, PAID_ORDER_STATUSES } from "@/lib/order-status";
@@ -377,6 +378,7 @@ function AdminPage() {
                       {exceptions[o.id] && <ExceptionBadge reason={exceptions[o.id]} />}
                       <FulfillmentGroupBadge order={o} count={orders.filter((x) => x.fulfillment_group_id === o.fulfillment_group_id).length} onClick={() => setGroupFilter(o.fulfillment_group_id)} />
                       {o.origin === "manual" && <span className="inline-block rounded bg-foreground text-background px-1.5 py-0.5 text-[10px] font-bold uppercase">Manual</span>}
+                      <OrderOriginBadge origin={o.origin} />
                       <ModalityBadge modality={modalityOfOrder(o)} scheduledAt={o.scheduled_at} unread={unreadTargets.has(o.id)} />
                       {o.schedule_kind === "delivery" && <HandDeliveryFeeBadge status={(o as any).hand_delivery_fee_status} />}
                       {o.schedule_kind === "delivery" && !isHandDeliveryArea(o) && (

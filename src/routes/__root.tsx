@@ -138,6 +138,14 @@ if (typeof window !== "undefined") {
 function RootComponent() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const [queryClient] = useState(() => new QueryClient());
+  // Páginas abertas dentro do app Sevii (/app/*): sem pop-ups, botões flutuantes nem banners do site.
+  if (pathname.startsWith("/app/")) {
+    return (
+      <QueryClientProvider client={queryClient}>
+        <Outlet />
+      </QueryClientProvider>
+    );
+  }
   return (
     <QueryClientProvider client={queryClient}>
     <AuthProvider>

@@ -78,6 +78,7 @@ import { Route as AdminShippingRouteImport } from './routes/admin.shipping'
 import { Route as AdminSorteiosRouteImport } from './routes/admin.sorteios'
 import { Route as AdminUsersRouteImport } from './routes/admin.users'
 import { Route as AdminVideogamesRouteImport } from './routes/admin.videogames'
+import { Route as AppCartaoRouteImport } from './routes/app.cartao'
 import { Route as BaralhoTokenRouteImport } from './routes/baralho.$token'
 import { Route as CartaSlugRouteImport } from './routes/carta.$slug'
 import { Route as CheckoutReturnRouteImport } from './routes/checkout.return'
@@ -111,6 +112,8 @@ import { Route as DotwellKnownOauthProtectedResourceApiMcpRouteImport } from './
 import { Route as AdminEventosLojaEventIdImprimirRouteImport } from './routes/admin.eventos-loja_.$eventId_.imprimir'
 import { Route as AdminPilhaOsServiceOrderIdRouteImport } from './routes/admin.pilha_.os.$serviceOrderId'
 import { Route as AdminPilhaPilhaStackIdRouteImport } from './routes/admin.pilha_.pilha.$stackId'
+import { Route as ApiPublicAppAccountRouteImport } from './routes/api/public/app/account'
+import { Route as ApiPublicAppConfigRouteImport } from './routes/api/public/app/config'
 import { Route as ApiPublicBotStatusRouteImport } from './routes/api/public/bot/status'
 import { Route as ApiPublicHooksAutoCancelUnpaidRouteImport } from './routes/api/public/hooks/auto-cancel-unpaid'
 import { Route as ApiPublicHooksExpireLoyaltyPointsRouteImport } from './routes/api/public/hooks/expire-loyalty-points'
@@ -130,6 +133,13 @@ import { Route as LovableEmailAuthPreviewRouteImport } from './routes/lovable/em
 import { Route as LovableEmailAuthWebhookRouteImport } from './routes/lovable/email/auth/webhook'
 import { Route as LovableEmailTransactionalPreviewRouteImport } from './routes/lovable/email/transactional/preview'
 import { Route as DotwellKnownOauthAuthorizationServerApiMcpOauthRouteImport } from './routes/[.]well-known.oauth-authorization-server.api.mcp.oauth'
+import { Route as ApiPublicAppCheckoutPreviewRouteImport } from './routes/api/public/app/checkout/preview'
+import { Route as ApiPublicAppCouponPreviewRouteImport } from './routes/api/public/app/coupon/preview'
+import { Route as ApiPublicAppOrdersCancelRouteImport } from './routes/api/public/app/orders/cancel'
+import { Route as ApiPublicAppOrdersCardRouteImport } from './routes/api/public/app/orders/card'
+import { Route as ApiPublicAppOrdersPixRouteImport } from './routes/api/public/app/orders/pix'
+import { Route as ApiPublicAppOrdersPixStatusRouteImport } from './routes/api/public/app/orders/pix-status'
+import { Route as ApiPublicAppShippingQuoteRouteImport } from './routes/api/public/app/shipping/quote'
 import { Route as ApiPublicBotAuctionsIdRouteImport } from './routes/api/public/bot/auctions/$id'
 import { Route as ApiPublicBotBidsApprovedRouteImport } from './routes/api/public/bot/bids/approved'
 import { Route as ApiPublicBotBidsCreateRouteImport } from './routes/api/public/bot/bids/create'
@@ -495,6 +505,11 @@ const AdminVideogamesRoute = AdminVideogamesRouteImport.update({
   path: '/videogames',
   getParentRoute: () => AdminRoute,
 } as any)
+const AppCartaoRoute = AppCartaoRouteImport.update({
+  id: '/app/cartao',
+  path: '/app/cartao',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const BaralhoTokenRoute = BaralhoTokenRouteImport.update({
   id: '/baralho/$token',
   path: '/baralho/$token',
@@ -664,6 +679,16 @@ const AdminPilhaPilhaStackIdRoute = AdminPilhaPilhaStackIdRouteImport.update({
   path: '/pilha/pilha/$stackId',
   getParentRoute: () => AdminRoute,
 } as any)
+const ApiPublicAppAccountRoute = ApiPublicAppAccountRouteImport.update({
+  id: '/api/public/app/account',
+  path: '/api/public/app/account',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicAppConfigRoute = ApiPublicAppConfigRouteImport.update({
+  id: '/api/public/app/config',
+  path: '/api/public/app/config',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicBotStatusRoute = ApiPublicBotStatusRouteImport.update({
   id: '/api/public/bot/status',
   path: '/api/public/bot/status',
@@ -773,6 +798,46 @@ const DotwellKnownOauthAuthorizationServerApiMcpOauthRoute =
     id: '/api/mcp/oauth',
     path: '/api/mcp/oauth',
     getParentRoute: () => DotwellKnownOauthAuthorizationServerRoute,
+  } as any)
+const ApiPublicAppCheckoutPreviewRoute =
+  ApiPublicAppCheckoutPreviewRouteImport.update({
+    id: '/api/public/app/checkout/preview',
+    path: '/api/public/app/checkout/preview',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicAppCouponPreviewRoute =
+  ApiPublicAppCouponPreviewRouteImport.update({
+    id: '/api/public/app/coupon/preview',
+    path: '/api/public/app/coupon/preview',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicAppOrdersCancelRoute =
+  ApiPublicAppOrdersCancelRouteImport.update({
+    id: '/api/public/app/orders/cancel',
+    path: '/api/public/app/orders/cancel',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicAppOrdersCardRoute = ApiPublicAppOrdersCardRouteImport.update({
+  id: '/api/public/app/orders/card',
+  path: '/api/public/app/orders/card',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicAppOrdersPixRoute = ApiPublicAppOrdersPixRouteImport.update({
+  id: '/api/public/app/orders/pix',
+  path: '/api/public/app/orders/pix',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicAppOrdersPixStatusRoute =
+  ApiPublicAppOrdersPixStatusRouteImport.update({
+    id: '/api/public/app/orders/pix-status',
+    path: '/api/public/app/orders/pix-status',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicAppShippingQuoteRoute =
+  ApiPublicAppShippingQuoteRouteImport.update({
+    id: '/api/public/app/shipping/quote',
+    path: '/api/public/app/shipping/quote',
+    getParentRoute: () => rootRouteImport,
   } as any)
 const ApiPublicBotAuctionsIdRoute = ApiPublicBotAuctionsIdRouteImport.update({
   id: '/api/public/bot/auctions/$id',
@@ -939,6 +1004,7 @@ export interface FileRoutesByFullPath {
   '/admin/sorteios': typeof AdminSorteiosRoute
   '/admin/users': typeof AdminUsersRoute
   '/admin/videogames': typeof AdminVideogamesRoute
+  '/app/cartao': typeof AppCartaoRoute
   '/baralho/$token': typeof BaralhoTokenRoute
   '/carta/$slug': typeof CartaSlugRoute
   '/checkout/return': typeof CheckoutReturnRoute
@@ -973,6 +1039,8 @@ export interface FileRoutesByFullPath {
   '/admin/eventos-loja/$eventId/imprimir': typeof AdminEventosLojaEventIdImprimirRoute
   '/admin/pilha/os/$serviceOrderId': typeof AdminPilhaOsServiceOrderIdRoute
   '/admin/pilha/pilha/$stackId': typeof AdminPilhaPilhaStackIdRoute
+  '/api/public/app/account': typeof ApiPublicAppAccountRoute
+  '/api/public/app/config': typeof ApiPublicAppConfigRoute
   '/api/public/bot/status': typeof ApiPublicBotStatusRoute
   '/api/public/hooks/auto-cancel-unpaid': typeof ApiPublicHooksAutoCancelUnpaidRoute
   '/api/public/hooks/expire-loyalty-points': typeof ApiPublicHooksExpireLoyaltyPointsRoute
@@ -992,6 +1060,13 @@ export interface FileRoutesByFullPath {
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
   '/.well-known/oauth-authorization-server/api/mcp/oauth': typeof DotwellKnownOauthAuthorizationServerApiMcpOauthRoute
+  '/api/public/app/checkout/preview': typeof ApiPublicAppCheckoutPreviewRoute
+  '/api/public/app/coupon/preview': typeof ApiPublicAppCouponPreviewRoute
+  '/api/public/app/orders/cancel': typeof ApiPublicAppOrdersCancelRoute
+  '/api/public/app/orders/card': typeof ApiPublicAppOrdersCardRoute
+  '/api/public/app/orders/pix': typeof ApiPublicAppOrdersPixRoute
+  '/api/public/app/orders/pix-status': typeof ApiPublicAppOrdersPixStatusRoute
+  '/api/public/app/shipping/quote': typeof ApiPublicAppShippingQuoteRoute
   '/api/public/bot/auctions/$id': typeof ApiPublicBotAuctionsIdRoute
   '/api/public/bot/bids/approved': typeof ApiPublicBotBidsApprovedRoute
   '/api/public/bot/bids/create': typeof ApiPublicBotBidsCreateRoute
@@ -1074,6 +1149,7 @@ export interface FileRoutesByTo {
   '/admin/sorteios': typeof AdminSorteiosRoute
   '/admin/users': typeof AdminUsersRoute
   '/admin/videogames': typeof AdminVideogamesRoute
+  '/app/cartao': typeof AppCartaoRoute
   '/baralho/$token': typeof BaralhoTokenRoute
   '/carta/$slug': typeof CartaSlugRoute
   '/checkout/return': typeof CheckoutReturnRoute
@@ -1108,6 +1184,8 @@ export interface FileRoutesByTo {
   '/admin/eventos-loja/$eventId/imprimir': typeof AdminEventosLojaEventIdImprimirRoute
   '/admin/pilha/os/$serviceOrderId': typeof AdminPilhaOsServiceOrderIdRoute
   '/admin/pilha/pilha/$stackId': typeof AdminPilhaPilhaStackIdRoute
+  '/api/public/app/account': typeof ApiPublicAppAccountRoute
+  '/api/public/app/config': typeof ApiPublicAppConfigRoute
   '/api/public/bot/status': typeof ApiPublicBotStatusRoute
   '/api/public/hooks/auto-cancel-unpaid': typeof ApiPublicHooksAutoCancelUnpaidRoute
   '/api/public/hooks/expire-loyalty-points': typeof ApiPublicHooksExpireLoyaltyPointsRoute
@@ -1127,6 +1205,13 @@ export interface FileRoutesByTo {
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
   '/.well-known/oauth-authorization-server/api/mcp/oauth': typeof DotwellKnownOauthAuthorizationServerApiMcpOauthRoute
+  '/api/public/app/checkout/preview': typeof ApiPublicAppCheckoutPreviewRoute
+  '/api/public/app/coupon/preview': typeof ApiPublicAppCouponPreviewRoute
+  '/api/public/app/orders/cancel': typeof ApiPublicAppOrdersCancelRoute
+  '/api/public/app/orders/card': typeof ApiPublicAppOrdersCardRoute
+  '/api/public/app/orders/pix': typeof ApiPublicAppOrdersPixRoute
+  '/api/public/app/orders/pix-status': typeof ApiPublicAppOrdersPixStatusRoute
+  '/api/public/app/shipping/quote': typeof ApiPublicAppShippingQuoteRoute
   '/api/public/bot/auctions/$id': typeof ApiPublicBotAuctionsIdRoute
   '/api/public/bot/bids/approved': typeof ApiPublicBotBidsApprovedRoute
   '/api/public/bot/bids/create': typeof ApiPublicBotBidsCreateRoute
@@ -1215,6 +1300,7 @@ export interface FileRoutesById {
   '/admin/sorteios': typeof AdminSorteiosRoute
   '/admin/users': typeof AdminUsersRoute
   '/admin/videogames': typeof AdminVideogamesRoute
+  '/app/cartao': typeof AppCartaoRoute
   '/baralho/$token': typeof BaralhoTokenRoute
   '/carta/$slug': typeof CartaSlugRoute
   '/checkout/return': typeof CheckoutReturnRoute
@@ -1249,6 +1335,8 @@ export interface FileRoutesById {
   '/admin/eventos-loja_/$eventId_/imprimir': typeof AdminEventosLojaEventIdImprimirRoute
   '/admin/pilha_/os/$serviceOrderId': typeof AdminPilhaOsServiceOrderIdRoute
   '/admin/pilha_/pilha/$stackId': typeof AdminPilhaPilhaStackIdRoute
+  '/api/public/app/account': typeof ApiPublicAppAccountRoute
+  '/api/public/app/config': typeof ApiPublicAppConfigRoute
   '/api/public/bot/status': typeof ApiPublicBotStatusRoute
   '/api/public/hooks/auto-cancel-unpaid': typeof ApiPublicHooksAutoCancelUnpaidRoute
   '/api/public/hooks/expire-loyalty-points': typeof ApiPublicHooksExpireLoyaltyPointsRoute
@@ -1268,6 +1356,13 @@ export interface FileRoutesById {
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
   '/.well-known/oauth-authorization-server/api/mcp/oauth': typeof DotwellKnownOauthAuthorizationServerApiMcpOauthRoute
+  '/api/public/app/checkout/preview': typeof ApiPublicAppCheckoutPreviewRoute
+  '/api/public/app/coupon/preview': typeof ApiPublicAppCouponPreviewRoute
+  '/api/public/app/orders/cancel': typeof ApiPublicAppOrdersCancelRoute
+  '/api/public/app/orders/card': typeof ApiPublicAppOrdersCardRoute
+  '/api/public/app/orders/pix': typeof ApiPublicAppOrdersPixRoute
+  '/api/public/app/orders/pix-status': typeof ApiPublicAppOrdersPixStatusRoute
+  '/api/public/app/shipping/quote': typeof ApiPublicAppShippingQuoteRoute
   '/api/public/bot/auctions/$id': typeof ApiPublicBotAuctionsIdRoute
   '/api/public/bot/bids/approved': typeof ApiPublicBotBidsApprovedRoute
   '/api/public/bot/bids/create': typeof ApiPublicBotBidsCreateRoute
@@ -1357,6 +1452,7 @@ export interface FileRouteTypes {
     | '/admin/sorteios'
     | '/admin/users'
     | '/admin/videogames'
+    | '/app/cartao'
     | '/baralho/$token'
     | '/carta/$slug'
     | '/checkout/return'
@@ -1391,6 +1487,8 @@ export interface FileRouteTypes {
     | '/admin/eventos-loja/$eventId/imprimir'
     | '/admin/pilha/os/$serviceOrderId'
     | '/admin/pilha/pilha/$stackId'
+    | '/api/public/app/account'
+    | '/api/public/app/config'
     | '/api/public/bot/status'
     | '/api/public/hooks/auto-cancel-unpaid'
     | '/api/public/hooks/expire-loyalty-points'
@@ -1410,6 +1508,13 @@ export interface FileRouteTypes {
     | '/lovable/email/auth/webhook'
     | '/lovable/email/transactional/preview'
     | '/.well-known/oauth-authorization-server/api/mcp/oauth'
+    | '/api/public/app/checkout/preview'
+    | '/api/public/app/coupon/preview'
+    | '/api/public/app/orders/cancel'
+    | '/api/public/app/orders/card'
+    | '/api/public/app/orders/pix'
+    | '/api/public/app/orders/pix-status'
+    | '/api/public/app/shipping/quote'
     | '/api/public/bot/auctions/$id'
     | '/api/public/bot/bids/approved'
     | '/api/public/bot/bids/create'
@@ -1492,6 +1597,7 @@ export interface FileRouteTypes {
     | '/admin/sorteios'
     | '/admin/users'
     | '/admin/videogames'
+    | '/app/cartao'
     | '/baralho/$token'
     | '/carta/$slug'
     | '/checkout/return'
@@ -1526,6 +1632,8 @@ export interface FileRouteTypes {
     | '/admin/eventos-loja/$eventId/imprimir'
     | '/admin/pilha/os/$serviceOrderId'
     | '/admin/pilha/pilha/$stackId'
+    | '/api/public/app/account'
+    | '/api/public/app/config'
     | '/api/public/bot/status'
     | '/api/public/hooks/auto-cancel-unpaid'
     | '/api/public/hooks/expire-loyalty-points'
@@ -1545,6 +1653,13 @@ export interface FileRouteTypes {
     | '/lovable/email/auth/webhook'
     | '/lovable/email/transactional/preview'
     | '/.well-known/oauth-authorization-server/api/mcp/oauth'
+    | '/api/public/app/checkout/preview'
+    | '/api/public/app/coupon/preview'
+    | '/api/public/app/orders/cancel'
+    | '/api/public/app/orders/card'
+    | '/api/public/app/orders/pix'
+    | '/api/public/app/orders/pix-status'
+    | '/api/public/app/shipping/quote'
     | '/api/public/bot/auctions/$id'
     | '/api/public/bot/bids/approved'
     | '/api/public/bot/bids/create'
@@ -1632,6 +1747,7 @@ export interface FileRouteTypes {
     | '/admin/sorteios'
     | '/admin/users'
     | '/admin/videogames'
+    | '/app/cartao'
     | '/baralho/$token'
     | '/carta/$slug'
     | '/checkout/return'
@@ -1666,6 +1782,8 @@ export interface FileRouteTypes {
     | '/admin/eventos-loja_/$eventId_/imprimir'
     | '/admin/pilha_/os/$serviceOrderId'
     | '/admin/pilha_/pilha/$stackId'
+    | '/api/public/app/account'
+    | '/api/public/app/config'
     | '/api/public/bot/status'
     | '/api/public/hooks/auto-cancel-unpaid'
     | '/api/public/hooks/expire-loyalty-points'
@@ -1685,6 +1803,13 @@ export interface FileRouteTypes {
     | '/lovable/email/auth/webhook'
     | '/lovable/email/transactional/preview'
     | '/.well-known/oauth-authorization-server/api/mcp/oauth'
+    | '/api/public/app/checkout/preview'
+    | '/api/public/app/coupon/preview'
+    | '/api/public/app/orders/cancel'
+    | '/api/public/app/orders/card'
+    | '/api/public/app/orders/pix'
+    | '/api/public/app/orders/pix-status'
+    | '/api/public/app/shipping/quote'
     | '/api/public/bot/auctions/$id'
     | '/api/public/bot/bids/approved'
     | '/api/public/bot/bids/create'
@@ -1737,6 +1862,7 @@ export interface RootRouteChildren {
   VideogamesRoute: typeof VideogamesRoute
   DotwellKnownOauthAuthorizationServerRoute: typeof DotwellKnownOauthAuthorizationServerRouteWithChildren
   Char91DotwellKnownChar93OauthProtectedResourceRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceRouteWithChildren
+  AppCartaoRoute: typeof AppCartaoRoute
   BaralhoTokenRoute: typeof BaralhoTokenRoute
   CartaSlugRoute: typeof CartaSlugRoute
   ColecaoSlugRoute: typeof ColecaoSlugRoute
@@ -1753,6 +1879,8 @@ export interface RootRouteChildren {
   ApiPublicMcpRoute: typeof ApiPublicMcpRoute
   ApiPublicSitemapDotxmlRoute: typeof ApiPublicSitemapDotxmlRoute
   LovableEmailEventsRoute: typeof LovableEmailEventsRoute
+  ApiPublicAppAccountRoute: typeof ApiPublicAppAccountRoute
+  ApiPublicAppConfigRoute: typeof ApiPublicAppConfigRoute
   ApiPublicBotStatusRoute: typeof ApiPublicBotStatusRoute
   ApiPublicHooksAutoCancelUnpaidRoute: typeof ApiPublicHooksAutoCancelUnpaidRoute
   ApiPublicHooksExpireLoyaltyPointsRoute: typeof ApiPublicHooksExpireLoyaltyPointsRoute
@@ -1771,6 +1899,13 @@ export interface RootRouteChildren {
   LovableEmailAuthPreviewRoute: typeof LovableEmailAuthPreviewRoute
   LovableEmailAuthWebhookRoute: typeof LovableEmailAuthWebhookRoute
   LovableEmailTransactionalPreviewRoute: typeof LovableEmailTransactionalPreviewRoute
+  ApiPublicAppCheckoutPreviewRoute: typeof ApiPublicAppCheckoutPreviewRoute
+  ApiPublicAppCouponPreviewRoute: typeof ApiPublicAppCouponPreviewRoute
+  ApiPublicAppOrdersCancelRoute: typeof ApiPublicAppOrdersCancelRoute
+  ApiPublicAppOrdersCardRoute: typeof ApiPublicAppOrdersCardRoute
+  ApiPublicAppOrdersPixRoute: typeof ApiPublicAppOrdersPixRoute
+  ApiPublicAppOrdersPixStatusRoute: typeof ApiPublicAppOrdersPixStatusRoute
+  ApiPublicAppShippingQuoteRoute: typeof ApiPublicAppShippingQuoteRoute
   ApiPublicBotAuctionsIdRoute: typeof ApiPublicBotAuctionsIdRoute
   ApiPublicBotBidsApprovedRoute: typeof ApiPublicBotBidsApprovedRoute
   ApiPublicBotBidsCreateRoute: typeof ApiPublicBotBidsCreateRoute
@@ -2275,6 +2410,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminVideogamesRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/app/cartao': {
+      id: '/app/cartao'
+      path: '/app/cartao'
+      fullPath: '/app/cartao'
+      preLoaderRoute: typeof AppCartaoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/baralho/$token': {
       id: '/baralho/$token'
       path: '/baralho/$token'
@@ -2506,6 +2648,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminPilhaPilhaStackIdRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/api/public/app/account': {
+      id: '/api/public/app/account'
+      path: '/api/public/app/account'
+      fullPath: '/api/public/app/account'
+      preLoaderRoute: typeof ApiPublicAppAccountRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/app/config': {
+      id: '/api/public/app/config'
+      path: '/api/public/app/config'
+      fullPath: '/api/public/app/config'
+      preLoaderRoute: typeof ApiPublicAppConfigRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/bot/status': {
       id: '/api/public/bot/status'
       path: '/api/public/bot/status'
@@ -2638,6 +2794,55 @@ declare module '@tanstack/react-router' {
       fullPath: '/.well-known/oauth-authorization-server/api/mcp/oauth'
       preLoaderRoute: typeof DotwellKnownOauthAuthorizationServerApiMcpOauthRouteImport
       parentRoute: typeof DotwellKnownOauthAuthorizationServerRoute
+    }
+    '/api/public/app/checkout/preview': {
+      id: '/api/public/app/checkout/preview'
+      path: '/api/public/app/checkout/preview'
+      fullPath: '/api/public/app/checkout/preview'
+      preLoaderRoute: typeof ApiPublicAppCheckoutPreviewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/app/coupon/preview': {
+      id: '/api/public/app/coupon/preview'
+      path: '/api/public/app/coupon/preview'
+      fullPath: '/api/public/app/coupon/preview'
+      preLoaderRoute: typeof ApiPublicAppCouponPreviewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/app/orders/cancel': {
+      id: '/api/public/app/orders/cancel'
+      path: '/api/public/app/orders/cancel'
+      fullPath: '/api/public/app/orders/cancel'
+      preLoaderRoute: typeof ApiPublicAppOrdersCancelRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/app/orders/card': {
+      id: '/api/public/app/orders/card'
+      path: '/api/public/app/orders/card'
+      fullPath: '/api/public/app/orders/card'
+      preLoaderRoute: typeof ApiPublicAppOrdersCardRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/app/orders/pix': {
+      id: '/api/public/app/orders/pix'
+      path: '/api/public/app/orders/pix'
+      fullPath: '/api/public/app/orders/pix'
+      preLoaderRoute: typeof ApiPublicAppOrdersPixRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/app/orders/pix-status': {
+      id: '/api/public/app/orders/pix-status'
+      path: '/api/public/app/orders/pix-status'
+      fullPath: '/api/public/app/orders/pix-status'
+      preLoaderRoute: typeof ApiPublicAppOrdersPixStatusRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/app/shipping/quote': {
+      id: '/api/public/app/shipping/quote'
+      path: '/api/public/app/shipping/quote'
+      fullPath: '/api/public/app/shipping/quote'
+      preLoaderRoute: typeof ApiPublicAppShippingQuoteRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/api/public/bot/auctions/$id': {
       id: '/api/public/bot/auctions/$id'
@@ -3007,6 +3212,7 @@ const rootRouteChildren: RootRouteChildren = {
     DotwellKnownOauthAuthorizationServerRouteWithChildren,
   Char91DotwellKnownChar93OauthProtectedResourceRoute:
     Char91DotwellKnownChar93OauthProtectedResourceRouteWithChildren,
+  AppCartaoRoute: AppCartaoRoute,
   BaralhoTokenRoute: BaralhoTokenRoute,
   CartaSlugRoute: CartaSlugRoute,
   ColecaoSlugRoute: ColecaoSlugRoute,
@@ -3023,6 +3229,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicMcpRoute: ApiPublicMcpRoute,
   ApiPublicSitemapDotxmlRoute: ApiPublicSitemapDotxmlRoute,
   LovableEmailEventsRoute: LovableEmailEventsRoute,
+  ApiPublicAppAccountRoute: ApiPublicAppAccountRoute,
+  ApiPublicAppConfigRoute: ApiPublicAppConfigRoute,
   ApiPublicBotStatusRoute: ApiPublicBotStatusRoute,
   ApiPublicHooksAutoCancelUnpaidRoute: ApiPublicHooksAutoCancelUnpaidRoute,
   ApiPublicHooksExpireLoyaltyPointsRoute:
@@ -3043,6 +3251,13 @@ const rootRouteChildren: RootRouteChildren = {
   LovableEmailAuthPreviewRoute: LovableEmailAuthPreviewRoute,
   LovableEmailAuthWebhookRoute: LovableEmailAuthWebhookRoute,
   LovableEmailTransactionalPreviewRoute: LovableEmailTransactionalPreviewRoute,
+  ApiPublicAppCheckoutPreviewRoute: ApiPublicAppCheckoutPreviewRoute,
+  ApiPublicAppCouponPreviewRoute: ApiPublicAppCouponPreviewRoute,
+  ApiPublicAppOrdersCancelRoute: ApiPublicAppOrdersCancelRoute,
+  ApiPublicAppOrdersCardRoute: ApiPublicAppOrdersCardRoute,
+  ApiPublicAppOrdersPixRoute: ApiPublicAppOrdersPixRoute,
+  ApiPublicAppOrdersPixStatusRoute: ApiPublicAppOrdersPixStatusRoute,
+  ApiPublicAppShippingQuoteRoute: ApiPublicAppShippingQuoteRoute,
   ApiPublicBotAuctionsIdRoute: ApiPublicBotAuctionsIdRoute,
   ApiPublicBotBidsApprovedRoute: ApiPublicBotBidsApprovedRoute,
   ApiPublicBotBidsCreateRoute: ApiPublicBotBidsCreateRoute,

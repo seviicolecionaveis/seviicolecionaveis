@@ -371,7 +371,7 @@ function AdminClienteDetail() {
                   <p className="font-mono text-xs text-muted-foreground">#{o.id.slice(0, 8)}</p>
                   <p className="text-xs text-muted-foreground">
                     {new Date(o.created_at).toLocaleDateString("pt-BR")}
-                    {o.origin === "auction" ? " · Leilão" : o.origin === "manual" ? " · Manual" : ""}
+                    {o.origin === "auction" ? " · Leilão" : o.origin === "manual" ? " · Manual" : o.origin === "app" ? " · App" : " · Site"}
                   </p>
                 </div>
                 <div className="text-right shrink-0">
