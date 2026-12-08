@@ -859,6 +859,7 @@ export type Database = {
           show_whatsapp: boolean
           staff_pokemon: Json | null
           trainer_name: string
+          trainer_name_changed_at: string | null
           visibility: string
         }
         ComputedFields: never
@@ -881,6 +882,7 @@ export type Database = {
           show_whatsapp?: boolean
           staff_pokemon?: Json | null
           trainer_name?: string
+          trainer_name_changed_at?: string | null
           visibility?: string
         }
         Update: {
@@ -902,6 +904,7 @@ export type Database = {
           show_whatsapp?: boolean
           staff_pokemon?: Json | null
           trainer_name?: string
+          trainer_name_changed_at?: string | null
           visibility?: string
         }
         Relationships: []
@@ -5246,6 +5249,10 @@ export type Database = {
           p_statuses?: string[]
         }
         Returns: Json
+      }
+      app_admin_rename_trainer: {
+        Args: { p_name: string; p_user: string }
+        Returns: undefined
       }
       app_admin_surveys: {
         Args: { p_limit?: number; p_offset?: number }
