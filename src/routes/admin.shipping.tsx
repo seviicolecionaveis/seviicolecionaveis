@@ -8,7 +8,8 @@ import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { adminUpdateOrderStatus } from "@/utils/orders.functions";
 import { FulfillmentFilters, ModalityBadge, matchesFulfillmentFilter, DEFAULT_FULFILLMENT_FILTER } from "@/components/admin/FulfillmentFilters";
-import { modalityOfOrder } from "@/lib/fulfillment-alerts";
+import { modalityOfOrder, modalityOfServiceOrder } from "@/lib/fulfillment-alerts";
+import { effectiveFulfillment } from "@/lib/fulfillment-groups";
 import { useAdminNotifications } from "@/hooks/useAdminNotifications";
 import { ORDER_STATUS_LABELS, PAID_ORDER_STATUSES } from "@/lib/order-status";
 import { loadShippingPages } from "@/lib/shipping-pagination";
@@ -26,6 +27,15 @@ export const Route = createFileRoute("/admin/shipping")({
   ] }),
   component: ShippingPage,
 });
+
+function modalityOf(o: any) {
+  return o.kind === "service" ? o.modality : modalityOfOrder(o);
+}
+
+function OriginBadge({ o }: { o: any }) {
+  const label = o.kind === "service" ? "Pilha de Cartas (OS)" : o.origin === "auction" ? "Leilão" : o.origin === "manual" ? "Manual" : "Loja";
+  return <span className="rounded bg-secondary px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider">{label}</span>;
+}
 
 function ShippingPage() {
   const { isAdmin, loading: authLoading } = useAuth();
@@ -90,8 +100,27 @@ function ShippingPage() {
         if (error) throw error;
         return data ?? [];
       });
+      // Operational fields follow the current fulfillment overlay; the original freight amount stays.
+      const effective = list.map((o: any) => ({ ...effectiveFulfillment(o), shipping_cost_cents: o.shipping_cost_cents, kind: "order" }));
+      const { data: sos, error: soErr } = await supabase
+        .from("service_orders")
+        .select("*, card_stack_items(*)")
+        .not("status", "in", "(delivered,cancelled)")
+        .order("created_at", { ascending: true })
+        .abortSignal(controller.signal);
+      if (soErr) throw soErr;
+      const serviceRows = (sos ?? []).map((so: any) => ({
+        ...so,
+        kind: "service",
+        modality: modalityOfServiceOrder(so.method),
+        total_cents: so.amount_cents ?? 0,
+        subtotal_cents: Math.max(0, (so.amount_cents ?? 0) - (so.shipping_cost_cents ?? 0)),
+        discount_cents: 0,
+        payment_method: null,
+        order_items: so.card_stack_items ?? [],
+      }));
       if (controller.signal.aborted) return;
-      setOrders(list);
+      setOrders([...effective, ...serviceRows].sort((a, b) => String(a.created_at).localeCompare(String(b.created_at))));
       const codes = Array.from(
         new Set(list.map((o: any) => o.coupon_code).filter(Boolean) as string[]),
       );
@@ -130,9 +159,9 @@ function ShippingPage() {
     return orders.filter((o) => {
       if (!statuses.includes(o.status)) return false;
       if (onlyExceptions && !exceptions[o.id]) return false;
-      if (!matchesFulfillmentFilter(ff, { id: o.id, modality: modalityOfOrder(o), eventId: o.event_id, scheduledAt: o.scheduled_at, feeStatus: o.hand_delivery_fee_status }, unreadTargets)) return false;
+      if (!matchesFulfillmentFilter(ff, { id: o.id, modality: modalityOf(o), eventId: o.event_id, scheduledAt: o.scheduled_at, feeStatus: o.hand_delivery_fee_status }, unreadTargets)) return false;
       if (q) {
-        const hay = [o.id, o.recipient_name, o.email, o.city, o.neighborhood, o.tracking_code, ...(o.order_items ?? []).map((i: any) => i.card_name)]
+        const hay = [o.id, o.code ? `os ${o.code} #${o.code}` : null, o.kind === "service" ? "pilha de cartas" : o.origin === "auction" ? "leilão leilao" : "loja", o.recipient_name, o.email, o.city, o.neighborhood, o.tracking_code, ...(o.order_items ?? []).map((i: any) => i.card_name)]
           .filter(Boolean).join(" ").toLowerCase();
         const digits = [o.cep, o.phone].filter(Boolean).join(" ").replace(/\D/g, "");
         if (!hay.includes(q) && !(qd.length >= 3 && digits.includes(qd))) return false;
@@ -189,7 +218,7 @@ function ShippingPage() {
           <div>
             <h1 className="text-2xl font-bold">Pedidos prontos para envio</h1>
             <p className="text-sm text-muted-foreground">
-              {filtered.length} de {orders.length} pedido(s) pagos.
+              {filtered.length} de {orders.length} pedido(s) pagos e OS da Pilha.
               {selected.size > 0 && ` ${selected.size} selecionado(s).`}
             </p>
           </div>
@@ -266,17 +295,18 @@ function ShippingPage() {
                     <div className="flex flex-wrap items-start justify-between gap-2 mb-3">
                       <div>
                         <p className="text-[10px] uppercase tracking-wider text-muted-foreground">
-                          Pedido
+                          {o.kind === "service" ? "Ordem de Serviço" : "Pedido"}
                         </p>
                         <p className="font-mono text-base font-bold">
-                          #{o.id.slice(0, 8).toUpperCase()}
+                          {o.kind === "service" ? `OS #${o.code}` : `#${o.id.slice(0, 8).toUpperCase()}`}
                         </p>
                         {exceptions[o.id] && <ExceptionBadge reason={exceptions[o.id]} />}
                         <p className="text-xs text-muted-foreground">
                           {new Date(o.created_at).toLocaleDateString("pt-BR")}
                         </p>
                         <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                          <ModalityBadge modality={modalityOfOrder(o)} scheduledAt={o.scheduled_at} unread={unreadTargets.has(o.id)} />
+                          <OriginBadge o={o} />
+                          <ModalityBadge modality={modalityOf(o)} scheduledAt={o.scheduled_at} unread={unreadTargets.has(o.id)} />
                           <span className="rounded border border-border px-1.5 py-0.5 text-[10px] font-semibold">{ORDER_STATUS_LABELS[o.status] ?? o.status}</span>
                         </div>
                         {o.shipping_method === "arte_em_cards" && (
@@ -421,6 +451,13 @@ function ShippingPage() {
                       </div>
                     )}
 
+                    {o.kind === "service" ? (
+                    <div className="no-print mt-4 border-t border-border pt-3">
+                      <Link to="/admin/pilha/os/$serviceOrderId" params={{ serviceOrderId: o.id }} className="rounded-md bg-foreground text-background px-4 py-1.5 text-xs font-bold uppercase tracking-wider hover:opacity-90">
+                        Abrir OS da Pilha
+                      </Link>
+                    </div>
+                    ) : (
                     <div className="no-print mt-4 border-t border-border pt-3 flex flex-wrap items-center gap-2">
                       <label className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">
                         Rastreio Correios
@@ -443,6 +480,7 @@ function ShippingPage() {
                         {shipping.has(o.id) ? "Enviando..." : "Marcar como enviado + e-mail"}
                       </button>
                     </div>
+                    )}
                   </div>
                 </div>
               </div>
