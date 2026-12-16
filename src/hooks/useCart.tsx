@@ -269,7 +269,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const restore = (id: string) => setAll((prev) => prev.map((i) => {
     if (i.id !== id || !i.unavailable || !i.backInStock) return i;
     const { unavailable: _u, wantedQty, acked: _a, backInStock, ...rest } = i;
-    return { ...rest, quantity: Math.max(1, Math.min(wantedQty ?? 1, backInStock)), maxStock: backInStock };
+    const wanted = wantedQty ?? 1;
+    const quantity = Math.max(1, Math.min(wanted, backInStock));
+    return { ...rest, quantity, maxStock: backInStock,
+      ...(quantity < wanted ? { qtyNotice: { from: wanted, to: quantity } } : {}) };
   }));
 
   const swap: CartCtx["swap"] = (originalId, option, wanted, keepOriginal) => {
