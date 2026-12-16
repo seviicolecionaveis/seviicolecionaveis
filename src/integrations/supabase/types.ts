@@ -5499,6 +5499,10 @@ export type Database = {
         Args: { _event_id: string }
         Returns: Json
       }
+      card_reserve_order: {
+        Args: { p_expires: string; p_order: string; p_user: string }
+        Returns: undefined
+      }
       catalog_last_product_additions: {
         Args: Record<PropertyKey, never>
         Returns: {

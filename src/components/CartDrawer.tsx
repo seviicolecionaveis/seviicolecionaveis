@@ -1,6 +1,7 @@
 import { ShoppingBag, X, Minus, Plus, Trash2 } from "lucide-react";
 import { useMemo } from "react";
-import { useCart } from "@/hooks/useCart";
+import { useCart, useCartWatch } from "@/hooks/useCart";
+import { CartChangesBanner, CartItemNotice, UnavailableCartItems } from "@/components/cart/CartNotices";
 import { Link } from "@tanstack/react-router";
 import { useCardMetaMap } from "@/hooks/useCardMetaMap";
 import { sortByCardGroup } from "@/lib/sortCards";
@@ -11,7 +12,8 @@ interface Props {
 }
 
 export function CartDrawer({ open, onClose }: Props) {
-  const { items, remove, setQty, subtotal } = useCart();
+  const { items, unavailableItems, remove, setQty, subtotal } = useCart();
+  useCartWatch(open);
   const metaMap = useCardMetaMap(items.map((i) => i.cardId));
   const sortedItems = useMemo(
     () =>
@@ -42,9 +44,10 @@ export function CartDrawer({ open, onClose }: Props) {
         </div>
 
         <div className="flex-1 overflow-y-auto px-5 py-4">
+          <CartChangesBanner className="mb-4" />
           {items.length === 0 ? (
-            <div className="text-center py-16 text-sm text-muted-foreground">
-              Seu carrinho está vazio.
+            <div className={`text-center text-sm text-muted-foreground ${unavailableItems.length > 0 ? "py-6" : "py-16"}`}>
+              {unavailableItems.length > 0 ? "Nenhum item disponível no carrinho." : "Seu carrinho está vazio."}
             </div>
           ) : (
             <ul className="space-y-4">
@@ -88,6 +91,7 @@ export function CartDrawer({ open, onClose }: Props) {
                         R$ {(i.unitPrice * i.quantity).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
                       </span>
                     </div>
+                    <CartItemNotice item={i} />
                   </div>
                   <button
                     onClick={() => remove(i.id)}
@@ -100,6 +104,7 @@ export function CartDrawer({ open, onClose }: Props) {
               ))}
             </ul>
           )}
+          <UnavailableCartItems className="mt-6" />
         </div>
 
         {items.length > 0 && (

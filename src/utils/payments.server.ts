@@ -783,25 +783,54 @@ async function reserveStockForOrder(
     await cancelOrder(orderId);
     throw new Error('Estoque insuficiente para reservar os acessórios.');
   }
-  const rows = items
-    .filter(
-      (i) =>
-        !isVirtualItem(i) &&
-        !isPanelItem(i) &&
-        !isSealedItem(i) &&
-        !isAccessoryItem(i) &&
-        !isVideogameItem(i),
-    )
-    .map((i) => ({
-      user_id: userId,
-      order_id: orderId,
-      card_id: i.cardId,
-      quantity: i.quantity,
-      expires_at: expiresAt.toISOString(),
-    }));
-  if (rows.length === 0) return;
-  const { error } = await supabaseAdmin.from("stock_reservations").insert(rows);
-  if (error) console.error("[reserveStockForOrder] insert falhou:", error);
+  const hasCards = items.some(
+    (i) =>
+      !isVirtualItem(i) &&
+      !isPanelItem(i) &&
+      !isSealedItem(i) &&
+      !isAccessoryItem(i) &&
+      !isVideogameItem(i),
+  );
+  if (!hasCards) return;
+  // Confere e reserva dentro de uma única transação com a carta travada: se duas
+  // pessoas disputarem a última unidade, só a primeira reserva e a outra é avisada
+  // antes de qualquer cobrança.
+  const { error } = await supabaseAdmin.rpc("card_reserve_order", {
+    p_order: orderId, p_user: userId, p_expires: expiresAt.toISOString(),
+  });
+  if (error) {
+    console.error("[reserveStockForOrder] reserva recusada:", error.message);
+    await cancelOrder(orderId);
+    const item = /Estoque insuficiente para (.+)$/.exec(error.message)?.[1];
+    throw new Error(
+      item
+        ? `Estoque insuficiente para "${item}". Outra pessoa acabou de comprar. Revise seu carrinho.`
+        : "Não foi possível reservar o estoque do pedido. Revise seu carrinho e tente novamente.",
+    );
+  }
+}
+
+/**
+ * O valor cobrado é sempre o do servidor. Se o preço mostrado no carrinho do site
+ * estiver desatualizado, a cobrança não é gerada: o cliente volta ao carrinho
+ * para ver o valor novo antes de pagar.
+ */
+function assertPricesShown(
+  sent: { name: string; finish: string; unitPrice: number }[],
+  current: { unitPrice: number }[],
+) {
+  const brl = (cents: number) => `R$ ${(cents / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}`;
+  sent.forEach((it, index) => {
+    const now = current[index];
+    if (!now || isVirtualItem(it)) return;
+    const shown = Math.round(it.unitPrice * 100);
+    const actual = Math.round(now.unitPrice * 100);
+    if (shown !== actual) {
+      throw new Error(
+        `O preço de "${it.name}" mudou de ${brl(shown)} para ${brl(actual)}. Revise seu carrinho antes de pagar.`,
+      );
+    }
+  });
 }
 
 
@@ -986,6 +1015,7 @@ export async function createPixOrderServer(data: PixInput, userId: string, origi
   await cancelOtherPendingOrdersForUser(userId);
 
   const items = await resolveCardIds(data.items);
+  if (origin === "site") assertPricesShown(data.items, items);
   await ensureAvailableStock(items);
 
   const subtotalCents = items.reduce(
@@ -1208,6 +1238,7 @@ export async function createCardOrderServer(data: CardInput, userId: string, ori
   await cancelOtherPendingOrdersForUser(userId);
 
   const items = await resolveCardIds(data.items);
+  if (origin === "site") assertPricesShown(data.items, items);
   await ensureAvailableStock(items);
 
   const subtotalCents = items.reduce(

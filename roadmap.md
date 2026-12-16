@@ -120,3 +120,10 @@
 ## Correção de exceção na confirmação de grupos
 - [x] Aceitar exceções administrativas com JWT/admin ativo e auditoria atômica; backup verificado, testes PostgreSQL descartáveis e 25 testes unitários aprovados; revisão do #6440E21B conferida em computador/celular sem salvar pedidos reais, cobrar ou enviar avisos.
 - [x] Pilha: Entrega em mãos com Pix gerado no site (sem chave/WhatsApp).
+
+## Carrinho com itens sem estoque
+- [x] Conferência de estoque e preço pelo servidor (abrir site, carrinho, checkout, a cada 30s, volta à aba); esgotados ficam indisponíveis fora do total, quantidade reduzida e preço alterado com aviso até "Entendi".
+- [x] Sugestões com o mesmo nome com diferenças destacadas, "Trocar por esta" e "Adicionar sem remover a original"; "Avisar quando voltar" para cartas e acessórios.
+- [x] Pagamento: preço desatualizado ou falta de estoque não gera cobrança; reserva atômica das cartas testada em banco descartável (só uma pessoa leva a última unidade); pedido pago sem estoque gera notificação no sino.
+- [ ] Aviso automático ao cliente quando um pedido já pago fica sem estoque (hoje só o admin é notificado e resolve pelo cancelamento do item); aguarda decisão da dona.
+- [ ] "Avisar quando voltar" para lacrados, painéis e videogames: o aviso existente só cobre cartas e acessórios; aguarda decisão da dona.

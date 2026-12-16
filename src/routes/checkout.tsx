@@ -5,7 +5,8 @@ import { money } from '@/lib/customer-finance';
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useId, useRef, useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
-import { useCart } from "@/hooks/useCart";
+import { useCart, useCartWatch } from "@/hooks/useCart";
+import { CartChangesBanner, UnavailableCartItems } from "@/components/cart/CartNotices";
 import { supabase } from "@/integrations/supabase/client";
 import {
   createPixOrder,
@@ -220,6 +221,16 @@ function CheckoutPage() {
   const [selectedQuoteId, setSelectedQuoteId] = useState<string | null>(null);
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("pix");
   const [step, setStep] = useState<Step>("address");
+  // Confere estoque e preço ao entrar e a cada 30s enquanto o cliente monta o pedido.
+  useCartWatch(step === "address");
+  // Pagamento recusado pelo servidor: confere o carrinho de novo para mostrar o que mudou.
+  const failWithCartCheck = async (message: string) => {
+    const changes = await validateStock();
+    if (changes.length > 0) {
+      setErr("Seu carrinho mudou: confira os avisos no topo da página antes de pagar.");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } else setErr(message);
+  };
   const [pix, setPix] = useState<PixState | null>(null);
   const [card, setCard] = useState<CardState | null>(null);
   const [loading, setLoading] = useState(false);
@@ -529,7 +540,8 @@ function CheckoutPage() {
     // Confere o estoque ao vivo; se algo esgotou, o carrinho é ajustado e o aviso aparece.
     const shortages = await validateStock();
     if (shortages.length > 0) {
-      setErr("Alguns itens esgotaram e seu carrinho foi atualizado. Revise antes de pagar.");
+      setErr("Seu carrinho mudou: confira os avisos no topo da página antes de pagar.");
+      window.scrollTo({ top: 0, behavior: "smooth" });
       return;
     }
     trackEvent("begin_checkout", {
@@ -693,7 +705,7 @@ function CheckoutPage() {
       setStep("card");
     } catch (e: any) {
       console.error("startCard error:", e);
-      setErr(e?.message ?? "Erro ao iniciar pagamento com cartão");
+      await failWithCartCheck(e?.message ?? "Erro ao iniciar pagamento com cartão");
     } finally {
       setLoading(false);
     }
@@ -739,7 +751,7 @@ function CheckoutPage() {
 
     } catch (e: any) {
       console.error("startPix error:", e);
-      setErr(e?.message ?? "Erro ao gerar Pix. Tente novamente em alguns segundos.");
+      await failWithCartCheck(e?.message ?? "Erro ao gerar Pix. Tente novamente em alguns segundos.");
     } finally {
       setLoading(false);
     }
@@ -756,6 +768,10 @@ function CheckoutPage() {
           <Link to="/" className="mt-4 inline-block text-sm font-semibold underline">
             Voltar ao catálogo
           </Link>
+          <div className="mx-auto mt-8 max-w-md text-left">
+            <CartChangesBanner className="mb-4" />
+            <UnavailableCartItems />
+          </div>
         </div>
       </div>
     );
@@ -789,6 +805,7 @@ function CheckoutPage() {
       </header>
 
       <main className="mx-auto max-w-5xl px-4 py-8 grid lg:grid-cols-[1fr_360px] gap-8">
+        <CartChangesBanner className="lg:col-span-2" />
         <form onSubmit={handleAddressSubmit} className="space-y-6">
           <h1 className="text-2xl font-bold">Endereço de entrega</h1>
 
@@ -1321,6 +1338,7 @@ function CheckoutPage() {
               </li>
             ))}
           </ul>
+          <UnavailableCartItems className="mt-4 border-t border-border pt-4" />
           <div className="mt-4 border-t border-border pt-4 space-y-2 text-sm">
             <div className="flex justify-between">
               <span className="text-muted-foreground">Subtotal</span>

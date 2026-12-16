@@ -1,9 +1,10 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { useServerFn } from "@tanstack/react-start";
 import { trackEvent } from "@/lib/analytics";
-import { findCartShortages, type CartStockRow } from "@/lib/cart-stock";
-import { parseAccessoryCartId, parseVariants } from "@/lib/accessory-variants";
+import { applyCartCheck, type CartChange, type CartNotice } from "@/lib/cart-stock";
+import { swapQuantity } from "@/lib/cart-alternatives";
+import { checkCart } from "@/lib/cart-check.functions";
 import { fetchEventMode } from "@/lib/event-mode";
-import { supabase } from "@/integrations/supabase/client";
 import { trackCardInterestCart, removeCardInterestCart } from "@/hooks/useCardInterest";
 import {
   AlertDialog,
@@ -28,33 +29,72 @@ export interface CartItem {
   unitPrice: number;
   quantity: number;
   maxStock: number;
+  /** Esgotado: continua visível no carrinho, fora do total, até o cliente decidir. */
+  unavailable?: boolean;
+  /** Quantidade que o cliente tinha pedido antes de esgotar. */
+  wantedQty?: number;
+  /** O cliente já viu o aviso deste item esgotado. */
+  acked?: boolean;
+  /** Unidades que voltaram ao estoque (o item só volta ao total se o cliente pedir). */
+  backInStock?: number;
+  qtyNotice?: CartNotice;
+  /** Preço antigo e novo, em centavos. */
+  priceNotice?: CartNotice;
 }
 
-interface OutOfStockEntry {
-  item: CartItem;
-  available: number; // current stock available (0 = esgotado)
-}
+export type CartOption = Omit<CartItem, "quantity" | "unavailable" | "wantedQty" | "acked" | "backInStock" | "qtyNotice" | "priceNotice">;
 
 interface CartCtx {
+  /** Itens disponíveis: são os únicos que entram no total, na contagem e no pagamento. */
   items: CartItem[];
+  /** Itens esgotados, mantidos à vista para o cliente decidir o que fazer. */
+  unavailableItems: CartItem[];
   add: (item: Omit<CartItem, "quantity">, qty?: number) => void;
   remove: (id: string) => void;
   setQty: (id: string, qty: number) => void;
   clear: () => void;
   count: number;
   subtotal: number;
-  validateStock: () => Promise<OutOfStockEntry[]>;
+  /** Confere estoque e preço atuais; devolve o que mudou nesta conferência. */
+  validateStock: () => Promise<CartChange[]>;
+  /** A primeira conferência desta visita encontrou mudanças. */
+  sinceLastVisit: boolean;
+  acknowledgeChanges: () => void;
+  removeUnavailable: () => void;
+  /** Devolve ao total um item indisponível que voltou ao estoque. */
+  restore: (id: string) => void;
+  /** Troca (ou soma) um item por outra opção escolhida pelo cliente. */
+  swap: (originalId: string, option: CartOption, wanted: number, keepOriginal: boolean) => { quantity: number; reduced: boolean };
+  /** Carrinho ou checkout abertos: confere agora e a cada 30s. */
+  watch: () => () => void;
 }
 
 const Ctx = createContext<CartCtx | null>(null);
 const STORAGE = "sevii_cart_v1";
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const brl = (cents: number) => `R$ ${(cents / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}`;
+
+/** Texto curto de uma mudança automática, usado nos avisos do carrinho. */
+export function cartChangeText(kind: CartChange["kind"], from: number, to: number): string {
+  if (kind === "soldout") return "esgotado, fora do total";
+  if (kind === "qty") return `você pediu ${from}, ${to === 1 ? "resta" : "restam"} ${to}`;
+  return `preço atualizado: ${brl(from)} → ${brl(to)}`;
+}
 
 export function CartProvider({ children }: { children: ReactNode }) {
-  const [items, setItems] = useState<CartItem[]>([]);
+  const [all, setAll] = useState<CartItem[]>([]);
   const [hydrated, setHydrated] = useState(false);
-  const [outOfStock, setOutOfStock] = useState<OutOfStockEntry[]>([]);
-  const validatingRef = useRef(false);
+  const [popup, setPopup] = useState<{ name: string; text: string }[]>([]);
+  const [sinceLastVisit, setSinceLastVisit] = useState(false);
+  const [watchers, setWatchers] = useState(0);
+  const allRef = useRef(all);
+  allRef.current = all;
+  const watchersRef = useRef(0);
+  watchersRef.current = watchers;
+  const inflight = useRef<Promise<CartChange[]> | null>(null);
+  const firstCheckDone = useRef(false);
+  const check = useServerFn(checkCart);
+  const checkRef = useRef(check);
+  checkRef.current = check;
 
   // Hydrate from localStorage once
   useEffect(() => {
@@ -62,7 +102,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       const raw = localStorage.getItem(STORAGE);
       if (raw) {
         const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed)) setItems(parsed);
+        if (Array.isArray(parsed)) setAll(parsed);
       }
     } catch {}
     setHydrated(true);
@@ -72,18 +112,23 @@ export function CartProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!hydrated) return;
     try {
-      localStorage.setItem(STORAGE, JSON.stringify(items));
+      localStorage.setItem(STORAGE, JSON.stringify(all));
     } catch {}
-  }, [items, hydrated]);
+  }, [all, hydrated]);
+
+  const items = all.filter((i) => !i.unavailable);
+  const unavailableItems = all.filter((i) => i.unavailable);
 
   const add: CartCtx["add"] = (item, qty = 1) => {
-    setItems((prev) => {
+    setAll((prev) => {
       const existing = prev.find((p) => p.id === item.id);
-      if (existing) {
+      if (existing && !existing.unavailable) {
         const newQty = Math.min(existing.quantity + qty, existing.maxStock);
         return prev.map((p) => (p.id === item.id ? { ...p, quantity: newQty } : p));
       }
-      return [...prev, { ...item, quantity: Math.min(qty, item.maxStock) }];
+      const fresh: CartItem = { ...item, quantity: Math.min(qty, item.maxStock) };
+      // Adicionado de novo pelo catálogo: substitui a cópia indisponível.
+      return existing ? prev.map((p) => (p.id === item.id ? fresh : p)) : [...prev, fresh];
     });
     trackEvent("add_to_cart", {
       currency: "BRL",
@@ -100,7 +145,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     trackCardInterestCart(item.cardId);
   };
 
-  const remove = (id: string) => setItems((p) => {
+  const remove = (id: string) => setAll((p) => {
     const removed = p.find((i) => i.id === id);
     if (removed && !p.some((i) => i.id !== id && i.cardId === removed.cardId)) {
       removeCardInterestCart(removed.cardId);
@@ -108,11 +153,11 @@ export function CartProvider({ children }: { children: ReactNode }) {
     return p.filter((i) => i.id !== id);
   });
   const setQty = (id: string, qty: number) =>
-    setItems((p) =>
-      p.map((i) => (i.id === id ? { ...i, quantity: Math.max(1, Math.min(qty, i.maxStock)) } : i)),
+    setAll((p) =>
+      p.map((i) => (i.id === id && !i.unavailable ? { ...i, quantity: Math.max(1, Math.min(qty, i.maxStock)) } : i)),
     );
   const clear = () => {
-    setItems((prev) => {
+    setAll((prev) => {
       const uniqueCardIds = Array.from(new Set(prev.map((i) => i.cardId)));
       uniqueCardIds.forEach((cid) => removeCardInterestCart(cid));
       return [];
@@ -122,90 +167,74 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const count = items.reduce((s, i) => s + i.quantity, 0);
   const subtotal = items.reduce((s, i) => s + i.unitPrice * i.quantity, 0);
 
-  const validateStock = useCallback(async (): Promise<OutOfStockEntry[]> => {
-    if (validatingRef.current) return [];
-    validatingRef.current = true;
-    try {
-      const ids = Array.from(new Set(items.map((i) => i.cardId).filter((id) => UUID_RE.test(id))));
-      const rows: CartStockRow[] = [];
-      if (ids.length > 0) {
-        const { data, error } = await supabase.from("cards").select("id, stock, event_reserved").in("id", ids);
-        if (error || !data) return [];
-        rows.push(...data);
-      }
-      // Produtos com estoque próprio: painéis, lacrados, videogames e acessórios (com variação)
-      const prefixed = (prefix: string) =>
-        Array.from(new Set(items.filter((i) => i.cardId.startsWith(prefix)).map((i) => i.cardId.slice(prefix.length))));
-      for (const [prefix, table] of [["panel:", "panels"], ["sealed:", "sealed_products"], ["videogame:", "videogames"]] as const) {
-        const pIds = prefixed(prefix);
-        if (pIds.length === 0) continue;
-        const { data, error } = await supabase.from(table).select("id, stock").in("id", pIds);
-        if (error || !data) return [];
-        rows.push(...data.map((r) => ({ id: prefix + r.id, stock: r.stock })));
-      }
-      const accItems = items.filter((i) => i.cardId.startsWith("accessory:"));
-      if (accItems.length > 0) {
-        const accIds = Array.from(new Set(accItems.map((i) => parseAccessoryCartId(i.cardId).accessoryId)));
-        const { data, error } = await supabase.from("accessories").select("id, stock, variants").in("id", accIds);
-        if (error || !data) return [];
-        for (const it of accItems) {
-          const { accessoryId, variantId } = parseAccessoryCartId(it.cardId);
-          const acc = data.find((a) => a.id === accessoryId);
-          if (!acc) continue; // ausente = esgotado
-          const stock = variantId ? parseVariants(acc.variants).find((v) => v.id === variantId)?.stock ?? 0 : acc.stock;
-          rows.push({ id: it.cardId, stock });
+  const validateStock = useCallback((): Promise<CartChange[]> => {
+    if (inflight.current) return inflight.current;
+    const run = (async () => {
+      const current = allRef.current;
+      if (current.length === 0) return [];
+      try {
+        const { lines } = await checkRef.current({
+          data: {
+            lines: current.map((i) => ({
+              id: i.id, cardId: i.cardId, name: i.name, collection: i.collection, number: i.number,
+              finish: i.finish, language: i.language, condition: i.condition,
+            })),
+          },
+        });
+        const latest = allRef.current;
+        const { changes } = applyCartCheck(latest, lines);
+        setAll((prev) => applyCartCheck(prev, lines).items);
+        if (changes.length > 0) {
+          if (!firstCheckDone.current) setSinceLastVisit(true);
+          if (watchersRef.current === 0) {
+            setPopup(changes.map((c) => ({
+              name: latest.find((i) => i.id === c.id)?.name ?? "Item",
+              text: cartChangeText(c.kind, c.from, c.to),
+            })));
+          }
         }
+        firstCheckDone.current = true;
+        return changes;
+      } catch (e) {
+        // Conferência falhou: nunca marcar nada como esgotado por isso.
+        console.warn("[cart] conferência de estoque falhou", e);
+        return [];
       }
-      const checkable = items.filter(
-        (i) => UUID_RE.test(i.cardId) || /^(panel|sealed|videogame|accessory):/.test(i.cardId),
-      );
-      if (checkable.length === 0) return [];
-      const offenders: OutOfStockEntry[] = findCartShortages(checkable, rows);
-      if (offenders.length > 0) {
-        const byId = new Map(offenders.map((o) => [o.item.id, o.available]));
-        setItems((prev) =>
-          prev.flatMap((i) => {
-            if (!byId.has(i.id)) return [i];
-            const avail = byId.get(i.id) ?? 0;
-            return avail > 0 ? [{ ...i, quantity: avail, maxStock: avail }] : [];
-          }),
-        );
-        setOutOfStock(offenders);
-      }
-      return offenders;
-    } finally {
-      validatingRef.current = false;
-    }
-  }, [items]);
+    })();
+    inflight.current = run;
+    void run.finally(() => { inflight.current = null; });
+    return run;
+  }, []);
+
+  const hasItems = all.length > 0;
 
   // Validate stock after hydration and whenever items change (debounced)
   useEffect(() => {
-    if (!hydrated || items.length === 0) return;
+    if (!hydrated || all.length === 0) return;
     const t = setTimeout(() => {
-      validateStock();
+      void validateStock();
     }, 400);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hydrated, items.length]);
+  }, [hydrated, all.length]);
 
-  // Revalida ao voltar para a aba, a cada minuto e quando a loja é pausada/liberada
-  // (ex.: admins bloqueiam o site para atualizar o estoque).
-  const validateRef = useRef(validateStock);
-  validateRef.current = validateStock;
+  // Revalida ao voltar para a aba, a cada minuto (30s com o carrinho ou o checkout
+  // abertos) e quando a loja é pausada/liberada.
   const lastModeRef = useRef<boolean | null>(null);
+  const watching = watchers > 0;
   useEffect(() => {
-    if (!hydrated || items.length === 0) return;
-    const check = async () => {
+    if (!hydrated || !hasItems) return;
+    const run = async () => {
       try {
         const mode = await fetchEventMode();
         const prev = lastModeRef.current;
         lastModeRef.current = mode.enabled;
         if (prev !== null && prev !== mode.enabled) window.dispatchEvent(new CustomEvent("sevii:event-mode", { detail: mode }));
       } catch {}
-      void validateRef.current();
+      void validateStock();
     };
-    const onVis = () => { if (document.visibilityState === "visible") void check(); };
-    const t = setInterval(check, 60_000);
+    const onVis = () => { if (document.visibilityState === "visible") void run(); };
+    const t = setInterval(() => { if (document.visibilityState === "visible") void run(); }, watching ? 30_000 : 60_000);
     window.addEventListener("focus", onVis);
     document.addEventListener("visibilitychange", onVis);
     return () => {
@@ -213,44 +242,88 @@ export function CartProvider({ children }: { children: ReactNode }) {
       window.removeEventListener("focus", onVis);
       document.removeEventListener("visibilitychange", onVis);
     };
-  }, [hydrated, items.length]);
+  }, [hydrated, hasItems, watching, validateStock]);
 
-  const dismissOutOfStock = () => setOutOfStock([]);
+  const watch = useCallback(() => {
+    setWatchers((n) => n + 1);
+    void validateStock();
+    return () => setWatchers((n) => Math.max(0, n - 1));
+  }, [validateStock]);
+
+  const acknowledgeChanges = () => {
+    setSinceLastVisit(false);
+    setAll((prev) => prev.map((i) => {
+      if (!i.qtyNotice && !i.priceNotice && !(i.unavailable && !i.acked)) return i;
+      const { qtyNotice: _q, priceNotice: _p, ...rest } = i;
+      return i.unavailable ? { ...rest, acked: true } : rest;
+    }));
+  };
+
+  const removeUnavailable = () => setAll((prev) => {
+    const gone = prev.filter((i) => i.unavailable);
+    const kept = prev.filter((i) => !i.unavailable);
+    for (const g of gone) if (!kept.some((k) => k.cardId === g.cardId)) removeCardInterestCart(g.cardId);
+    return kept;
+  });
+
+  const restore = (id: string) => setAll((prev) => prev.map((i) => {
+    if (i.id !== id || !i.unavailable || !i.backInStock) return i;
+    const { unavailable: _u, wantedQty, acked: _a, backInStock, ...rest } = i;
+    return { ...rest, quantity: Math.max(1, Math.min(wantedQty ?? 1, backInStock)), maxStock: backInStock };
+  }));
+
+  const swap: CartCtx["swap"] = (originalId, option, wanted, keepOriginal) => {
+    const result = swapQuantity(wanted, option.maxStock);
+    setAll((prev) => {
+      const fresh: CartItem = { ...option, quantity: result.quantity };
+      const already = prev.find((p) => p.id === option.id && !p.unavailable);
+      if (already) {
+        return prev
+          .map((p) => (p.id === option.id
+            ? { ...p, unitPrice: option.unitPrice, maxStock: option.maxStock, quantity: Math.min(p.quantity + result.quantity, option.maxStock) }
+            : p))
+          .filter((p) => keepOriginal || p.id !== originalId);
+      }
+      return prev.flatMap((p) => {
+        if (p.id === originalId) return keepOriginal ? [p, fresh] : [fresh];
+        return p.id === option.id ? [] : [p];
+      });
+    });
+    trackCardInterestCart(option.cardId);
+    return result;
+  };
 
   return (
-    <Ctx.Provider value={{ items, add, remove, setQty, clear, count, subtotal, validateStock }}>
+    <Ctx.Provider
+      value={{
+        items, unavailableItems, add, remove, setQty, clear, count, subtotal, validateStock,
+        sinceLastVisit, acknowledgeChanges, removeUnavailable, restore, swap, watch,
+      }}
+    >
       {children}
-      <AlertDialog open={outOfStock.length > 0}>
+      <AlertDialog open={popup.length > 0}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>
-              {outOfStock.length === 1 ? "Item esgotado" : "Itens esgotados"}
+              {sinceLastVisit ? "Seu carrinho mudou desde a sua última visita" : "Seu carrinho foi atualizado"}
             </AlertDialogTitle>
             <AlertDialogDescription asChild>
               <div className="space-y-2 text-sm">
-                <p>
-                  {outOfStock.length === 1
-                    ? "O item abaixo esgotou enquanto estava no seu carrinho. Seu carrinho foi atualizado automaticamente:"
-                    : "Os itens abaixo esgotaram enquanto estavam no seu carrinho. Seu carrinho foi atualizado automaticamente:"}
-                </p>
+                <p>Conferimos o estoque e os preços agora. Veja o que mudou:</p>
                 <ul className="list-disc pl-5 space-y-1">
-                  {outOfStock.map((o) => (
-                    <li key={o.item.id}>
-                      <span className="font-semibold">{o.item.name}</span>{" "}
-                      <span className="text-muted-foreground">
-                        ({o.item.collection} · #{o.item.number} · {o.item.finish} · {o.item.language} · {o.item.condition})
-                      </span>
-                      {o.available > 0 && o.available < o.item.quantity && (
-                        <span className="text-muted-foreground"> — restam apenas {o.available}, a quantidade foi ajustada</span>
-                      )}
+                  {popup.map((c, index) => (
+                    <li key={index}>
+                      <span className="font-semibold text-foreground">{c.name}</span>{" "}
+                      <span className="text-muted-foreground">— {c.text}</span>
                     </li>
                   ))}
                 </ul>
+                <p>Nada foi apagado: abra o carrinho para ver as opções de cada item.</p>
               </div>
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogAction onClick={dismissOutOfStock}>Entendi</AlertDialogAction>
+            <AlertDialogAction onClick={() => setPopup([])}>Entendi</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
@@ -258,8 +331,17 @@ export function CartProvider({ children }: { children: ReactNode }) {
   );
 }
 
-export const useCart = () => {
-  const ctx = useContext(Ctx);
-  if (!ctx) throw new Error("useCart must be inside CartProvider");
-  return ctx;
-};
+export function useCart() {
+  const c = useContext(Ctx);
+  if (!c) throw new Error("useCart must be used inside CartProvider");
+  return c;
+}
+
+/** Mantém a conferência do carrinho ativa enquanto a tela estiver aberta. */
+export function useCartWatch(active: boolean) {
+  const { watch } = useCart();
+  useEffect(() => {
+    if (!active) return;
+    return watch();
+  }, [active, watch]);
+}

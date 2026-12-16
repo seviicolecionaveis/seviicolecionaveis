@@ -5,7 +5,7 @@ import { useAdminNotifications, type AdminNotification } from "@/hooks/useAdminN
 import { MODALITY_LABELS, formatScheduleShort, timeAgo, type Modality } from "@/lib/fulfillment-alerts";
 
 export function NotificationRow({ n, onOpen }: { n: AdminNotification; onOpen: (n: AdminNotification) => void }) {
-  const failed = n.kind === "notify_failed";
+  const failed = n.kind === "notify_failed" || n.kind === "stock_shortage";
   return (
     <button type="button" onClick={() => onOpen(n)}
       className={`w-full text-left flex gap-2 px-3 py-2.5 border-b border-border last:border-0 hover:bg-secondary transition ${n.read_at ? "" : "bg-primary/5"}`}>

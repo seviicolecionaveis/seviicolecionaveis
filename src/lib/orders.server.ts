@@ -117,6 +117,31 @@ async function applyLoyaltyForOrder(orderId: string) {
   }
 }
 
+/**
+ * Pedido pago cujo item esgotou antes da baixa: o pedido é mantido e a pendência
+ * vai para o sino do admin, que resolve pelo cancelamento do item (saldo ou estorno).
+ */
+async function recordPaidStockShortage(
+  orderId: string,
+  shortages: { name: string; wanted: number; available: number }[],
+) {
+  try {
+    const { data: order } = await supabaseAdmin
+      .from("orders").select("recipient_name, email").eq("id", orderId).maybeSingle();
+    const summary = shortages.map((s) => `${s.wanted}× ${s.name} (havia ${s.available})`).join(", ");
+    const { error } = await supabaseAdmin.from("admin_notifications").upsert({
+      kind: "stock_shortage", action: "review", source: "system",
+      title: `Pedido pago sem estoque: ${summary}`.slice(0, 300),
+      target_type: "order", target_id: orderId, target_code: `#${orderId.slice(0, 8).toUpperCase()}`,
+      customer_name: order?.recipient_name ?? null, customer_email: order?.email ?? null,
+      details: { shortages }, dedupe_key: `stock-shortage|${orderId}`,
+    }, { onConflict: "dedupe_key", ignoreDuplicates: true });
+    if (error) console.error("[stock-shortage] notification", error.message);
+  } catch (e) {
+    console.error("[stock-shortage] notification", e);
+  }
+}
+
 /** Baixa o estoque dos itens do pedido uma única vez (trava em stock_decremented). */
 export async function decrementOrderStock(orderId: string) {
   // Trava atômica: só um processamento consegue marcar stock_decremented de
@@ -136,6 +161,10 @@ export async function decrementOrderStock(orderId: string) {
 
   if (items && shouldDecrement) {
     const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    const shortages: { name: string; wanted: number; available: number }[] = [];
+    const noteShortage = (name: string | null, wanted: number, available: number) => {
+      if (available < wanted) shortages.push({ name: name ?? "Item", wanted, available: Math.max(0, available) });
+    };
     for (const it of items) {
 
       // Panel (virtual product with its own stock in the panels table)
@@ -147,7 +176,9 @@ export async function decrementOrderStock(orderId: string) {
             .select("stock")
             .eq("id", panelId)
             .maybeSingle();
+          if (!panel) noteShortage(it.card_name, it.quantity, 0);
           if (panel) {
+            noteShortage(it.card_name, it.quantity, panel.stock ?? 0);
             const newStock = Math.max(0, (panel.stock ?? 0) - it.quantity);
             await supabaseAdmin.from("panels").update({ stock: newStock }).eq("id", panelId);
           }
@@ -163,7 +194,9 @@ export async function decrementOrderStock(orderId: string) {
             .select("stock")
             .eq("id", sealedId)
             .maybeSingle();
+          if (!sealed) noteShortage(it.card_name, it.quantity, 0);
           if (sealed) {
+            noteShortage(it.card_name, it.quantity, sealed.stock ?? 0);
             const newStock = Math.max(0, (sealed.stock ?? 0) - it.quantity);
             await supabaseAdmin.from("sealed_products").update({ stock: newStock }).eq("id", sealedId);
           }
@@ -181,7 +214,9 @@ export async function decrementOrderStock(orderId: string) {
             .select("stock")
             .eq("id", videogameId)
             .maybeSingle();
+          if (!videogame) noteShortage(it.card_name, it.quantity, 0);
           if (videogame) {
+            noteShortage(it.card_name, it.quantity, videogame.stock ?? 0);
             const newStock = Math.max(0, (videogame.stock ?? 0) - it.quantity);
             await supabaseAdmin.from("videogames").update({ stock: newStock }).eq("id", videogameId);
           }
@@ -213,6 +248,7 @@ export async function decrementOrderStock(orderId: string) {
             .eq("id", b.id);
           remaining -= take;
         }
+        if (remaining > 0) noteShortage(`${it.card_name} (Ímã)`, it.quantity, it.quantity - remaining);
         continue;
       }
       if (!it.card_id || !UUID_RE.test(it.card_id)) continue; // other virtual product
@@ -221,11 +257,14 @@ export async function decrementOrderStock(orderId: string) {
         .select("stock")
         .eq("id", it.card_id)
         .maybeSingle();
+      if (!card) noteShortage(it.card_name, it.quantity, 0);
       if (card) {
+        noteShortage(it.card_name, it.quantity, card.stock ?? 0);
         const newStock = Math.max(0, (card.stock ?? 0) - it.quantity);
         await supabaseAdmin.from("cards").update({ stock: newStock }).eq("id", it.card_id);
       }
     }
+    if (shortages.length > 0) await recordPaidStockShortage(orderId, shortages);
   }
 
 }
