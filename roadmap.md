@@ -124,6 +124,9 @@
 ## Carrinho com itens sem estoque
 - [x] Conferência de estoque e preço pelo servidor (abrir site, carrinho, checkout, a cada 30s, volta à aba); esgotados ficam indisponíveis fora do total, quantidade reduzida e preço alterado com aviso até "Entendi".
 - [x] Sugestões com o mesmo nome com diferenças destacadas, "Trocar por esta" e "Adicionar sem remover a original"; "Avisar quando voltar" para cartas e acessórios.
-- [x] Pagamento: preço desatualizado ou falta de estoque não gera cobrança; reserva atômica das cartas testada em banco descartável (só uma pessoa leva a última unidade); pedido pago sem estoque gera notificação no sino.
-- [ ] Aviso automático ao cliente quando um pedido já pago fica sem estoque (hoje só o admin é notificado e resolve pelo cancelamento do item); aguarda decisão da dona.
-- [ ] "Avisar quando voltar" para lacrados, painéis e videogames: o aviso existente só cobre cartas e acessórios; aguarda decisão da dona.
+- [x] Pagamento: preço desatualizado ou falta de estoque não gera cobrança; reserva atômica das cartas testada em banco descartável (só uma pessoa leva a última unidade); pedido pago sem estoque gera notificação no sino. Aviso de Pix pendente tem consulta autenticada por dono a cada 30s, sem alterar valores/pagamento ou leilões.
+- [x] Aviso de pendência ao cliente por e-mail, oferecendo combinar substituição ou cancelamento/reembolso pelo atendimento existente; sem trocas ou estornos automáticos.
+- [x] Avisos de reposição para lacrados, painéis e videogames reutilizam inscrições e rotina de e-mails existentes.
+- [ ] Reserva atômica para lacrados/painéis/videogames aguarda autorização específica da dona.
+
+- [x] Conferidos carrinho e checkout autenticado no computador e celular; 22 testes de regras, teste de concorrência/RLS isolado e revisão corrigida. Não houve pagamento nem envio de e-mail real; fluxos de provedor, Pix pendente e notificação pós-pagamento não foram exercitados com uma cobrança.

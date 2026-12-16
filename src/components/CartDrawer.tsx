@@ -48,13 +48,14 @@ export function CartDrawer({ open, onClose }: Props) {
           {items.length === 0 ? (
             <div className={`text-center text-sm text-muted-foreground ${unavailableItems.length > 0 ? "py-6" : "py-16"}`}>
               {unavailableItems.length > 0 ? "Nenhum item disponível no carrinho." : "Seu carrinho está vazio."}
+              <Link to="/" onClick={onClose} className="mt-3 block min-h-10 font-semibold underline">Voltar ao catálogo</Link>
             </div>
           ) : (
             <ul className="space-y-4">
               {sortedItems.map((i) => (
                 <li key={i.id} className="flex gap-3 border-b border-border pb-4">
                   <img
-                    src={i.image}
+                    src={i.image || "https://placehold.co/80x112/eee/999?text=?"}
                     alt={i.name}
                     className="h-20 w-14 object-contain rounded bg-secondary"
                     onError={(e) => {
@@ -74,7 +75,7 @@ export function CartDrawer({ open, onClose }: Props) {
                       <div className="flex items-center gap-1 border border-border rounded-full">
                         <button
                           onClick={() => setQty(i.id, i.quantity - 1)}
-                          className="grid h-6 w-6 place-items-center hover:bg-secondary rounded-full"
+                          className="grid h-10 w-10 place-items-center hover:bg-secondary rounded-full"
                         >
                           <Minus className="h-3 w-3" />
                         </button>
@@ -82,7 +83,7 @@ export function CartDrawer({ open, onClose }: Props) {
                         <button
                           onClick={() => setQty(i.id, i.quantity + 1)}
                           disabled={i.quantity >= i.maxStock}
-                          className="grid h-6 w-6 place-items-center hover:bg-secondary rounded-full disabled:opacity-30"
+                          className="grid h-10 w-10 place-items-center hover:bg-secondary rounded-full disabled:opacity-30"
                         >
                           <Plus className="h-3 w-3" />
                         </button>

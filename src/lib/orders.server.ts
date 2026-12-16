@@ -123,12 +123,12 @@ async function applyLoyaltyForOrder(orderId: string) {
  */
 async function recordPaidStockShortage(
   orderId: string,
-  shortages: { name: string; wanted: number; available: number }[],
+  shortages: { name: string; wanted: number; available: number | null }[],
 ) {
   try {
     const { data: order } = await supabaseAdmin
       .from("orders").select("recipient_name, email").eq("id", orderId).maybeSingle();
-    const summary = shortages.map((s) => `${s.wanted}× ${s.name} (havia ${s.available})`).join(", ");
+    const summary = shortages.map((s) => `${s.wanted}× ${s.name} (${s.available == null ? "estoque a conferir" : `havia ${s.available}`})`).join(", ");
     const { error } = await supabaseAdmin.from("admin_notifications").upsert({
       kind: "stock_shortage", action: "review", source: "system",
       title: `Pedido pago sem estoque: ${summary}`.slice(0, 300),
@@ -137,6 +137,11 @@ async function recordPaidStockShortage(
       details: { shortages }, dedupe_key: `stock-shortage|${orderId}`,
     }, { onConflict: "dedupe_key", ignoreDuplicates: true });
     if (error) console.error("[stock-shortage] notification", error.message);
+    if (order?.email) await sendTransactionalEmailSafe({
+      templateName: "stock-shortage", recipientEmail: order.email,
+      idempotencyKey: `paid-stock-shortage-${orderId}`,
+      templateData: { orderId, shortages },
+    });
   } catch (e) {
     console.error("[stock-shortage] notification", e);
   }
@@ -148,7 +153,14 @@ export async function decrementOrderStock(orderId: string) {
   // false -> true. Webhooks repetidos/concorrentes do Mercado Pago não baixam
   // o estoque mais de uma vez.
   const { data: claimed, error: claimError } = await supabaseAdmin.rpc('accessory_claim_order_stock', { p_order: orderId });
-  if (claimError) throw new Error('Não foi possível confirmar o estoque de acessórios.');
+  if (claimError) {
+    // Keep the payment/order recoverable and record the shortage before retrying the paid pipeline.
+    const { data: pendingAccessories } = await supabaseAdmin.from("order_items")
+      .select("card_name, quantity").eq("order_id", orderId).like("card_id", "accessory:%");
+    if (/Estoque insuficiente|Acessório não encontrado/.test(claimError.message) && pendingAccessories?.length) await recordPaidStockShortage(orderId,
+      pendingAccessories.map((it) => ({ name: it.card_name ?? "Acessório", wanted: it.quantity, available: null })));
+    throw new Error('Não foi possível confirmar o estoque de acessórios.');
+  }
   const shouldDecrement = claimed === true;
   if (!shouldDecrement) {
     console.warn("[markOrderPaid] estoque já decrementado, pulando baixa", orderId);

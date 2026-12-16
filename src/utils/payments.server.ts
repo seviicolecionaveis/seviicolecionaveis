@@ -1,3 +1,4 @@
+import { assertCartPrices } from "@/lib/cart-stock";
 import { reserveStoreCredit, attachCreditProvider, prepareExistingCreditPayment } from '@/lib/customer-finance.server';
 import { resolvePaymentCpf } from "@/lib/customer-payment";
 import { assertAuctionPaymentLink } from "@/lib/auction-payment-links.server";
@@ -810,30 +811,6 @@ async function reserveStockForOrder(
   }
 }
 
-/**
- * O valor cobrado é sempre o do servidor. Se o preço mostrado no carrinho do site
- * estiver desatualizado, a cobrança não é gerada: o cliente volta ao carrinho
- * para ver o valor novo antes de pagar.
- */
-function assertPricesShown(
-  sent: { name: string; finish: string; unitPrice: number }[],
-  current: { unitPrice: number }[],
-) {
-  const brl = (cents: number) => `R$ ${(cents / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}`;
-  sent.forEach((it, index) => {
-    const now = current[index];
-    if (!now || isVirtualItem(it)) return;
-    const shown = Math.round(it.unitPrice * 100);
-    const actual = Math.round(now.unitPrice * 100);
-    if (shown !== actual) {
-      throw new Error(
-        `O preço de "${it.name}" mudou de ${brl(shown)} para ${brl(actual)}. Revise seu carrinho antes de pagar.`,
-      );
-    }
-  });
-}
-
-
 export async function createOrderCheckoutServer(data: StripeInput, userId: string) {
   await assertSalesOpen();
   await cancelOtherPendingOrdersForUser(userId);
@@ -1015,7 +992,7 @@ export async function createPixOrderServer(data: PixInput, userId: string, origi
   await cancelOtherPendingOrdersForUser(userId);
 
   const items = await resolveCardIds(data.items);
-  if (origin === "site") assertPricesShown(data.items, items);
+  if (origin === "site") assertCartPrices(data.items, items);
   await ensureAvailableStock(items);
 
   const subtotalCents = items.reduce(
@@ -1238,7 +1215,7 @@ export async function createCardOrderServer(data: CardInput, userId: string, ori
   await cancelOtherPendingOrdersForUser(userId);
 
   const items = await resolveCardIds(data.items);
-  if (origin === "site") assertPricesShown(data.items, items);
+  if (origin === "site") assertCartPrices(data.items, items);
   await ensureAvailableStock(items);
 
   const subtotalCents = items.reduce(

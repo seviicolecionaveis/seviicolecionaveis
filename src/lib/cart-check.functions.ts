@@ -1,3 +1,4 @@
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
@@ -27,4 +28,39 @@ export const findCartAlternatives = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const { findAlternativesServer, optionalUserId } = await import("./cart-check.server");
     return { options: await findAlternativesServer(data.line, await optionalUserId()) };
+  });
+
+/** Confere somente o pedido Pix pendente do próprio cliente, sem mudar valores nem pagamento. */
+export const checkPendingOrderStock = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: unknown) => z.object({ orderId: z.string().uuid() }).parse(data))
+  .handler(async ({ data, context }) => {
+    const { data: order, error } = await context.supabase.from("orders")
+      .select("id, user_id, status, origin").eq("id", data.orderId).eq("user_id", context.userId).maybeSingle();
+    if (error || !order) throw new Error("Pedido não encontrado.");
+    if (order.status !== "pending" || order.origin === "auction") return { shortages: [] };
+    const { data: items, error: itemsError } = await context.supabase.from("order_items")
+      .select("id, card_id, card_name, collection, card_number, finish, language, condition, quantity")
+      .eq("order_id", order.id);
+    if (itemsError) throw new Error("Não foi possível conferir o pedido.");
+    const lines = (items ?? []).map(i => ({ id: i.id, cardId: i.card_id ?? "", name: i.card_name ?? "Item",
+      collection: i.collection, number: i.card_number, finish: i.finish ?? "", language: i.language ?? "", condition: i.condition }));
+    const { checkCartLinesServer } = await import("./cart-check.server");
+    const checked = await checkCartLinesServer(lines, context.userId);
+    const shortages = (items ?? []).flatMap(i => {
+      const c = checked.find(c => c.id === i.id);
+      return c?.available != null && c.available < i.quantity
+        ? [{ name: i.card_name ?? "Item", wanted: i.quantity, available: c.available }] : [];
+    });
+    if (shortages.length) {
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      const { error: notificationError } = await supabaseAdmin.from("admin_notifications").upsert({
+        kind: "stock_shortage", action: "review", source: "system",
+        title: `Pix pendente: confira o estoque — ${shortages.map(s => s.name).join(", ")}`.slice(0, 300),
+        target_type: "order", target_id: order.id, target_code: `#${order.id.slice(0, 8).toUpperCase()}`,
+        details: { shortages, payment: "pending" }, dedupe_key: `pending-stock-shortage|${order.id}`,
+      }, { onConflict: "dedupe_key", ignoreDuplicates: true });
+      if (notificationError) console.error("[pending-stock-shortage]", notificationError.message);
+    }
+    return { shortages };
   });

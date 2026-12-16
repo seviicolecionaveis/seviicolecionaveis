@@ -1,3 +1,4 @@
+import { template as stockShortageTemplate } from './stock-shortage'
 import type { ComponentType } from 'react'
 import { template as customerFinanceTemplate } from './customer-finance'
 import { template as loyaltyProgramLaunchTemplate } from './loyalty-program-launch'
@@ -38,6 +39,7 @@ export interface TemplateEntry {
  * Import and register new templates here after creating them in this directory.
  */
 export const TEMPLATES: Record<string, TemplateEntry> = {
+  'stock-shortage': stockShortageTemplate,
   'customer-finance': customerFinanceTemplate,
   'loyalty-program-launch': loyaltyProgramLaunchTemplate,
   'gift-voucher': giftVoucherTemplate,

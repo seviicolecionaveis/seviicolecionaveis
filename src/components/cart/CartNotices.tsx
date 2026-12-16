@@ -11,7 +11,7 @@ import type { CartAlternative } from "@/lib/cart-alternatives";
 
 const money = (value: number) => `R$ ${value.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}`;
 /** O aviso de volta ao estoque existente cobre cartas e acessórios. */
-const canAlert = (item: CartItem) => !/^(panel|sealed|videogame):/.test(item.cardId);
+const canAlert = (_item: CartItem) => true;
 const actionClass =
   "inline-flex min-h-10 items-center justify-center gap-1.5 rounded-full border border-border px-3 text-xs font-semibold hover:bg-secondary";
 
@@ -105,7 +105,7 @@ export function UnavailableCartItems({ className = "" }: { className?: string })
             <li key={i.id} className="border-b border-border pb-4">
               <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-3">
                 <img
-                  src={i.image}
+                  src={i.image || "https://placehold.co/80x112/eee/999?text=?"}
                   alt={i.name}
                   className="h-20 w-14 rounded bg-secondary object-contain opacity-70 grayscale"
                   onError={(e) => { (e.currentTarget as HTMLImageElement).src = "https://placehold.co/80x112/eee/999?text=?"; }}

@@ -54,6 +54,27 @@ export const Route = createFileRoute('/api/public/hooks/stock-back-check')({
 
         for (const [, group] of byKey) {
           const first = group[0]
+          // Use the same pending subscriptions and sender for other catalog products.
+          const prefix = ["sealed:", "panel:", "videogame:"].find(p => first.card_key.startsWith(p));
+          if (prefix) {
+            const id = first.card_key.slice(prefix.length);
+            if (!/^[0-9a-f-]{36}$/i.test(id)) continue;
+            const table = prefix === "sealed:" ? "sealed_products" : prefix === "panel:" ? "panels" : "videogames";
+            const { data: product, error: productError } = await admin.from(table)
+              .select("title, stock, active, images").eq("id", id).maybeSingle();
+            if (productError || !product?.active || product.stock <= 0) continue;
+            const productUrl = `${SITE_URL}${prefix === "sealed:" ? "/produtos-lacrados" : prefix === "panel:" ? "/imas" : "/videogames"}`;
+            for (const alert of group) {
+              const result = await sendTransactionalEmailSafe({
+                templateName: "back-in-stock", recipientEmail: alert.email,
+                idempotencyKey: `back-in-stock-${alert.id}`,
+                templateData: { cardName: product.title, collection: alert.card_collection, cardNumber: alert.card_number,
+                  cardImage: product.images?.[0] ?? null, cardUrl: productUrl },
+              });
+              if (result.success) { sentCount++; notifiedIds.push(alert.id); }
+            }
+            continue;
+          }
           if(first.card_key.startsWith('accessory:')) {
             const {parseAccessoryCartId,parseVariants}=await import('@/lib/accessory-variants');
             const {accessoryId,variantId}=parseAccessoryCartId(first.card_key);

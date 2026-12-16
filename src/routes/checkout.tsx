@@ -1,3 +1,4 @@
+import { checkPendingOrderStock } from "@/lib/cart-check.functions";
 import { useServerFn } from '@tanstack/react-start';
 import { useQuery } from '@tanstack/react-query';
 import { getCreditStatement } from '@/lib/customer-finance.functions';
@@ -222,7 +223,7 @@ function CheckoutPage() {
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("pix");
   const [step, setStep] = useState<Step>("address");
   // Confere estoque e preço ao entrar e a cada 30s enquanto o cliente monta o pedido.
-  useCartWatch(step === "address");
+  useCartWatch(step !== "pix");
   // Pagamento recusado pelo servidor: confere o carrinho de novo para mostrar o que mudou.
   const failWithCartCheck = async (message: string) => {
     const changes = await validateStock();
@@ -782,7 +783,11 @@ function CheckoutPage() {
   }
 
   if (step === "card" && card) {
-    return <CardScreen card={card} onBack={() => setStep("address")} onSuccess={(orderId) => { clear(); nav({ to: "/orders/$orderId", params: { orderId } }); }} />;
+    return <CardScreen card={card} onBack={() => setStep("address")} onCartChanged={() => {
+      setStep("address");
+      setErr("Seu carrinho mudou: confira os avisos no topo da página antes de pagar.");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }} onSuccess={(orderId) => { clear(); nav({ to: "/orders/$orderId", params: { orderId } }); }} />;
   }
 
   // step === "address"
@@ -1411,6 +1416,13 @@ function PixScreen({ pix }: { pix: PixState }) {
     return Math.max(0, Math.floor((new Date(pix.expiresAt).getTime() - Date.now()) / 1000));
   });
   const polling = useRef(true);
+  const checkStock = useServerFn(checkPendingOrderStock);
+  const stockCheck = useQuery({
+    queryKey: ["pending-order-stock", pix.orderId],
+    queryFn: () => checkStock({ data: { orderId: pix.orderId } }),
+    enabled: status === "pending" && !!session,
+    refetchInterval: 30_000,
+  });
 
   useEffect(() => {
     polling.current = true;
@@ -1479,6 +1491,15 @@ function PixScreen({ pix }: { pix: PixState }) {
           </p>
         </div>
 
+        {!!stockCheck.data?.shortages.length && status === "pending" && (
+          <div role="alert" className="rounded-lg border-2 border-destructive bg-destructive/10 p-4 text-sm">
+            <p className="font-bold">Alguns itens deste Pix ficaram sem estoque. A loja já recebeu o aviso.</p>
+            <ul className="mt-2 list-disc pl-5">{stockCheck.data.shortages.map((s, index) =>
+              <li key={index}>{s.name}: você pediu {s.wanted}, restam {s.available}.</li>)}</ul>
+            <p className="mt-2">Fale com a loja antes de pagar para ajustar o pedido. Se já pagou, combine uma substituição ou solicite o reembolso.</p>
+            <Link to="/orders/$orderId" params={{ orderId: pix.orderId }} className="mt-2 inline-block min-h-10 font-semibold underline">Abrir pedido e falar com a loja</Link>
+          </div>
+        )}
         {status === "paid" && (
           <div className="rounded-lg bg-green-50 border border-green-200 p-4 text-center">
             <p className="text-sm font-semibold text-green-800">✓ Pagamento confirmado! Redirecionando...</p>
@@ -1592,12 +1613,17 @@ function CardScreen({
   card,
   onBack,
   onSuccess,
+  onCartChanged,
 }: {
   card: CardState;
+  onCartChanged: () => void;
   onBack: () => void;
   onSuccess: (orderId: string) => void;
 }) {
   const { session } = useAuth();
+  const { validateStock, items } = useCart();
+  const liveCart = useRef(items);
+  liveCart.current = items;
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -1700,7 +1726,14 @@ function CardScreen({
                   setErr(result.statusDetail ?? "Pagamento recusado pelo emissor.");
                 }
               } catch (e: any) {
-                setErr(e?.message ?? "Erro ao processar pagamento");
+                const changes = await validateStock();
+                // Periodic checks may already have updated the cart while this frozen card form was open.
+                const stale = card.itemsPayload.some((sent) => !liveCart.current.some((now) =>
+                  now.cardId === sent.cardId && now.finish === sent.finish && now.language === sent.language &&
+                  now.condition === sent.condition && now.quantity === sent.quantity &&
+                  Math.round(now.unitPrice * 100) === Math.round(sent.unitPrice * 100)));
+                if (changes.length > 0 || stale) onCartChanged();
+                else setErr(e?.message ?? "Erro ao processar pagamento");
               } finally {
                 setSubmitting(false);
               }

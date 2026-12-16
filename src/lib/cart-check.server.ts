@@ -87,14 +87,18 @@ async function cardPrices(rows: CardRow[]): Promise<Map<string, number>> {
   if (missing.length === 0) return prices;
   const names = [...new Set(missing.map((r) => r.name))];
   for (const part of chunk(names, 40)) {
-    const { data, error } = await supabaseAdmin
-      .from("card_prices")
-      .select("card_name, collection, card_number, finish, language, price_cents")
-      .in("card_name", part)
-      .limit(1000);
-    if (error) throw new Error(error.message);
+    const allPrices = [];
+    for (let offset = 0; ; ) {
+      const { data, error } = await supabaseAdmin.from("card_prices")
+        .select("card_name, collection, card_number, finish, language, price_cents")
+        .in("card_name", part).order("id").range(offset, offset + 999);
+      if (error) throw new Error(error.message);
+      if (!data?.length) break;
+      allPrices.push(...data);
+      offset += data.length;
+    }
     for (const r of missing) {
-      const hit = (data ?? []).find(
+      const hit = allPrices.find(
         (p) => p.card_name === r.name && p.collection === r.collection && p.card_number === r.card_number &&
           p.finish === r.finish && p.language === r.language && p.price_cents != null,
       );
@@ -109,12 +113,17 @@ async function cardReservations(cardIds: string[], userId: string | null): Promi
   const map = new Map<string, number>();
   const nowIso = new Date().toISOString();
   for (const part of chunk(cardIds, 150)) {
-    const { data, error } = await supabaseAdmin
-      .from("stock_reservations").select("card_id, quantity, user_id").in("card_id", part).gt("expires_at", nowIso);
-    if (error) throw new Error(error.message);
-    for (const r of data ?? []) {
-      if (userId && r.user_id === userId) continue; // os pedidos pendentes do próprio cliente são cancelados ao pagar de novo
-      map.set(r.card_id, (map.get(r.card_id) ?? 0) + (r.quantity ?? 0));
+    for (let offset = 0; ; ) {
+      const { data, error } = await supabaseAdmin.from("stock_reservations")
+        .select("card_id, quantity, user_id").in("card_id", part).gt("expires_at", nowIso)
+        .order("id").range(offset, offset + 999);
+      if (error) throw new Error(error.message);
+      if (!data?.length) break;
+      for (const r of data) {
+        if (userId && r.user_id === userId) continue; // pending orders of this customer are cancelled before the next payment
+        map.set(r.card_id, (map.get(r.card_id) ?? 0) + (r.quantity ?? 0));
+      }
+      offset += data.length;
     }
   }
   return map;
