@@ -106,6 +106,7 @@ export async function updateOrder(orderId: string, patch: Record<string, any>) {
 export async function deleteStockReservations(orderId: string) {
   await supabaseAdmin.from('accessory_stock_reservations').delete().eq('order_id', orderId);
   await supabaseAdmin.from("stock_reservations").delete().eq("order_id", orderId);
+  await supabaseAdmin.from("product_stock_reservations").delete().eq("order_id", orderId);
 }
 
 export type RefundMethod = "mercadopago" | "coupon" | "manual" | "none";

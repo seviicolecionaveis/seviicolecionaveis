@@ -4141,6 +4141,40 @@ export type Database = {
         }
         Relationships: []
       }
+      product_stock_reservations: {
+        Row: {
+          created_at: string
+          expires_at: string
+          id: string
+          order_id: string
+          product_id: string
+          product_kind: string
+          quantity: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          expires_at: string
+          id?: string
+          order_id: string
+          product_id: string
+          product_kind: string
+          quantity: number
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          expires_at?: string
+          id?: string
+          order_id?: string
+          product_id?: string
+          product_kind?: string
+          quantity?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           birth_date: string | null
@@ -5704,6 +5738,10 @@ export type Database = {
       process_checkout_fulfillment_intent: {
         Args: { p_order: string }
         Returns: Json
+      }
+      product_reserve_order: {
+        Args: { p_expires: string; p_order: string; p_user: string }
+        Returns: undefined
       }
       public_event_confirmed_count: {
         Args: { _event_id: string }

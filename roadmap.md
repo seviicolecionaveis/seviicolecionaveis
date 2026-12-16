@@ -127,6 +127,6 @@
 - [x] Pagamento: preço desatualizado ou falta de estoque não gera cobrança; reserva atômica das cartas testada em banco descartável (só uma pessoa leva a última unidade); pedido pago sem estoque gera notificação no sino. Aviso de Pix pendente tem consulta autenticada por dono a cada 30s, sem alterar valores/pagamento ou leilões.
 - [x] Aviso de pendência ao cliente por e-mail, oferecendo combinar substituição ou cancelamento/reembolso pelo atendimento existente; sem trocas ou estornos automáticos.
 - [x] Avisos de reposição para lacrados, painéis e videogames reutilizam inscrições e rotina de e-mails existentes.
-- [ ] Reserva atômica para lacrados/painéis/videogames aguarda autorização específica da dona.
+- [x] Reserva atômica para lacrados/painéis/videogames autorizada em 16/12/2026 e aplicada após cópia do estoque; banco descartável validou disputa pela última unidade, repetição, expiração e acesso só do servidor. Sem cobrança real; estoques e pedidos existentes inalterados.
 
 - [x] Conferidos carrinho e checkout autenticado no computador e celular; 22 testes de regras, teste de concorrência/RLS isolado e revisão corrigida. Não houve pagamento nem envio de e-mail real; fluxos de provedor, Pix pendente e notificação pós-pagamento não foram exercitados com uma cobrança.

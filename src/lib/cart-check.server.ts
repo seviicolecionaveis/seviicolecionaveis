@@ -186,11 +186,23 @@ export async function checkCartLinesServer(lines: CartLineInput[], userId: strin
       ? await supabaseAdmin.from(PRODUCT_TABLES[prefix]).select("id, price_cents, active, stock").in("id", ids)
       : { data: [], error: null };
     if (error) throw new Error(error.message);
+    // Unidades presas em pedidos de outras pessoas que ainda aguardam pagamento.
+    const held = new Map<string, number>();
+    if (ids.length) {
+      const res = await supabaseAdmin.from("product_stock_reservations")
+        .select("product_id, quantity, user_id").eq("product_kind", prefix.slice(0, -1)).in("product_id", ids)
+        .gt("expires_at", new Date().toISOString());
+      if (res.error) throw new Error(res.error.message);
+      for (const r of res.data ?? []) {
+        if (userId && r.user_id === userId) continue; // pending orders of this customer are cancelled before the next payment
+        held.set(r.product_id, (held.get(r.product_id) ?? 0) + (r.quantity ?? 0));
+      }
+    }
     for (const l of group) {
       const row = (data ?? []).find((r) => r.id === l.cardId.slice(prefix.length));
       const price = Number(row?.price_cents ?? 0);
       if (!row || row.active === false || price <= 0) { out.set(l.id, gone(l.id)); continue; }
-      out.set(l.id, { id: l.id, available: Math.max(0, Number(row.stock ?? 0)), priceCents: price, stockKey: l.cardId });
+      out.set(l.id, { id: l.id, available: Math.max(0, Number(row.stock ?? 0) - (held.get(row.id) ?? 0)), priceCents: price, stockKey: l.cardId });
     }
   }
 

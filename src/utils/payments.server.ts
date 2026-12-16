@@ -642,25 +642,59 @@ async function withLigaSubcategory<T extends { card_id: string; liga_subcategory
 async function getActiveReservationsByCard(
   cardIds: string[],
   excludeOrderId?: string,
+  excludeUserId?: string,
 ): Promise<Map<string, number>> {
   const map = new Map<string, number>();
   if (cardIds.length === 0) return map;
   const nowIso = new Date().toISOString();
   const { data } = await supabaseAdmin
     .from("stock_reservations")
-    .select("card_id, quantity, order_id")
+    .select("card_id, quantity, order_id, user_id")
     .in("card_id", cardIds)
     .gt("expires_at", nowIso);
   for (const r of data ?? []) {
     if (excludeOrderId && r.order_id === excludeOrderId) continue;
+    if (excludeUserId && r.user_id === excludeUserId) continue;
     map.set(r.card_id, (map.get(r.card_id) ?? 0) + (r.quantity ?? 0));
+  }
+  return map;
+}
+
+/** Unidades de painéis, lacrados e videogames presas em outros pedidos que aguardam pagamento. */
+async function getActiveProductReservations(
+  items: { cardId: string }[],
+  excludeOrderId?: string,
+  excludeUserId?: string,
+): Promise<Map<string, number>> {
+  const map = new Map<string, number>();
+  const ids = [
+    ...new Set(
+      items
+        .filter((it) => isPanelItem(it) || isSealedItem(it) || isVideogameItem(it))
+        .map((it) => it.cardId.slice(it.cardId.indexOf(":") + 1)),
+    ),
+  ];
+  if (ids.length === 0) return map;
+  const { data, error } = await supabaseAdmin
+    .from("product_stock_reservations")
+    .select("product_kind, product_id, quantity, order_id, user_id")
+    .in("product_id", ids)
+    .gt("expires_at", new Date().toISOString());
+  if (error) throw new Error(error.message);
+  for (const r of data ?? []) {
+    if (excludeOrderId && r.order_id === excludeOrderId) continue;
+    if (excludeUserId && r.user_id === excludeUserId) continue;
+    const key = `${r.product_kind}:${r.product_id}`;
+    map.set(key, (map.get(key) ?? 0) + (r.quantity ?? 0));
   }
   return map;
 }
 
 async function ensureAvailableStock(
   items: { cardId: string; quantity: number; name: string; finish: string }[],
-  opts?: { excludeOrderId?: string },
+  // excludeUserId: a prévia do checkout ignora o pedido pendente do próprio cliente,
+  // que é cancelado antes de gerar um novo pagamento.
+  opts?: { excludeOrderId?: string; excludeUserId?: string },
 ) {
   // Loja pausada (atualização de estoque/evento): nenhuma compra pode ser criada,
   // mesmo por quem já estava com o checkout aberto.
@@ -679,7 +713,8 @@ async function ensureAvailableStock(
         !isVideogameItem(it),
     )
     .map((it) => it.cardId);
-  const reservations = await getActiveReservationsByCard(realCardIds, opts?.excludeOrderId);
+  const reservations = await getActiveReservationsByCard(realCardIds, opts?.excludeOrderId, opts?.excludeUserId);
+  const productReservations = await getActiveProductReservations(items, opts?.excludeOrderId, opts?.excludeUserId);
 
   for (const it of items) {
     if (isPanelItem(it)) {
@@ -689,7 +724,7 @@ async function ensureAvailableStock(
         .select("stock")
         .eq("id", panelId)
         .maybeSingle();
-      const available = Number(data?.stock ?? 0);
+      const available = Math.max(0, Number(data?.stock ?? 0) - (productReservations.get(it.cardId) ?? 0));
       if (available < it.quantity) {
         throw new Error(
           `Estoque insuficiente para "${it.name}". Disponível: ${available}, solicitado: ${it.quantity}.`,
@@ -704,7 +739,7 @@ async function ensureAvailableStock(
         .select("stock")
         .eq("id", sealedId)
         .maybeSingle();
-      const available = Number(data?.stock ?? 0);
+      const available = Math.max(0, Number(data?.stock ?? 0) - (productReservations.get(it.cardId) ?? 0));
       if (available < it.quantity) {
         throw new Error(
           `Estoque insuficiente para "${it.name}". Disponível: ${available}, solicitado: ${it.quantity}.`,
@@ -737,7 +772,7 @@ async function ensureAvailableStock(
         .select("stock")
         .eq("id", videogameId)
         .maybeSingle();
-      const available = Number(data?.stock ?? 0);
+      const available = Math.max(0, Number(data?.stock ?? 0) - (productReservations.get(it.cardId) ?? 0));
       if (available < it.quantity) {
         throw new Error(
           `Estoque insuficiente para "${it.name}". Disponível: ${available}, solicitado: ${it.quantity}.`,
@@ -792,13 +827,21 @@ async function reserveStockForOrder(
       !isAccessoryItem(i) &&
       !isVideogameItem(i),
   );
-  if (!hasCards) return;
-  // Confere e reserva dentro de uma única transação com a carta travada: se duas
+  const hasProducts = items.some((i) => isPanelItem(i) || isSealedItem(i) || isVideogameItem(i));
+  // Confere e reserva dentro de uma única transação com o item travado: se duas
   // pessoas disputarem a última unidade, só a primeira reserva e a outra é avisada
-  // antes de qualquer cobrança.
-  const { error } = await supabaseAdmin.rpc("card_reserve_order", {
-    p_order: orderId, p_user: userId, p_expires: expiresAt.toISOString(),
-  });
+  // antes de qualquer cobrança. Cartas e demais produtos têm reservas próprias.
+  let error: { message: string } | null = null;
+  if (hasCards) {
+    ({ error } = await supabaseAdmin.rpc("card_reserve_order", {
+      p_order: orderId, p_user: userId, p_expires: expiresAt.toISOString(),
+    }));
+  }
+  if (!error && hasProducts) {
+    ({ error } = await supabaseAdmin.rpc("product_reserve_order", {
+      p_order: orderId, p_user: userId, p_expires: expiresAt.toISOString(),
+    }));
+  }
   if (error) {
     console.error("[reserveStockForOrder] reserva recusada:", error.message);
     await cancelOrder(orderId);
@@ -1761,7 +1804,7 @@ async function resolveExistingOrderPayer(order: { user_id: string; cpf: string |
  */
 export async function previewCheckoutTotalsServer(data: PixInput, userId: string) {
   const items = await resolveCardIds(data.items);
-  await ensureAvailableStock(items);
+  await ensureAvailableStock(items, { excludeUserId: userId });
   await assertSchedule(data);
 
   const subtotalCents = items.reduce((s, i) => s + Math.round(i.unitPrice * 100) * i.quantity, 0);

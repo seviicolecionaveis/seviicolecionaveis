@@ -306,6 +306,7 @@ export async function markOrderPaid(
 
   await supabaseAdmin.from("stock_reservations").delete().eq("order_id", orderId);
   await supabaseAdmin.from("accessory_stock_reservations").delete().eq("order_id", orderId);
+  await supabaseAdmin.from("product_stock_reservations").delete().eq("order_id", orderId);
 
   const { error: paidError } = await supabaseAdmin
     .from("orders")
@@ -461,6 +462,7 @@ export async function cancelOrder(orderId: string) {
   if (o?.origin === "auction") return;
   await supabaseAdmin.from("stock_reservations").delete().eq("order_id", orderId);
   await supabaseAdmin.from("accessory_stock_reservations").delete().eq("order_id", orderId);
+  await supabaseAdmin.from("product_stock_reservations").delete().eq("order_id", orderId);
   await supabaseAdmin
     .from("orders")
     .update({ status: "cancelled", updated_at: new Date().toISOString() })

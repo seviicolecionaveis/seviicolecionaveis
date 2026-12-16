@@ -1,0 +1,1 @@
+REVOKE ALL ON public.product_stock_reservations FROM PUBLIC, anon, authenticated;
