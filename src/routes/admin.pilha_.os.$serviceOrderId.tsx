@@ -573,7 +573,7 @@ function EditShippingDialog({
           </label>
           {needsSchedule && (
             <label className="block text-xs font-semibold">
-              Data e horário {method === "app" ? "(quinta-feira, a partir das 19h)" : "(seg–sex, 14h–19h)"}
+              Data e horário {method === "app" ? "(a partir das 19h)" : "(seg–sex, 14h–19h)"}
               <input
                 type="datetime-local"
                 value={scheduledAt ? scheduledAt.slice(0, 16) : ""}

@@ -645,7 +645,7 @@ function CheckoutPage() {
       }
     }
     if (shipping === "arrange" && pickupPoint !== "evento" && !scheduleAt) {
-      return pickupPoint === "app" ? "Escolha a quinta-feira da entrega." : "Escolha o dia e horário da retirada.";
+      return pickupPoint === "app" ? "Escolha a data da entrega." : "Escolha o dia e horário da retirada.";
     }
     if (shipping === "arrange" && pickupPoint !== "evento" && scheduleAt && !isSlotBookable(pickupPoint === "app" ? "delivery" : "pickup", scheduleAt)) {
       setScheduleAt(null);
@@ -906,7 +906,7 @@ function CheckoutPage() {
                   <div className="flex-1">
                     <p className="text-sm font-semibold">🛵 Entrega em mãos</p>
                     <p className="text-xs text-muted-foreground">
-                      Entrega feita por entregador parceiro às quintas-feiras, a partir das 19h. Taxa de R${((handDeliveryFeeCents(form) ?? 0) / 100).toFixed(2).replace(".", ",")}. A rota é montada de acordo com os endereços do dia, então o horário de chegada pode variar conforme a distância.
+                      Entrega feita por entregador parceiro na data escolhida, a partir das 19h. Taxa de R${((handDeliveryFeeCents(form) ?? 0) / 100).toFixed(2).replace(".", ",")}. A rota é montada de acordo com os endereços do dia, então o horário de chegada pode variar conforme a distância.
                     </p>
                   </div>
                 </label>

@@ -334,7 +334,7 @@ function ManualOrderPage() {
               </select>}
             </div>}
             {mode === "delivery" && <div className="space-y-2">
-              <label className="block text-xs text-muted-foreground">Quinta-feira da entrega (a partir das 19h) · taxa de {brl(handDeliveryFeeCents(addr) ?? 0)} via Pix, por fora</label>
+              <label className="block text-xs text-muted-foreground">Data da entrega (a partir das 19h) · taxa de {brl(handDeliveryFeeCents(addr) ?? 0)} via Pix, por fora</label>
               <input type="date" className={inp} value={date} onChange={(e) => setDate(e.target.value)} />
               <div className="grid grid-cols-3 gap-2">{A(addr, setAddr, "street", "Rua")}{A(addr, setAddr, "number", "Número")}{A(addr, setAddr, "complement", "Complemento")}</div>
               <div className="grid grid-cols-3 gap-2">{A(addr, setAddr, "neighborhood", "Bairro")}{A(addr, setAddr, "city", "Cidade")}{A(addr, setAddr, "state", "UF")}</div>

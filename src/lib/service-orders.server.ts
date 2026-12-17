@@ -124,7 +124,7 @@ export async function createServiceOrderServer(input: CreateServiceOrderInput): 
       if (saved) deliveryAddress = { recipientName: saved.recipient_name, phone: "", cep: saved.cep, street: saved.street, number: saved.number, complement: saved.complement, neighborhood: saved.neighborhood, city: saved.city, state: saved.state };
     }
     if (!isHandDeliveryArea(addr)) throw new Error(HAND_DELIVERY_AREA_MESSAGE);
-    if (!input.scheduledAt) throw new Error("Escolha a quinta-feira da entrega.");
+    if (!input.scheduledAt) throw new Error("Escolha a data da entrega.");
     const { validateSchedule } = await import("@/lib/scheduling");
     const dErr = validateSchedule("delivery", input.scheduledAt);
     if (dErr) throw new Error(dErr);

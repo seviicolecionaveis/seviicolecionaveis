@@ -5568,6 +5568,10 @@ export type Database = {
       }
       confirm_event_presence: { Args: { _event_id: string }; Returns: Json }
       confirm_order_receipt: { Args: { _order_id: string }; Returns: Json }
+      delivery_override_days: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
+      }
       expire_old_loyalty_points: {
         Args: Record<PropertyKey, never>
         Returns: number
@@ -5713,6 +5717,7 @@ export type Database = {
         Returns: Json
       }
       increment_card_view: { Args: { _card_key: string }; Returns: undefined }
+      is_delivery_day_allowed: { Args: { p_day: string }; Returns: boolean }
       mcp_admin_access: { Args: Record<PropertyKey, never>; Returns: boolean }
       mcp_list_customers: {
         Args: { _limit?: number; _offset?: number }

@@ -186,7 +186,7 @@ function RetiradaEnvioPage() {
                 className={`flex items-start gap-2 rounded-md border p-3 text-left text-sm transition-colors disabled:opacity-50 ${kind === "delivery" ? "border-primary bg-primary/5" : "border-border hover:bg-secondary"}`}
               >
                 <Bike className="mt-0.5 h-4 w-4 shrink-0" />
-                <span><span className="font-medium">Entrega em mãos · {firstSelected ? `R$${((handDeliveryFeeCents(firstSelected.delivery_address ?? firstSelected) ?? 0) / 100).toFixed(2).replace(".", ",")}` : "R$15 ou R$25"}</span><span className="block text-xs text-muted-foreground">Aracaju R$15; Barra dos Coqueiros e Marcos Freire 1/2 R$25. Quintas a partir das 19h</span></span>
+                <span><span className="font-medium">Entrega em mãos · {firstSelected ? `R$${((handDeliveryFeeCents(firstSelected.delivery_address ?? firstSelected) ?? 0) / 100).toFixed(2).replace(".", ",")}` : "R$15 ou R$25"}</span><span className="block text-xs text-muted-foreground">Aracaju R$15; Barra dos Coqueiros e Marcos Freire 1/2 R$25. A partir das 19h na data escolhida</span></span>
               </button>
             </div>
             {kind === "pickup" && (

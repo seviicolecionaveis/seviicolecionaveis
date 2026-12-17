@@ -130,3 +130,8 @@
 - [x] Reserva atômica para lacrados/painéis/videogames autorizada em 16/12/2026 e aplicada após cópia do estoque; banco descartável validou disputa pela última unidade, repetição, expiração e acesso só do servidor. Sem cobrança real; estoques e pedidos existentes inalterados.
 
 - [x] Conferidos carrinho e checkout autenticado no computador e celular; 22 testes de regras, teste de concorrência/RLS isolado e revisão corrigida. Não houve pagamento nem envio de e-mail real; fluxos de provedor, Pix pendente e notificação pós-pagamento não foram exercitados com uma cobrança.
+
+## Dias de entrega em mãos: segunda 21/12 e segunda 28/12
+- [x] Regra em src/lib/scheduling.ts (DELIVERY_OVERRIDE_DATES) com espelho no banco (public.delivery_override_days / is_delivery_day_allowed), aplicada em fulfillment_apply e hub_pix_group_snapshot após cópia das funções.
+- [x] 13 testes de agendamento passando; textos "quinta-feira" trocados por "data escolhida" nas telas e nos e-mails.
+- [ ] Conferir o calendário de entrega no navegador com conta de cliente.

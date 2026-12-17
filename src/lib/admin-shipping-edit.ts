@@ -53,7 +53,7 @@ export function validateAdminShippingInput(i: AdminShippingInput): string | null
       if (!i.at) return "Escolha o horário da retirada no evento.";
       return null;
     case "delivery":
-      if (!i.at) return "Escolha a quinta-feira da entrega.";
+      if (!i.at) return "Escolha a data da entrega.";
       if (!addrOk(i.address)) return "Preencha o endereço da entrega (rua, número e cidade).";
       if (!isHandDeliveryArea(i.address)) return HAND_DELIVERY_AREA_MESSAGE;
       if (!i.feeStatus) return "Informe o status do pagamento da taxa de entrega via Pix.";

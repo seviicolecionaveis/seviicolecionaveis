@@ -308,7 +308,7 @@ function SolicitarPage() {
         return;
       }
       if (!scheduleIso) {
-        setErr("Escolha a quinta-feira da entrega.");
+        setErr("Escolha a data da entrega.");
         return;
       }
     }

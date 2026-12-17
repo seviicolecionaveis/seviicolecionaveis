@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ptBR } from "date-fns/locale";
 import { Calendar } from "@/components/ui/calendar";
 import { cn } from "@/lib/utils";
-import { isAllowedWeekday, isDayBookable, isSlotBookable, nextBookableDay, slotsFor, toIso, type ScheduleKind } from "@/lib/scheduling";
+import { isDayBookable, isScheduleDayAllowed, isSlotBookable, nextBookableDay, slotsFor, toIso, type ScheduleKind } from "@/lib/scheduling";
 
 interface Props {
   kind: ScheduleKind;
@@ -56,14 +56,14 @@ export function ScheduleSlotPicker({ kind, value, onChange }: Props) {
           startMonth={new Date(firstDate.getFullYear(), firstDate.getMonth(), 1)}
           disabled={[
             { before: firstDate },
-            (d: Date) => !isAllowedWeekday(kind, d.getDay()) || !isDayBookable(kind, ymd(d), now),
+            (d: Date) => !isScheduleDayAllowed(kind, ymd(d), d.getDay()) || !isDayBookable(kind, ymd(d), now),
           ]}
           className={cn("p-0 pointer-events-auto")}
         />
         <div className="flex-1 min-w-[140px]">
           {!day ? (
             <p className="text-xs text-muted-foreground">
-              {kind === "delivery" ? "Escolha uma quinta-feira." : "Escolha um dia útil (segunda a sexta)."}
+              {kind === "delivery" ? "Escolha uma data disponível." : "Escolha um dia útil (segunda a sexta)."}
             </p>
           ) : (
             <>

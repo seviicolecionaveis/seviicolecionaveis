@@ -147,7 +147,7 @@ export function AdminShippingEditor({ order, onSaved }: { order: any; onSaved: (
           </div>}
 
           {mode === "delivery" && <div className="space-y-2">
-            <label className="block text-xs text-muted-foreground">Quinta-feira da entrega (a partir das 19h)</label>
+            <label className="block text-xs text-muted-foreground">Data da entrega (a partir das 19h)</label>
             <div className="grid grid-cols-2 gap-2">
               <input type="date" aria-label="Data da entrega" className={input} value={date} onChange={(e) => setDate(e.target.value)} />
               <input type="time" aria-label="Horário da entrega" className={input} value={deliveryTime} onChange={(e) => setDeliveryTime(e.target.value)} title={EXCEPTION_TOOLTIP} />

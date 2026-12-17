@@ -512,6 +512,20 @@
       "when": 1797531203754,
       "tag": "0072_accessories_category_pelucias",
       "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "7",
+      "when": 1797541178463,
+      "tag": "0073_delivery_override_days_helper",
+      "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "7",
+      "when": 1797541214376,
+      "tag": "0074_delivery_override_days_functions",
+      "breakpoints": true
     }
   ]
 }

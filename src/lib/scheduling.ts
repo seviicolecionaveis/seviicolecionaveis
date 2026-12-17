@@ -12,6 +12,13 @@ const TZ_OFFSET_HOURS = -3; // America/Fortaleza (sem horário de verão)
 export const MIN_LEAD_MS = 24 * 3_600_000;
 export const SLOT_EXPIRED_MESSAGE = "Esse horário não está mais disponível. Escolha outra data.";
 
+/**
+ * Datas excepcionais de Entrega em mãos, fora da regra semanal (YYYY-MM-DD, fuso de Fortaleza).
+ * Enquanto houver alguma data na lista, apenas ela e as demais da lista ficam disponíveis;
+ * depois da última delas, a regra semanal volta. Espelha public.delivery_override_days() no banco.
+ */
+export const DELIVERY_OVERRIDE_DATES: readonly string[] = ["2026-12-21", "2026-12-28"];
+
 /** Horários (HH:MM) de cada tipo. Entrega: a partir das 19h. Retirada: 14h–19h em blocos de 30 min. */
 export function slotsFor(kind: ScheduleKind): string[] {
   if (kind === "delivery") return ["19:00"];
@@ -26,6 +33,25 @@ export function slotsFor(kind: ScheduleKind): string[] {
 export function isAllowedWeekday(kind: ScheduleKind, weekday: number): boolean {
   if (kind === "delivery") return weekday === 4; // quintas
   return weekday >= 1 && weekday <= 5; // seg–sex
+}
+
+/**
+ * Dia de Entrega em mãos: as datas excepcionais têm prioridade e, entre a primeira e a última
+ * delas, bloqueiam as demais; fora dessa janela, voltam as quintas-feiras.
+ */
+export function isDeliveryDayAllowed(dateYmd: string, weekday: number): boolean {
+  const days = [...DELIVERY_OVERRIDE_DATES].sort();
+  if (days.includes(dateYmd)) return true;
+  const first = days[0];
+  const last = days[days.length - 1];
+  if (first !== undefined && last !== undefined && dateYmd >= first && dateYmd <= last) return false;
+  return isAllowedWeekday("delivery", weekday);
+}
+
+/** Dia permitido para cada tipo de agendamento, considerando a data local (YYYY-MM-DD). */
+export function isScheduleDayAllowed(kind: ScheduleKind, dateYmd: string, weekday: number): boolean {
+  if (kind === "delivery") return isDeliveryDayAllowed(dateYmd, weekday);
+  return isAllowedWeekday(kind, weekday);
 }
 
 /** Monta o instante UTC (ISO) a partir de data local (YYYY-MM-DD) e horário (HH:MM) de Aracaju. */
@@ -50,9 +76,9 @@ export function validateSchedule(kind: ScheduleKind, iso: string, now: Date = ne
   const ts = new Date(iso).getTime();
   if (Number.isNaN(ts)) return "Data de agendamento inválida.";
   const p = localParts(iso);
-  if (!isAllowedWeekday(kind, p.weekday)) {
+  if (!isScheduleDayAllowed(kind, p.ymd, p.weekday)) {
     return kind === "delivery"
-      ? "Entrega em mãos só acontece às quintas-feiras."
+      ? "Entrega em mãos só acontece nas datas disponíveis no calendário."
       : "Retirada em mãos só de segunda a sexta.";
   }
   if (!slotsFor(kind).includes(p.time)) return "Horário indisponível.";
