@@ -498,6 +498,13 @@
       "when": 1797461516251,
       "tag": "0070_product_stock_reservations_server_only",
       "breakpoints": true
+    },
+    {
+      "idx": 71,
+      "version": "7",
+      "when": 1797522514045,
+      "tag": "0071_app_store_config_signed_in_read",
+      "breakpoints": true
     }
   ]
 }
