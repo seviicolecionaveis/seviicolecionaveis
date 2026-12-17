@@ -136,4 +136,4 @@
 - [x] 13 testes de agendamento passando; textos "quinta-feira" trocados por "data escolhida" nas telas e nos e-mails.
 - [x] Calendário conferido inicialmente: 21/12 e 28/12 habilitados, 24/12 bloqueado.
 - [x] 31/12 bloqueado no calendário e confirmação (função SQL com cópia anterior); 21/12 e 28/12 disponíveis, 24/12 bloqueado: navegador autenticado e 14 testes conferidos, sem salvar compras ou agendamentos.
-- [ ] Realocar os dois pedidos pagos de 24/12 → 21/12 e 31/12 → 28/12: aguarda confirmação específica; nenhum pedido alterado.
+- [x] Após autorização e cópia anterior, #5B75F517 transferido de 24/12 → 21/12 e #185E5AC4 de 31/12 → 28/12, ambos 19h Fortaleza; históricos registrados e somente data no texto de entrega atualizada. Verificadores confirmam demais campos, itens e Pilha intactos; datas conferidas na Expedição autenticada. Nenhum e-mail ou cobrança criado.

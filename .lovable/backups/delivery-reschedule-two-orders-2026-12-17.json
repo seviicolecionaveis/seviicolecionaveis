@@ -1,0 +1,25 @@
+{
+  "reason": "Realocação autorizada pela loja: 24→21 e 31→28/12, mantendo 19h",
+  "before": [
+    {
+      "id": "5b75f517-c6bf-4127-8f3d-671a795d6b54",
+      "scheduled_at": "2026-12-24T22:00:00Z",
+      "schedule_history": [],
+      "shipping_edit_history": [],
+      "notes": "Entrega em mãos (Aracaju) — quinta, 24/12/2026, a partir das 19h. Taxa R$ 15,00 via Pix (seviicolecionaveis@gmail.com) — aguardando comprovante.\nInformações adicionais: Por favor, se puder entrega na quinta, dia 17",
+      "preserved_fields_hash": "86ab8134a88916853a4033bc467783ba",
+      "items_hash": "9243f8587ab1e39180fde3a747f70150",
+      "stack_items_hash": "0693fa6009d113b06dbd9245294d25fe"
+    },
+    {
+      "id": "185e5ac4-c6c7-4e3a-a0b5-d823b7216a9b",
+      "scheduled_at": "2026-12-31T22:00:00Z",
+      "schedule_history": [],
+      "shipping_edit_history": [],
+      "notes": "Entrega em mãos (Aracaju) — quinta, 31/12/2026, a partir das 19h. Taxa R$ 15,00 via Pix (seviicolecionaveis@gmail.com) — aguardando comprovante.\n\nPokémons favoritos: Jigglypuff, Mamoswine, Mew",
+      "preserved_fields_hash": "12783fb4996dc3b1db6424292d8d7b32",
+      "items_hash": "2dca3d80721f7794fec5d3adf619334a",
+      "stack_items_hash": "d751713988987e9331980363e24189ce"
+    }
+  ]
+}
