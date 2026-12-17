@@ -1,0 +1,79 @@
+{
+  "motivo": "Copia dos dados antes de gerar a cobranca do Espeon (033/131) e do Sylveon (040/131) para Fernanda Costa Soares de Ros",
+  "gerado_em": "2026-12-17T23:05:00Z",
+  "leilao_id": "8229cd24-74a0-4f45-b3f7-30e83dce92d0",
+  "leilao": "Leilao #25",
+  "itens": [
+    {
+      "id": "2786c6f3-9ada-4598-bcc1-f16b2a9473f4",
+      "sequence": 29,
+      "name": "Espeon (033/131)",
+      "description": null,
+      "image_url": "https://zuypkggpecsqormwculg.supabase.co/storage/v1/object/public/card-images/leiloes/79dd90be-7fdb-4a11-8a1e-5a3e12877e01.png",
+      "starting_price": 1.0,
+      "bid_increment": 1.0,
+      "buyout_price": 5.0,
+      "quantity": 1,
+      "winner_name": "Fernanda",
+      "winner_phone": "6588580557001",
+      "final_bid": 5.0,
+      "status": "sold",
+      "extra_prices": { "condition": "NM", "finish": "Reverse Foil", "language": "Portugues", "liga_price": 1, "values": [2, 3, 4, 5] },
+      "block_number": 2
+    },
+    {
+      "id": "7d9792e5-ecdf-4963-8785-a862c242b3a1",
+      "sequence": 30,
+      "name": "Sylveon (040/131)",
+      "description": null,
+      "image_url": "https://zuypkggpecsqormwculg.supabase.co/storage/v1/object/public/card-images/leiloes/3aa7fa74-b7af-4edd-876f-95fecf5d87c2.png",
+      "starting_price": 1.0,
+      "bid_increment": 2.0,
+      "buyout_price": 9.0,
+      "quantity": 1,
+      "winner_name": "Fernanda",
+      "winner_phone": "6588580557001",
+      "final_bid": 9.0,
+      "status": "sold",
+      "extra_prices": { "condition": "NM", "finish": "Reverse Foil", "language": "Portugues", "liga_price": 1.94, "values": [3, 5, 7, 9] },
+      "block_number": 2
+    }
+  ],
+  "lances_vencedores": [
+    {
+      "id": "16b54637-a84b-4d77-95a8-bb6f2874cf84",
+      "item_id": "2786c6f3-9ada-4598-bcc1-f16b2a9473f4",
+      "phone": "6588580557001",
+      "bidder_name": "Fernanda",
+      "amount": 5.0,
+      "status": "approved",
+      "announced": true,
+      "order_id": null,
+      "created_at": "2026-12-17T14:59:06.90677+00:00"
+    },
+    {
+      "id": "a2122b87-30a9-4e2e-aa62-6e3325260120",
+      "item_id": "7d9792e5-ecdf-4963-8785-a862c242b3a1",
+      "phone": "6588580557001",
+      "bidder_name": "Fernanda",
+      "amount": 9.0,
+      "status": "approved",
+      "announced": true,
+      "order_id": null,
+      "created_at": "2026-12-17T14:59:06.90677+00:00"
+    }
+  ],
+  "conta_da_cliente": {
+    "profile_id": "bf1969a8-a397-4c97-b420-940ea8df651d",
+    "user_id": "fcdac37b-db76-48f6-8535-d4b852affc5a",
+    "full_name": "Fernanda Costa Soares De Ros",
+    "phone": "(79) 99918-1408",
+    "whatsapp": "(79) 99918-1408",
+    "cpf": "04726680560",
+    "birth_date": "2004-08-14",
+    "login_email": "deros.nanda@gmail.com",
+    "email_confirmed_at": "2026-12-17T16:26:58.751669+00:00"
+  },
+  "pedidos_existente_do_leilao": 27,
+  "observacao": "Nenhum pedido existia para Fernanda neste leilao antes desta alteracao."
+}
