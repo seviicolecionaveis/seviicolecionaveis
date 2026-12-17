@@ -1,0 +1,2 @@
+ALTER TABLE public.accessories DROP CONSTRAINT accessories_category_check;
+ALTER TABLE public.accessories ADD CONSTRAINT accessories_category_check CHECK (category = ANY (ARRAY['Sleeves/Shields'::text, 'Dados'::text, 'Marcadores de dano'::text, 'Moedas'::text, 'Playmats'::text, 'Binders'::text, 'Top Loader'::text, 'Deck box'::text, 'Kit jogável'::text, 'Pelúcias'::text]));

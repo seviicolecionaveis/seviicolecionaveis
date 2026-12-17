@@ -505,6 +505,13 @@
       "when": 1797522514045,
       "tag": "0071_app_store_config_signed_in_read",
       "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "7",
+      "when": 1797531203754,
+      "tag": "0072_accessories_category_pelucias",
+      "breakpoints": true
     }
   ]
 }
