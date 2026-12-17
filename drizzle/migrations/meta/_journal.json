@@ -526,6 +526,13 @@
       "when": 1797541214376,
       "tag": "0074_delivery_override_days_functions",
       "breakpoints": true
+    },
+    {
+      "idx": 75,
+      "version": "7",
+      "when": 1797542026261,
+      "tag": "0075_delivery_block_december_31",
+      "breakpoints": true
     }
   ]
 }

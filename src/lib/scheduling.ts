@@ -15,9 +15,11 @@ export const SLOT_EXPIRED_MESSAGE = "Esse horário não está mais disponível. 
 /**
  * Datas excepcionais de Entrega em mãos, fora da regra semanal (YYYY-MM-DD, fuso de Fortaleza).
  * Enquanto houver alguma data na lista, apenas ela e as demais da lista ficam disponíveis;
- * depois da última delas, a regra semanal volta. Espelha public.delivery_override_days() no banco.
+ * depois da última delas, a regra semanal volta, respeitando os dias bloqueados.
+ * Espelha public.delivery_override_days() e public.is_delivery_day_allowed() no banco.
  */
 export const DELIVERY_OVERRIDE_DATES: readonly string[] = ["2026-12-21", "2026-12-28"];
+export const DELIVERY_BLOCKED_DATES: readonly string[] = ["2026-12-31"];
 
 /** Horários (HH:MM) de cada tipo. Entrega: a partir das 19h. Retirada: 14h–19h em blocos de 30 min. */
 export function slotsFor(kind: ScheduleKind): string[] {
@@ -40,6 +42,7 @@ export function isAllowedWeekday(kind: ScheduleKind, weekday: number): boolean {
  * delas, bloqueiam as demais; fora dessa janela, voltam as quintas-feiras.
  */
 export function isDeliveryDayAllowed(dateYmd: string, weekday: number): boolean {
+  if (DELIVERY_BLOCKED_DATES.includes(dateYmd)) return false;
   const days = [...DELIVERY_OVERRIDE_DATES].sort();
   if (days.includes(dateYmd)) return true;
   const first = days[0];

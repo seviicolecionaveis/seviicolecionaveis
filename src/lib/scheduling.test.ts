@@ -54,10 +54,20 @@ describe("datas excepcionais de entrega em mãos", () => {
   });
 
   it("fora da janela, a quinta-feira volta a valer", () => {
-    expect(isDeliveryDayAllowed("2026-12-31", 4)).toBe(true); // depois da última exceção
     expect(isDeliveryDayAllowed("2027-01-07", 4)).toBe(true);
     expect(isDeliveryDayAllowed("2027-01-05", 2)).toBe(false); // terça
     expect(isDeliveryDayAllowed("2026-10-08", 4)).toBe(true); // antes da primeira exceção
+  });
+
+  it("31/12 fica bloqueado no calendário e na confirmação, mesmo sendo quinta", () => {
+    const decemberNow = new Date("2026-12-17T21:12:00Z");
+    expect(isDeliveryDayAllowed("2026-12-31", 4)).toBe(false);
+    expect(isDayBookable("delivery", "2026-12-31", decemberNow)).toBe(false);
+    expect(validateSchedule("delivery", toIso("2026-12-31", "19:00"), decemberNow)).toBe(
+      "Entrega em mãos só acontece nas datas disponíveis no calendário.",
+    );
+    expect(nextBookableDay("delivery", new Date("2026-12-29T12:00:00Z"))).toBe("2027-01-07");
+    expect(isScheduleDayAllowed("pickup", "2026-12-31", 4)).toBe(true);
   });
 
   it("a retirada não é afetada pela janela de entrega", () => {
