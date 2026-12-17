@@ -134,4 +134,4 @@
 ## Dias de entrega em mãos: segunda 21/12 e segunda 28/12
 - [x] Regra em src/lib/scheduling.ts (DELIVERY_OVERRIDE_DATES) com espelho no banco (public.delivery_override_days / is_delivery_day_allowed), aplicada em fulfillment_apply e hub_pix_group_snapshot após cópia das funções.
 - [x] 13 testes de agendamento passando; textos "quinta-feira" trocados por "data escolhida" nas telas e nos e-mails.
-- [ ] Conferir o calendário de entrega no navegador com conta de cliente.
+- [x] Calendário conferido no navegador: 21/12 e 28/12 habilitados, 24/12 bloqueado, 31/12 liberado de novo.
