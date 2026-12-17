@@ -16,6 +16,7 @@ const CATEGORIES = [
   "Top Loader",
   "Deck box",
   "Kit jogável",
+  "Pelúcias",
 ] as const;
 
 type Accessory = {
