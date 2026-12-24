@@ -137,3 +137,8 @@
 - [x] Calendário conferido inicialmente: 21/12 e 28/12 habilitados, 24/12 bloqueado.
 - [x] 31/12 bloqueado no calendário e confirmação (função SQL com cópia anterior); 21/12 e 28/12 disponíveis, 24/12 bloqueado: navegador autenticado e 14 testes conferidos, sem salvar compras ou agendamentos.
 - [x] Após autorização e cópia anterior, #5B75F517 transferido de 24/12 → 21/12 e #185E5AC4 de 31/12 → 28/12, ambos 19h Fortaleza; históricos registrados e somente data no texto de entrega atualizada. Verificadores confirmam demais campos, itens e Pilha intactos; datas conferidas na Expedição autenticada. Nenhum e-mail ou cobrança criado.
+
+## Local de retirada e separação — 24/12/2026
+- [x] Substituir Palm Ville por Vista Aruana nas novas escolhas, mantendo os agendamentos existentes.
+- [x] Informar separação a partir do próximo dia útil até 16/01/2027.
+- [x] Conferir regras e telas sem criar pedidos nem cobranças: política, aviso na página inicial e editor de retirada; 7 testes novos e 2 testes de retirada administrativa passaram. A conta da loja não tem pedidos elegíveis no Hub do cliente, portanto a seleção ali não foi exercitada. Um teste antigo que espera frete rastreado não editável continua falhando, fora desta alteração.

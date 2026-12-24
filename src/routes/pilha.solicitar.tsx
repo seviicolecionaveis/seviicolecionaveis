@@ -1,3 +1,4 @@
+import { OrderPreparationNotice } from "@/components/OrderPreparationNotice";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -440,6 +441,7 @@ function SolicitarPage() {
 
       <main className="mx-auto max-w-3xl px-4 py-8 sm:px-6">
         <h1 className="text-2xl font-bold mb-1">Solicitar Retirada / Envio</h1>
+        <OrderPreparationNotice className="my-3" />
         <p className="text-sm text-muted-foreground mb-6">
           {selectedIds.length} carta(s) selecionada(s) · {totalQty} unidade(s)
         </p>

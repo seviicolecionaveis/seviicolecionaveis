@@ -1,3 +1,4 @@
+import { OrderPreparationNotice } from "@/components/OrderPreparationNotice";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { MapPin, Clock, CalendarCheck, AlertTriangle } from "lucide-react";
 import logoUrl from "@/assets/logo.webp";
@@ -22,7 +23,7 @@ export const Route = createFileRoute("/envios")({
       {
         property: "og:description",
           content:
-            "Retirada no Aeroporto e presença em eventos. Atendimento via WhatsApp.",
+            "Retirada no Vista Aruana e presença em eventos. Atendimento via WhatsApp.",
       },
     ],
   }),
@@ -94,6 +95,7 @@ function EnviosPage() {
           </p>
         </div>
 
+        <OrderPreparationNotice className="mt-6" />
         <div className="mt-10 grid grid-cols-1 gap-6 sm:gap-8 md:grid-cols-2">
           <PolicyCard
             icon={MapPin}
@@ -103,8 +105,8 @@ function EnviosPage() {
             <p>Realizamos retirada no seguinte ponto:</p>
             <ul className="mt-3 space-y-2">
               <li>
-                <span className="font-medium text-neutral-800">Condomínio Palm Ville:</span>{" "}
-                Av. Silvério Leite Fontes, 1128 — Aeroporto, Aracaju - SE
+                <span className="font-medium text-neutral-800">Vista Aruana:</span>{" "}
+                Rua Josepha Andrade Irmã Fontes, 600 — Aracaju - SE
               </li>
             </ul>
             <p className="mt-3">

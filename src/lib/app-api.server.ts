@@ -1,3 +1,4 @@
+import { ACTIVE_PICKUP_LABEL } from "./pickup-points";
 // API HTTP do app Sevii (rotas em src/routes/api/public/app/*).
 // O app usa o mesmo Supabase do site: o cliente manda o JWT do login dele
 // em "Authorization: Bearer", validado como em requireSupabaseAuth. Os
@@ -228,7 +229,7 @@ export const AppShippingSchema = z.object({
   quote: ShippingQuoteSchema.optional().nullable(),
   at: z.string().datetime().optional().nullable(),
   eventId: z.string().uuid().optional().nullable(),
-  pickupPoint: z.enum(["aeroporto"]).optional().nullable(),
+  pickupPoint: z.enum(["aruana"]).optional().nullable(),
   deliveryInfo: z.string().max(500).optional().nullable(),
   /** pedidos anteriores para juntar na mesma retirada/entrega/evento */
   orderIds: z.array(z.string().uuid()).max(500).optional(),
@@ -260,7 +261,7 @@ export const AppCheckoutSchema = z.object({
 export type AppCheckout = z.infer<typeof AppCheckoutSchema>;
 
 const PICKUP_LABELS = {
-  aeroporto: "Aeroporto — Av. Silvério Leite Fontes, 1128, Palm Ville Residence",
+  aruana: ACTIVE_PICKUP_LABEL,
 } as const;
 
 /** Monta as observações do pedido no mesmo formato do checkout do site. */
@@ -282,7 +283,7 @@ async function buildNotes(input: AppCheckout): Promise<string | null> {
     const fee = handDeliveryFeeCents(input.address) ?? 0;
     line = `Entrega em mãos (${input.address.city}) — ${s.at ? formatSchedule("delivery", s.at) : "data a definir"}. Taxa R$ ${(fee / 100).toFixed(2).replace(".", ",")} via Pix (${HAND_DELIVERY_PIX_KEY}) — aguardando comprovante.${s.deliveryInfo?.trim() ? `\nInformações adicionais: ${s.deliveryInfo.trim()}` : ""}`;
   } else if (s.method === "pickup") {
-    line = `Retirada em mãos: ${PICKUP_LABELS[s.pickupPoint ?? "aeroporto"]} — ${s.at ? formatSchedule("pickup", s.at) : "horário a definir"}.`;
+    line = `Retirada em mãos: ${PICKUP_LABELS[s.pickupPoint ?? "aruana"]} — ${s.at ? formatSchedule("pickup", s.at) : "horário a definir"}.`;
   }
   const fav = input.favoritePokemon?.trim()
     ? `Pokémons favoritos: ${input.favoritePokemon.trim()}`

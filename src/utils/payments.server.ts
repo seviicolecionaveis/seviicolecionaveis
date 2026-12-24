@@ -15,7 +15,7 @@ import { computeBundleDiscount } from "@/lib/bundles";
 import { TEST_ADMIN_CARD_ID } from "@/lib/test-card";
 import { parseVariants, parseAccessoryCartId } from "@/lib/accessory-variants";
 import { assertSalesOpen } from "@/lib/event-mode.server";
-import { validatePickupPoint } from "@/lib/pickup-points";
+import { validatePickupNotes } from "@/lib/pickup-points";
 
 async function sendOrderReceivedEmail(orderId: string) {
   const { data: order } = await supabaseAdmin
@@ -104,8 +104,9 @@ async function assertSchedule(data: {
     if (isAracajuCep(data.address?.cep)) throw new Error(ARACAJU_NO_CORREIOS_MESSAGE);
   }
   if (data.shippingMethod !== "arrange") return;
-  if (data.schedule?.kind === "pickup" && /aruana/i.test(data.notes ?? "")) {
-    throw new Error(validatePickupPoint("aruana") ?? "Local desativado.");
+  if (data.schedule?.kind === "pickup") {
+    const pointError = validatePickupNotes(data.notes);
+    if (pointError) throw new Error(pointError);
   }
   if (data.schedule?.kind === "delivery") {
     const { isHandDeliveryArea, HAND_DELIVERY_AREA_MESSAGE } = await import("@/lib/hand-delivery");

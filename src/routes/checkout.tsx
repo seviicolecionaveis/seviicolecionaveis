@@ -1,3 +1,4 @@
+import { OrderPreparationNotice } from "@/components/OrderPreparationNotice";
 import { checkPendingOrderStock } from "@/lib/cart-check.functions";
 import { useServerFn } from '@tanstack/react-start';
 import { useQuery } from '@tanstack/react-query';
@@ -633,7 +634,7 @@ function CheckoutPage() {
       return "Selecione uma opção de frete (informe o CEP para carregar).";
     }
     if (shipping === "arrange" && !pickupPoint) {
-      return "Selecione uma opção: Aeroporto, Entrega em mãos ou Retirada em eventos.";
+      return "Selecione uma opção: Vista Aruana, Entrega em mãos ou Retirada em eventos.";
     }
     if (shipping === "arrange" && pickupPoint === "evento") {
       if (!eventSel) return "Escolha o evento, o dia e o horário da retirada.";
@@ -811,6 +812,7 @@ function CheckoutPage() {
 
       <main className="mx-auto max-w-5xl px-4 py-8 grid lg:grid-cols-[1fr_360px] gap-8">
         <CartChangesBanner className="lg:col-span-2" />
+        <OrderPreparationNotice className="lg:col-span-2" />
         <form onSubmit={handleAddressSubmit} className="space-y-6">
           <h1 className="text-2xl font-bold">Endereço de entrega</h1>
 
@@ -964,14 +966,14 @@ function CheckoutPage() {
                       <input
                         type="radio"
                         name="pickup"
-                        checked={pickupPoint === "aeroporto"}
-                        onChange={() => setPickupPoint("aeroporto")}
+                        checked={pickupPoint === "aruana"}
+                        onChange={() => setPickupPoint("aruana")}
                         className="mt-1"
                       />
                       <div className="flex-1">
-                        <p className="text-sm font-semibold">Aeroporto</p>
+                        <p className="text-sm font-semibold">Vista Aruana</p>
                         <p className="text-xs text-muted-foreground">
-                          Av. Silvério Leite Fontes, 1128 — Palm Ville Residence
+                          Rua Josepha Andrade Irmã Fontes, 600
                         </p>
                       </div>
                     </label>

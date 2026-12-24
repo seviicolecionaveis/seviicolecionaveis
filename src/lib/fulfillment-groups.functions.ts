@@ -3,7 +3,7 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { canGroupOrder, effectiveFulfillment } from "./fulfillment-groups";
 import { handDeliveryFeeCents } from "./hand-delivery";
-import { validatePickupPoint } from "./pickup-points";
+import { validatePickupPoint, validatePickupNotes, ACTIVE_PICKUP_LABEL } from "./pickup-points";
 
 export const listFulfillmentCandidates = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -64,13 +64,16 @@ export const chooseOrderFulfillment = createServerFn({ method: "POST" })
       const { data: members, error: groupError } = await context.supabase.from("orders").select("*").eq("fulfillment_group_id", data.existingId).eq("user_id", context.userId);
       const active = (members ?? []).filter(canGroupOrder);
       const existing = active[0] ? effectiveFulfillment(active[0]) : null;
-      if (existing?.schedule_kind === "pickup" && /aruana/i.test(existing.notes ?? "")) throw new Error(validatePickupPoint("aruana") ?? "Local desativado.");
+      if (existing?.schedule_kind === "pickup") {
+        const pointError = validatePickupNotes(existing.notes);
+        if (pointError) throw new Error(pointError);
+      }
       if (groupError || !existing || existing.reschedule_required || existing.scheduled_at !== data.at || existing.schedule_kind !== data.kind || new Date(data.at).getTime() < Date.now() + 86400000) throw new Error("Este agendamento não está mais disponível.");
       return applyGroup([...new Set([...data.orderIds, ...active.map((o) => o.id)])], existing.fulfillment_data as Record<string, unknown>, data.key, { existingId: data.existingId, serviceId: existing.fulfillment_service_order_id });
     }
     return applyGroup(data.orderIds, {
       shipping_method: "arrange", schedule_kind: data.kind, scheduled_at: data.at, event_id: data.kind === "event" ? data.eventId : null,
-      notes: data.kind === "event" ? `Retirada em eventos: ${eventName}.` : data.kind === "pickup" ? `Retirada em mãos: ${data.pickupPoint === "aeroporto" ? "Aeroporto" : "Aruana"}.` : `Entrega em mãos — taxa de R$${((handDeliveryFeeCents(address) ?? 0) / 100).toFixed(2).replace(".", ",")} via Pix.`,
+      notes: data.kind === "event" ? `Retirada em eventos: ${eventName}.` : data.kind === "pickup" ? `Retirada em mãos: ${ACTIVE_PICKUP_LABEL}.` : `Entrega em mãos — taxa de R$${((handDeliveryFeeCents(address) ?? 0) / 100).toFixed(2).replace(".", ",")} via Pix.`,
       ...Object.fromEntries(["cep", "street", "number", "complement", "neighborhood", "city", "state"].map((k) => [k, address[k] ?? null])),
       group_shipping_cents: data.kind === "delivery" ? handDeliveryFeeCents(address) : 0, hand_delivery_fee_status: data.kind === "delivery" ? "pending" : null,
     }, data.key, { existingId: data.existingId });

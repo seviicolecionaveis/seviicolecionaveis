@@ -1,3 +1,4 @@
+import { OrderPreparationNotice } from "@/components/OrderPreparationNotice";
 import { OrderProductLink } from "@/components/products/OrderProductLink";
 import { MANUAL_PAYMENT_METHODS } from "@/lib/manual-order";
 import { ORDER_STATUS_LABELS, canBuyerConfirmReceipt } from "@/lib/order-status";
@@ -307,6 +308,7 @@ function OrderDetailPage() {
       </header>
 
       <main className="mx-auto max-w-3xl px-4 py-8 space-y-6">
+        {["pending", "paid", "preparing", "cards_pending_delivery"].includes(order.status) && <OrderPreparationNotice />}
         <div className="text-center space-y-3">
           <Icon className={`h-14 w-14 mx-auto ${STATUS_COLOR[order.status] ?? "text-muted-foreground"}`} />
           <h1 className="text-2xl font-bold">

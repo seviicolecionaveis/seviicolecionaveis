@@ -33,7 +33,7 @@ export function AdminShippingEditor({ order, onSaved }: { order: any; onSaved: (
   const [date, setDate] = useState(initLocal?.ymd ?? "");
   const [slot, setSlot] = useState(initLocal?.time ?? "");
   const [pickupPoint, setPickupPoint] = useState<PickupPoint | "">(
-    order.notes?.includes("Retirada em mãos: Aeroporto") ? "aeroporto" : order.notes?.includes("Retirada em mãos: Aruana") ? "aruana" : "",
+    order.notes?.includes("Retirada em mãos: Aeroporto") ? "aeroporto" : /Retirada em mãos: (?:Vista )?Aruana/.test(order.notes ?? "") ? "aruana" : "",
   );
   const [eventId, setEventId] = useState<string>(order.event_id ?? "");
   const [addr, setAddr] = useState({
@@ -125,7 +125,7 @@ export function AdminShippingEditor({ order, onSaved }: { order: any; onSaved: (
           {mode === "pickup" && <div className="space-y-2">
             <select className={input} value={pickupPoint} onChange={(e) => setPickupPoint(e.target.value as PickupPoint)}>
               <option value="">Local da retirada…</option>
-              {pickupPoint === "aruana" && <option value="aruana" disabled>Vista Aruana — desativado</option>}
+              {pickupPoint === "aeroporto" && <option value="aeroporto" disabled>Palm Ville (Aeroporto) — desativado para novas escolhas</option>}
               {ACTIVE_PICKUP_POINTS.map((k) => <option key={k} value={k}>{PICKUP_POINT_LABELS[k]}</option>)}
             </select>
             <input type="date" className={input} value={date} onChange={(e) => setDate(e.target.value)} />

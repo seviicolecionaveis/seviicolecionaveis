@@ -1,3 +1,4 @@
+import { OrderPreparationNotice } from "@/components/OrderPreparationNotice";
 import { createFileRoute } from "@tanstack/react-router";
 import { CatalogView } from "@/components/CatalogView";
 
@@ -25,5 +26,5 @@ export const Route = createFileRoute("/")({
 });
 
 function Index() {
-  return <CatalogView />;
+  return <CatalogView beforeCatalog={<OrderPreparationNotice className="mx-auto my-4 max-w-5xl" />} />;
 }

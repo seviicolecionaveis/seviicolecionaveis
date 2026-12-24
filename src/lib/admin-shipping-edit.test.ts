@@ -24,14 +24,14 @@ describe("admin shipping edit", () => {
     expect(validateAdminShippingInput({ mode: "tracked", address: { cep: "49000", street: "R", number: "1", city: "Aracaju" } })).toMatch(/frete/);
   });
   it("pickup within 24h warns but is not a validation error", () => {
-    const i = { mode: "pickup" as const, pickupPoint: "aeroporto" as const, at: toIso("2026-10-22", "15:00") };
+    const i = { mode: "pickup" as const, pickupPoint: "aruana" as const, at: toIso("2026-10-22", "15:00") };
     expect(validateAdminShippingInput(i)).toBeNull();
     expect(adminShippingWarnings(i, null, now)).toContain(OUT_OF_WINDOW_WARNING);
   });
   it("notes replace old schedule line and keep other notes", () => {
-    const n = rebuildShippingNotes("Retirada em mãos: Aruana — x.\nObs do cliente", { mode: "pickup", pickupPoint: "aeroporto", at: toIso("2026-10-26", "14:00") });
-    expect(n?.split("\n")[0]).toMatch(/^Retirada em mãos: Aeroporto/);
+    const n = rebuildShippingNotes("Retirada em mãos: Aeroporto — x.\nObs do cliente", { mode: "pickup", pickupPoint: "aruana", at: toIso("2026-10-26", "14:00") });
+    expect(n?.split("\n")[0]).toMatch(/^Retirada em mãos: Aruana/);
     expect(n).toContain("Obs do cliente");
-    expect(n).not.toContain("Aruana — x.");
+    expect(n).not.toContain("Aeroporto — x.");
   });
 });
