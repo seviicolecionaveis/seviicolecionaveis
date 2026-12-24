@@ -1,0 +1,49 @@
+{
+  "created_at": "2026-12-24",
+  "reason": "Cópia antes de vincular o pedido 1DBD66C1 e o WhatsApp da conta automática à conta antesnnymeneses@gmail.com",
+  "order": {
+    "id": "1dbd66c1-04a6-461a-a2d5-ed4c13b61034",
+    "user_id": "4c2efbf3-6b28-4037-b2d6-cb7fdde6aeb9",
+    "recipient_name": "Antonny",
+    "email": "557996008342@whatsapp.seviicolecionaveis.com.br",
+    "phone": "557996008342",
+    "has_cpf": false,
+    "status": "pending",
+    "origin": "auction",
+    "payment_method": "pix",
+    "total_cents": 500,
+    "shipping_cost_cents": 0,
+    "payment_paid_at": null,
+    "stock_decremented": false,
+    "auction_id": "638d92a7-7310-4dc5-995b-a7b52e83eaad"
+  },
+  "items": [
+    {
+      "id": "5a8b7656-f8f1-4136-87b2-ca8879ad6cbc",
+      "card_name": "📦Sneasel (30/198)\nLance Inicial: R$ 1,00\nIncremento: R$ 1,00",
+      "quantity": 1,
+      "unit_price_cents": 500,
+      "cancelled_quantity": 0,
+      "refund_cents": 0
+    }
+  ],
+  "automatic_account": {
+    "user_id": "4c2efbf3-6b28-4037-b2d6-cb7fdde6aeb9",
+    "email": "557996008342@whatsapp.seviicolecionaveis.com.br",
+    "full_name": "Antonny",
+    "phone": "557996008342",
+    "whatsapp": "557996008342",
+    "has_cpf": false
+  },
+  "destination_account": {
+    "user_id": "8dce056c-62f0-4a86-9653-dad0461809fd",
+    "email": "antesnnymeneses@gmail.com",
+    "full_name": "Antonny Filipe Meneses Moura",
+    "phone": "(79) 60008-342",
+    "whatsapp": "(79) 60008-342",
+    "has_cpf": true
+  },
+  "payment_links": 0,
+  "payment_attempts": 0,
+  "refunds": 0
+}
