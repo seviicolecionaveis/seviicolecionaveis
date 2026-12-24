@@ -23,7 +23,7 @@ import { HAND_DELIVERY_PIX_KEY, formatSchedule } from "@/lib/scheduling";
 import { SERVICE_ORDER_METHOD_LABEL, SERVICE_ORDER_METHOD_DESC } from "@/lib/fulfillment-labels";
 import logoUrl from "@/assets/logo.webp";
 import { PICKUP_POINT_LABELS } from "@/lib/admin-shipping-edit";
-import { ACTIVE_PICKUP_POINTS } from "@/lib/pickup-points";
+import { activePickupPoints } from "@/lib/pickup-points";
 
 export const Route = createFileRoute("/pilha/solicitar")({
   validateSearch: (search: { items?: string; stack?: string }): { items?: string; stack?: string } => ({
@@ -612,7 +612,7 @@ function SolicitarPage() {
                 <ScheduleSlotPicker kind="pickup" value={scheduleIso} onChange={setScheduleIso} />
                 <fieldset className="space-y-2 pt-3">
                   <legend className="text-sm font-semibold">Local da retirada</legend>
-                  {ACTIVE_PICKUP_POINTS.map((point) => (
+                  {activePickupPoints().map((point) => (
                     <label key={point} className={`flex items-start gap-3 rounded-md border p-3 cursor-pointer ${pickupPoint === point ? "border-primary bg-secondary" : "border-border"}`}>
                       <input type="radio" name="pickup-point" value={point} checked={pickupPoint === point} onChange={() => setPickupPoint(point)} className="mt-1" />
                       <span className="min-w-0 text-sm">

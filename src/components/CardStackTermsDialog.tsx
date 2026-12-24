@@ -1,3 +1,4 @@
+import { activePickupPoints, PICKUP_LABELS } from "@/lib/pickup-points";
 import { useState, useEffect } from "react";
 import {
   Dialog,
@@ -85,7 +86,7 @@ export function CardStackTermsDialog({ open, onAccept, onCancel }: Props) {
                   Retirada gratuita em um de nossos pontos:
                 </p>
                 <ul className="list-disc pl-5 mt-1 text-xs text-muted-foreground">
-                  <li>Vista Aruana — Rua Josepha Andrade Irmã Fontes, 600</li>
+                  {activePickupPoints().map((id) => <li key={id}>{PICKUP_LABELS[id]}</li>)}
                 </ul>
               </div>
 

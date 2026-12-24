@@ -142,3 +142,8 @@
 - [x] Substituir Palm Ville por Vista Aruana nas novas escolhas, mantendo os agendamentos existentes.
 - [x] Informar separação a partir do próximo dia útil até 16/01/2027.
 - [x] Conferir regras e telas sem criar pedidos nem cobranças: política, aviso na página inicial e editor de retirada; 7 testes novos e 2 testes de retirada administrativa passaram. A conta da loja não tem pedidos elegíveis no Hub do cliente, portanto a seleção ali não foi exercitada. Um teste antigo que espera frete rastreado não editável continua falhando, fora desta alteração.
+
+## Retorno após 16/01 e prazo de 48h úteis
+- [x] Programados os dois locais a partir de 17/01/2027 nas telas e validações, preservando históricos.
+- [x] Aviso de prazo final substituído por 48h úteis para pedidos de 24/12 a 16/01; depois 24h úteis; detalhe do pedido usa sua data de criação.
+- [x] 10 testes passaram; política e aviso atual conferidos no navegador, com simulação de 17/01 mostrando ambos os locais e 24h úteis. Revisão sem achados; sem alterar pedidos ou gerar cobranças.

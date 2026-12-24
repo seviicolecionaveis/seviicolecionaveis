@@ -1,3 +1,4 @@
+import { activePickupPoints, PICKUP_LABELS } from "@/lib/pickup-points";
 import { OrderPreparationNotice } from "@/components/OrderPreparationNotice";
 import { checkPendingOrderStock } from "@/lib/cart-check.functions";
 import { useServerFn } from '@tanstack/react-start';
@@ -634,7 +635,7 @@ function CheckoutPage() {
       return "Selecione uma opção de frete (informe o CEP para carregar).";
     }
     if (shipping === "arrange" && !pickupPoint) {
-      return "Selecione uma opção: Vista Aruana, Entrega em mãos ou Retirada em eventos.";
+      return "Selecione um local de retirada disponível, Entrega em mãos ou Retirada em eventos.";
     }
     if (shipping === "arrange" && pickupPoint === "evento") {
       if (!eventSel) return "Escolha o evento, o dia e o horário da retirada.";
@@ -962,21 +963,15 @@ function CheckoutPage() {
                 {shipping === "arrange" && pickupPoint !== "app" && pickupPoint !== "evento" && (
                   <div className="px-4 pb-4 space-y-2">
                     <FulfillmentOrderSelection afterPayment orders={groupOrders} selected={groupSelected} onChange={setGroupSelected} />
-                    <label className="flex items-start gap-3 rounded-md border border-border p-3 cursor-pointer hover:bg-secondary/50">
-                      <input
-                        type="radio"
-                        name="pickup"
-                        checked={pickupPoint === "aruana"}
-                        onChange={() => setPickupPoint("aruana")}
-                        className="mt-1"
-                      />
-                      <div className="flex-1">
-                        <p className="text-sm font-semibold">Vista Aruana</p>
-                        <p className="text-xs text-muted-foreground">
-                          Rua Josepha Andrade Irmã Fontes, 600
-                        </p>
-                      </div>
-                    </label>
+                    {activePickupPoints().map((point) => (
+                      <label key={point} className="flex items-start gap-3 rounded-md border border-border p-3 cursor-pointer hover:bg-secondary/50">
+                        <input type="radio" name="pickup" checked={pickupPoint === point} onChange={() => setPickupPoint(point)} className="mt-1" />
+                        <div className="flex-1">
+                          <p className="text-sm font-semibold">{PICKUP_LABELS[point].split(" — ")[0]}</p>
+                          <p className="text-xs text-muted-foreground">{PICKUP_LABELS[point].split(" — ")[1]}</p>
+                        </div>
+                      </label>
+                    ))}
                     {pickupPoint && (
                       <div className="space-y-2">
                         <p className="text-xs font-semibold">Agende sua retirada (gratuita)</p>

@@ -1,3 +1,4 @@
+import { activePickupPoints, PICKUP_LABELS } from "@/lib/pickup-points";
 import { OrderPreparationNotice } from "@/components/OrderPreparationNotice";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { MapPin, Clock, CalendarCheck, AlertTriangle } from "lucide-react";
@@ -23,7 +24,7 @@ export const Route = createFileRoute("/envios")({
       {
         property: "og:description",
           content:
-            "Retirada no Vista Aruana e presença em eventos. Atendimento via WhatsApp.",
+            "Retirada nos pontos disponíveis e presença em eventos. Atendimento via WhatsApp.",
       },
     ],
   }),
@@ -102,12 +103,9 @@ function EnviosPage() {
             title="Retirada no endereço"
             cta={{ label: "Falar pelo WhatsApp", href: WHATSAPP_URL }}
           >
-            <p>Realizamos retirada no seguinte ponto:</p>
+            <p>Realizamos retirada nos pontos disponíveis abaixo:</p>
             <ul className="mt-3 space-y-2">
-              <li>
-                <span className="font-medium text-neutral-800">Vista Aruana:</span>{" "}
-                Rua Josepha Andrade Irmã Fontes, 600 — Aracaju - SE
-              </li>
+              {activePickupPoints().map((id) => <li key={id}>{PICKUP_LABELS[id]} — Aracaju - SE</li>)}
             </ul>
             <p className="mt-3">
               Retiradas em dias úteis, em horário comercial. Para outros dias ou horários,

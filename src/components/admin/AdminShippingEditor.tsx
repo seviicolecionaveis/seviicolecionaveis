@@ -14,7 +14,7 @@ import { formatSchedule, slotsFor, toIso, localParts } from "@/lib/scheduling";
 import { activePickupEvents, eventDays, eventSlotsForDay, formatYmd, type PickupEvent } from "@/lib/events";
 import { listFulfillmentCandidates } from "@/lib/fulfillment-groups.functions";
 import { FulfillmentOrderSelection } from "@/components/FulfillmentOrderSelection";
-import { ACTIVE_PICKUP_POINTS } from "@/lib/pickup-points";
+import { activePickupPoints } from "@/lib/pickup-points";
 import { EXCEPTION_TOOLTIP, scheduleOverrides, validateExceptionReason } from "@/lib/schedule-exceptions";
 import { handDeliveryFeeCents } from "@/lib/hand-delivery";
 import { ScheduleExceptionNotice } from "@/components/admin/ScheduleExceptionNotice";
@@ -125,8 +125,8 @@ export function AdminShippingEditor({ order, onSaved }: { order: any; onSaved: (
           {mode === "pickup" && <div className="space-y-2">
             <select className={input} value={pickupPoint} onChange={(e) => setPickupPoint(e.target.value as PickupPoint)}>
               <option value="">Local da retirada…</option>
-              {pickupPoint === "aeroporto" && <option value="aeroporto" disabled>Palm Ville (Aeroporto) — desativado para novas escolhas</option>}
-              {ACTIVE_PICKUP_POINTS.map((k) => <option key={k} value={k}>{PICKUP_POINT_LABELS[k]}</option>)}
+              {pickupPoint === "aeroporto" && !activePickupPoints().includes("aeroporto") && <option value="aeroporto" disabled>Palm Ville (Aeroporto) — desativado para novas escolhas</option>}
+              {activePickupPoints().map((k) => <option key={k} value={k}>{PICKUP_POINT_LABELS[k]}</option>)}
             </select>
             <input type="date" className={input} value={date} onChange={(e) => setDate(e.target.value)} />
             <input type="time" aria-label="Horário da retirada" list="admin-pickup-slots" className={input} value={slot} onChange={(e) => setSlot(e.target.value)} title={EXCEPTION_TOOLTIP} />

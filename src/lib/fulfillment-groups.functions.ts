@@ -3,7 +3,7 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { canGroupOrder, effectiveFulfillment } from "./fulfillment-groups";
 import { handDeliveryFeeCents } from "./hand-delivery";
-import { validatePickupPoint, validatePickupNotes, ACTIVE_PICKUP_LABEL } from "./pickup-points";
+import { validatePickupPoint, validatePickupNotes, PICKUP_LABELS } from "./pickup-points";
 
 export const listFulfillmentCandidates = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -73,7 +73,7 @@ export const chooseOrderFulfillment = createServerFn({ method: "POST" })
     }
     return applyGroup(data.orderIds, {
       shipping_method: "arrange", schedule_kind: data.kind, scheduled_at: data.at, event_id: data.kind === "event" ? data.eventId : null,
-      notes: data.kind === "event" ? `Retirada em eventos: ${eventName}.` : data.kind === "pickup" ? `Retirada em mãos: ${ACTIVE_PICKUP_LABEL}.` : `Entrega em mãos — taxa de R$${((handDeliveryFeeCents(address) ?? 0) / 100).toFixed(2).replace(".", ",")} via Pix.`,
+      notes: data.kind === "event" ? `Retirada em eventos: ${eventName}.` : data.kind === "pickup" ? `Retirada em mãos: ${PICKUP_LABELS[data.pickupPoint ?? "aruana"]}.` : `Entrega em mãos — taxa de R$${((handDeliveryFeeCents(address) ?? 0) / 100).toFixed(2).replace(".", ",")} via Pix.`,
       ...Object.fromEntries(["cep", "street", "number", "complement", "neighborhood", "city", "state"].map((k) => [k, address[k] ?? null])),
       group_shipping_cents: data.kind === "delivery" ? handDeliveryFeeCents(address) : 0, hand_delivery_fee_status: data.kind === "delivery" ? "pending" : null,
     }, data.key, { existingId: data.existingId });

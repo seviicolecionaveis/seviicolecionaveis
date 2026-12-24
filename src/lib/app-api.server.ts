@@ -1,4 +1,4 @@
-import { ACTIVE_PICKUP_LABEL } from "./pickup-points";
+import { PICKUP_LABELS } from "./pickup-points";
 // API HTTP do app Sevii (rotas em src/routes/api/public/app/*).
 // O app usa o mesmo Supabase do site: o cliente manda o JWT do login dele
 // em "Authorization: Bearer", validado como em requireSupabaseAuth. Os
@@ -229,7 +229,7 @@ export const AppShippingSchema = z.object({
   quote: ShippingQuoteSchema.optional().nullable(),
   at: z.string().datetime().optional().nullable(),
   eventId: z.string().uuid().optional().nullable(),
-  pickupPoint: z.enum(["aruana"]).optional().nullable(),
+  pickupPoint: z.enum(["aruana", "aeroporto"]).optional().nullable(),
   deliveryInfo: z.string().max(500).optional().nullable(),
   /** pedidos anteriores para juntar na mesma retirada/entrega/evento */
   orderIds: z.array(z.string().uuid()).max(500).optional(),
@@ -259,10 +259,6 @@ export const AppCheckoutSchema = z.object({
   pointsToRedeem: z.number().int().min(0).max(10_000_000).optional().nullable(),
 });
 export type AppCheckout = z.infer<typeof AppCheckoutSchema>;
-
-const PICKUP_LABELS = {
-  aruana: ACTIVE_PICKUP_LABEL,
-} as const;
 
 /** Monta as observações do pedido no mesmo formato do checkout do site. */
 async function buildNotes(input: AppCheckout): Promise<string | null> {

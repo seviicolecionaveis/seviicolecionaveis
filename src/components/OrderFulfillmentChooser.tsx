@@ -1,4 +1,4 @@
-import { ACTIVE_PICKUP_LABEL } from "@/lib/pickup-points";
+import { activePickupPoints, PICKUP_LABELS } from "@/lib/pickup-points";
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
@@ -47,7 +47,7 @@ export function OrderFulfillmentChooser({ order, onSaved }: { order: any; onSave
       <select aria-label="Modalidade" className="border border-border bg-background rounded-md p-2 text-sm" value={kind} onChange={(e) => { setKind(e.target.value as typeof kind); setAt(null); setExistingId(null); }}>
         <option value="pickup">Retirada em mãos</option><option value="event">Retirada em eventos</option>{isHandDeliveryArea(deliveryAddress) && <option value="delivery">Entrega em mãos · R${((handDeliveryFeeCents(deliveryAddress) ?? 0) / 100).toFixed(2).replace(".", ",")}</option>}
       </select>
-      {kind === "pickup" && <select aria-label="Ponto de retirada" className="border border-border bg-background rounded-md p-2 text-sm" value={point} onChange={(e) => setPoint(e.target.value as typeof point)}><option value="aruana">{ACTIVE_PICKUP_LABEL}</option></select>}
+      {kind === "pickup" && <select aria-label="Ponto de retirada" className="border border-border bg-background rounded-md p-2 text-sm" value={point} onChange={(e) => setPoint(e.target.value as typeof point)}>{activePickupPoints().map((id) => <option key={id} value={id}>{PICKUP_LABELS[id]}</option>)}</select>}
       {kind === "event" ? <EventSlotPicker events={events} value={event} onChange={(v) => { setEvent(v); setAt(v?.iso ?? null); }} /> : <ScheduleSlotPicker kind={kind} value={at} onChange={setAt} />}
       <FulfillmentOrderSelection orders={orders} selected={selected} onChange={setSelected} />
       <DialogFooter><Button variant="outline" disabled={busy} onClick={() => setOpen(false)}>Cancelar</Button><Button disabled={busy || !at || !selected.length || (kind === "event" && !event)} onClick={async () => {

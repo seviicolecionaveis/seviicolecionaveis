@@ -1,5 +1,5 @@
 import { OrderPreparationNotice } from "@/components/OrderPreparationNotice";
-import { ACTIVE_PICKUP_LABEL } from "@/lib/pickup-points";
+import { activePickupPoints, PICKUP_LABELS } from "@/lib/pickup-points";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
@@ -172,7 +172,7 @@ function RetiradaEnvioPage() {
                 className={`flex items-start gap-2 rounded-md border p-3 text-left text-sm transition-colors ${kind === "pickup" ? "border-primary bg-primary/5" : "border-border hover:bg-secondary"}`}
               >
                 <MapPin className="mt-0.5 h-4 w-4 shrink-0" />
-                <span><span className="font-medium">Retirada em mãos</span><span className="block text-xs text-muted-foreground">Vista Aruana, seg–sex, 14h–19h</span></span>
+                <span><span className="font-medium">Retirada em mãos</span><span className="block text-xs text-muted-foreground">{activePickupPoints().map((id) => PICKUP_LABELS[id].split(" — ")[0]).join(" ou ")}, seg–sex, 14h–19h</span></span>
               </button>
               <button
                 type="button"
@@ -199,7 +199,7 @@ function RetiradaEnvioPage() {
                 value={point}
                 onChange={(e) => setPoint(e.target.value as typeof point)}
               >
-                <option value="aruana">{ACTIVE_PICKUP_LABEL}</option>
+                {activePickupPoints().map((id) => <option key={id} value={id}>{PICKUP_LABELS[id]}</option>)}
               </select>
             )}
           </section>

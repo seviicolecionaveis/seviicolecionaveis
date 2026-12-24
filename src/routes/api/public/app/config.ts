@@ -11,13 +11,13 @@ export const Route = createFileRoute("/api/public/app/config")({
           const { PIX_DISCOUNT_PERCENT } = await import("@/utils/payments.server");
           const hd = await import("@/lib/hand-delivery");
           const { HAND_DELIVERY_PIX_KEY, STORE_WHATSAPP } = await import("@/lib/scheduling");
-          const { ACTIVE_PICKUP_POINTS, ACTIVE_PICKUP_LABEL } = await import("@/lib/pickup-points");
+          const { activePickupPoints, PICKUP_LABELS } = await import("@/lib/pickup-points");
           return {
             mercadoPagoPublicKey: getMercadoPagoPublicKeyServer(),
             pixDiscountPercent: PIX_DISCOUNT_PERCENT,
-            pickupPoints: ACTIVE_PICKUP_POINTS.map((id) => ({
+            pickupPoints: activePickupPoints().map((id) => ({
               id,
-              label: ACTIVE_PICKUP_LABEL,
+              label: PICKUP_LABELS[id],
             })),
             handDelivery: {
               aracajuFeeCents: hd.HAND_DELIVERY_FEE_ARACAJU_CENTS,
