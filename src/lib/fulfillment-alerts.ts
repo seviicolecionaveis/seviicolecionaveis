@@ -69,7 +69,7 @@ export function clientEmailSubject(action: FulfillmentAction, modality: Modality
 /** Retries: 3 tentativas com espera crescente (ms antes de cada nova tentativa). */
 export const EMAIL_RETRY_DELAYS_MS = [0, 1500, 4000];
 
-export type DateRange = "all" | "today" | "tomorrow" | "week" | "custom";
+export type DateRange = "all" | "today" | "tomorrow" | "week" | "day" | "custom";
 
 const TZ = "America/Fortaleza";
 function ymd(d: Date): string {
@@ -88,6 +88,7 @@ export function matchesScheduleRange(
   if (range === "today") return day === today;
   if (range === "tomorrow") return day === plus(1);
   if (range === "week") return day >= today && day <= plus(6);
+  if (range === "day") return !from || day === from;
   if (range === "custom") return (!from || day >= from) && (!to || day <= to);
   return true;
 }

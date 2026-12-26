@@ -1,5 +1,11 @@
 import { useEffect, useState } from "react";
+import { format } from "date-fns";
+import { ptBR } from "date-fns/locale";
+import { CalendarIcon } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { Button } from "@/components/ui/button";
+import { Calendar } from "@/components/ui/calendar";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { isHandDeliveryFeePaid } from "@/lib/hand-delivery";
 import { MODALITIES, MODALITY_LABELS, matchesScheduleRange, formatScheduleShort, type DateRange, type Modality } from "@/lib/fulfillment-alerts";
 
@@ -43,12 +49,14 @@ export function ModalityBadge({ modality, scheduledAt, unread }: { modality: Mod
 
 export function FulfillmentFilters({ value, onChange, count }: { value: FulfillmentFilterState; onChange: (v: FulfillmentFilterState) => void; count: number }) {
   const [events, setEvents] = useState<Array<{ id: string; name: string }>>([]);
+  const [calendarOpen, setCalendarOpen] = useState(false);
   useEffect(() => {
     supabase.from("events").select("id, name").order("start_date", { ascending: false }).limit(100)
       .then(({ data }) => setEvents((data ?? []) as any));
   }, []);
   const set = (p: Partial<FulfillmentFilterState>) => onChange({ ...value, ...p });
   const sel = "rounded-md border border-border bg-background px-2 py-1 text-xs";
+  const selectedDay = value.from ? new Date(`${value.from}T12:00:00`) : undefined;
   return (
     <div className="rounded-lg border border-border bg-card p-3 flex flex-wrap items-center gap-3 text-xs">
       <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Retirada/envio</p>
@@ -69,13 +77,47 @@ export function FulfillmentFilters({ value, onChange, count }: { value: Fulfillm
           <option value="paid">Pago</option>
         </select>
       )}
-      <select className={sel} value={value.range} onChange={(e) => set({ range: e.target.value as DateRange })} aria-label="Data do agendamento">
+      <select
+        className={sel}
+        value={value.range}
+        onChange={(e) => {
+          const range = e.target.value as DateRange;
+          set({ range });
+          setCalendarOpen(range === "day");
+        }}
+        aria-label="Data do agendamento"
+      >
         <option value="all">Qualquer data</option>
         <option value="today">Hoje</option>
         <option value="tomorrow">Amanhã</option>
         <option value="week">Esta semana</option>
+        <option value="day">Escolher no calendário...</option>
         <option value="custom">Intervalo...</option>
       </select>
+      {value.range === "day" && (
+        <Popover open={calendarOpen} onOpenChange={setCalendarOpen}>
+          <PopoverTrigger asChild>
+            <Button type="button" variant="outline" size="sm" className="justify-start text-left font-normal" aria-label="Escolher data no calendário">
+              <CalendarIcon />
+              {selectedDay ? format(selectedDay, "dd/MM/yyyy") : "Escolher data"}
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent className="w-auto p-0" align="start">
+            <Calendar
+              mode="single"
+              locale={ptBR}
+              selected={selectedDay}
+              onSelect={(date) => {
+                set({ range: "day", from: date ? format(date, "yyyy-MM-dd") : "", to: "" });
+                setCalendarOpen(false);
+              }}
+              captionLayout="dropdown"
+              initialFocus
+              className="p-3 pointer-events-auto"
+            />
+          </PopoverContent>
+        </Popover>
+      )}
       {value.range === "custom" && (
         <>
           <input type="date" className={sel} value={value.from} onChange={(e) => set({ from: e.target.value })} aria-label="De" />

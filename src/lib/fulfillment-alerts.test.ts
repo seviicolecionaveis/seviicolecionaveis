@@ -27,6 +27,13 @@ describe("fulfillment alerts", () => {
     expect(matchesScheduleRange("2026-10-23T13:00:00Z", "tomorrow", now)).toBe(true);
     expect(matchesScheduleRange("2026-10-30T13:00:00Z", "week", now)).toBe(false);
   });
+  it("filters the exact calendar day in Fortaleza", () => {
+    const now = new Date("2026-12-26T15:00:00Z");
+    expect(matchesScheduleRange("2026-12-27T02:00:00Z", "day", now, "2026-12-26")).toBe(true); // 23h dia 26
+    expect(matchesScheduleRange("2026-12-26T14:00:00Z", "day", now, "2026-12-26")).toBe(true);
+    expect(matchesScheduleRange("2026-12-27T03:00:00Z", "day", now, "2026-12-26")).toBe(false);
+    expect(matchesScheduleRange(null, "day", now, "2026-12-26")).toBe(false);
+  });
   it("client subjects", () => {
     expect(clientEmailSubject("defined", "pickup")).toBe("Sua retirada foi confirmada");
     expect(clientEmailSubject("changed", "event")).toBe("Sua retirada foi alterada");
