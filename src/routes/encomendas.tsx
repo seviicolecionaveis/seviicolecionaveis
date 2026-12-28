@@ -18,7 +18,8 @@ import {
 } from "@/components/ui/select";
 import { japaneseSetsOptions, japaneseCardsOptions } from "@/lib/japanese-catalog";
 import {
-  QUOTE_FINISHES,
+  QUOTE_SORTS,
+  quoteSort,
   QUOTE_CATEGORIES,
   QUOTE_LIMIT,
   QUOTE_PAGE_SIZES,
@@ -30,7 +31,7 @@ const searchSchema = z.object({
   set: z.string().optional(),
   q: z.string().optional(),
   category: z.string().optional(),
-  finish: z.string().optional(),
+  sort: z.string().optional(),
   page: z.number().default(1).catch(1),
   per: z.number().optional().catch(undefined),
 });
@@ -42,6 +43,7 @@ export const Route = createFileRoute("/encomendas")({
     category: search.category,
     page: search.page,
     per: search.per,
+    sort: search.sort,
   }),
   loader: async ({ context, deps }) => {
     await Promise.all([
@@ -96,8 +98,8 @@ function EncomendasPage() {
   const { data: sets } = useSuspenseQuery(japaneseSetsOptions());
   const { data: catalog } = useSuspenseQuery(japaneseCardsOptions(search));
   const per = quotePageSize(search.per);
+  const sort = quoteSort(search.sort);
   const [selection, setSelection] = useState<QuoteSelection[]>([]);
-  const [finishes, setFinishes] = useState<Record<string, string>>({});
   const [name, setName] = useState("");
   const [whatsapp, setWhatsapp] = useState("");
   const [trap, setTrap] = useState("");
@@ -118,10 +120,8 @@ function EncomendasPage() {
       toast.error("Você pode selecionar até 10 cartas por cotação.");
       return;
     }
-    const finish =
-      QUOTE_FINISHES.find((f) => f === (finishes[card.id] ?? search.finish)) ?? "Normal";
-    if (selection.some((i) => i.cardId === card.id && i.finish === finish)) {
-      toast.info("Esta carta e acabamento já estão na cotação.");
+    if (selection.some((i) => i.cardId === card.id)) {
+      toast.info("Esta carta já está na cotação.");
       return;
     }
     setSelection([
@@ -129,7 +129,6 @@ function EncomendasPage() {
       {
         cardId: card.id,
         setId: search.set ?? "",
-        finish,
         name: card.name,
         number: card.localId,
         setName: catalog.setName,
@@ -217,28 +216,21 @@ function EncomendasPage() {
                   </Select>
                 </label>
                 <label className="text-sm space-y-1">
-                  Acabamento desejado
-                  <Select
-                    value={search.finish ?? "Normal"}
-                    onValueChange={(v) => update({ finish: v })}
-                  >
-                    <SelectTrigger aria-label="Acabamento desejado">
+                  Ordenar por
+                  <Select value={sort} onValueChange={(v) => update({ sort: v })}>
+                    <SelectTrigger aria-label="Ordenar por">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      {QUOTE_FINISHES.map((f) => (
-                        <SelectItem key={f} value={f}>
-                          {f}
+                      {Object.entries(QUOTE_SORTS).map(([key, label]) => (
+                        <SelectItem key={key} value={key}>
+                          {label}
                         </SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
                 </label>
               </div>
-              <p className="text-xs text-muted-foreground">
-                O acabamento é uma preferência para cotação; a disponibilidade será confirmada pela
-                loja.
-              </p>
             </div>
             {!search.set ? (
               <div className="rounded-xl border border-dashed border-border p-12 text-center mt-5">
@@ -290,24 +282,6 @@ function EncomendasPage() {
                       <p className="text-xs text-muted-foreground">
                         {search.set} · #{card.localId}
                       </p>
-                      <Select
-                        value={finishes[card.id] ?? search.finish ?? "Normal"}
-                        onValueChange={(v) => setFinishes({ ...finishes, [card.id]: v })}
-                      >
-                        <SelectTrigger
-                          aria-label={`Acabamento de ${card.name}`}
-                          className="text-xs"
-                        >
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {QUOTE_FINISHES.map((f) => (
-                            <SelectItem key={f} value={f}>
-                              {f}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
                       <Button
                         className="w-full h-auto whitespace-normal text-xs"
                         onClick={() => add(card)}
@@ -356,19 +330,19 @@ function EncomendasPage() {
             <ul className="space-y-3">
               {selection.map((i) => (
                 <li
-                  key={`${i.cardId}:${i.finish}`}
+                  key={i.cardId}
                   className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 border-b border-border pb-3"
                 >
                   <div className="text-sm min-w-0">
                     <p className="font-semibold">{i.name}</p>
                     <p className="text-xs text-muted-foreground">
-                      {i.setId} #{i.number} · {i.finish}
+                      {i.setId} #{i.number}
                     </p>
                   </div>
                   <Button
                     size="icon"
                     variant="ghost"
-                    aria-label={`Remover ${i.name} ${i.finish}`}
+                    aria-label={`Remover ${i.name}`}
                     onClick={() => setSelection(selection.filter((x) => x !== i))}
                   >
                     <Trash2 className="size-4" />
@@ -393,11 +367,7 @@ function EncomendasPage() {
                     name,
                     whatsapp,
                     trap,
-                    items: selection.map(({ cardId, setId, finish }) => ({
-                      cardId,
-                      setId,
-                      finish,
-                    })),
+                    items: selection.map(({ cardId, setId }) => ({ cardId, setId })),
                   },
                 });
               }}

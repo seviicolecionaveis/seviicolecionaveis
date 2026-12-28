@@ -144,7 +144,7 @@ function QuotePage() {
                     <div className="min-w-0">
                       <h2 className="font-semibold">{i.card_name}</h2>
                       <p className="text-sm text-muted-foreground">
-                        {i.set_id} · #{i.card_number} · {i.finish}
+                        {i.set_id} · #{i.card_number}
                       </p>
                       <p className="font-semibold mt-2">
                         {i.unavailable
@@ -158,7 +158,7 @@ function QuotePage() {
                       <input
                         type="checkbox"
                         className="size-5 accent-primary"
-                        aria-label={`Selecionar ${i.card_name} ${i.finish}`}
+                        aria-label={`Selecionar ${i.card_name}`}
                         checked={ids.includes(i.id)}
                         disabled={
                           status !== "quoted" ||

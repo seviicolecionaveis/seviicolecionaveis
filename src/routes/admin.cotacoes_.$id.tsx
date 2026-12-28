@@ -154,7 +154,7 @@ function QuoteEditor() {
                 {i.set_id} — {i.set_name}
               </p>
               <p className="text-sm text-muted-foreground">
-                #{i.card_number} · {i.finish} · Japonês
+                #{i.card_number} · Japonês
               </p>
               {i.selected && <p className="text-xs font-semibold mt-2">Selecionada pelo cliente</p>}
             </div>
@@ -162,7 +162,7 @@ function QuoteEditor() {
               <label className="text-sm">
                 Valor (R$)
                 <Input
-                  aria-label={`Preço de ${i.card_name} ${i.finish}`}
+                  aria-label={`Preço de ${i.card_name}`}
                   type="text"
                   inputMode="decimal"
                   disabled={!editable || values[i.id]?.unavailable}
@@ -182,7 +182,7 @@ function QuoteEditor() {
                 <input
                   type="checkbox"
                   className="accent-primary"
-                  aria-label={`Indisponível ${i.card_name} ${i.finish}`}
+                  aria-label={`Indisponível ${i.card_name}`}
                   checked={values[i.id]?.unavailable ?? false}
                   disabled={!editable}
                   onChange={(e) =>

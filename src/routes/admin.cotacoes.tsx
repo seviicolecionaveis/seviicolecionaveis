@@ -56,7 +56,7 @@ function QuotesPage() {
       qc.setQueryData(["japanese-sets"], sets);
       qc.invalidateQueries({ queryKey: ["japanese-cards"] });
       toast.success(
-        `${sets.length} coleções de Sun & Moon em diante disponíveis. ${names.added} nomes em inglês adicionados.` +
+        `${sets.length} coleções de Sun & Moon em diante disponíveis. ${names.sets} nomes de coleções e ${names.added} nomes de cartas em inglês adicionados.` +
           (names.remaining ? ` Clique de novo para traduzir mais ${names.remaining} coleções.` : ""),
       );
     },

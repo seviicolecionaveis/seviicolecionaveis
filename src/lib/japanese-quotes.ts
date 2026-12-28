@@ -1,7 +1,6 @@
 import { z } from "zod";
 import { Constants } from "@/integrations/supabase/types";
 export const QUOTE_LIMIT = 10;
-export const QUOTE_FINISHES = Constants.public.Enums.card_finish;
 export const QUOTE_CATEGORIES = Constants.public.Enums.card_category;
 export const quoteRequestSchema = z
   .object({
@@ -22,15 +21,14 @@ export const quoteRequestSchema = z
             .string()
             .regex(/^[A-Za-z0-9+-]+$/)
             .max(50),
-          finish: z.enum(QUOTE_FINISHES),
         }),
       )
       .min(1)
       .max(QUOTE_LIMIT),
   })
   .refine(
-    (v) => new Set(v.items.map((i) => `${i.cardId}:${i.finish}`)).size === v.items.length,
-    "Não repita a mesma carta e acabamento.",
+    (v) => new Set(v.items.map((i) => i.cardId)).size === v.items.length,
+    "Não repita a mesma carta.",
   );
 export type QuoteSelection = z.infer<typeof quoteRequestSchema>["items"][number] & {
   name: string;
@@ -48,6 +46,19 @@ export type JapaneseCard = {
   image: string | null;
 };
 export const QUOTE_PAGE_SIZES = [24, 60, 120, 240, 500] as const;
+export const QUOTE_SORTS = { number: "Numeração", name: "Ordem alfabética (A–Z)" } as const;
+export type QuoteSort = keyof typeof QUOTE_SORTS;
+export const quoteSort = (v: unknown): QuoteSort => (v === "name" ? "name" : "number");
+/** Ordena o catálogo por numeração (ordem natural) ou pelo nome exibido. */
+export function sortQuoteCards<T extends { name: string; localId: string }>(cards: T[], sort: QuoteSort) {
+  const by = (a: string, b: string) =>
+    a.localeCompare(b, "en", { numeric: true, sensitivity: "base" });
+  return [...cards].sort((a, b) =>
+    sort === "name"
+      ? by(a.name, b.name) || by(a.localId, b.localId)
+      : by(a.localId, b.localId) || by(a.name, b.name),
+  );
+}
 export const quotePageSize = (n: unknown) => QUOTE_PAGE_SIZES.find((v) => v === n) ?? 24;
 /** Lê número → nome em inglês da lista traduzida de uma coleção japonesa no Limitless. */
 export function parseLimitlessNames(html: string) {
@@ -112,7 +123,7 @@ export function selectedQuoteTotal(items: QuoteItem[], ids: string[]) {
     .reduce((t, i) => t + (i.price_cents ?? 0), 0);
 }
 export function quoteMessage(q: Quote, url: string) {
-  return `Sevii Colecionáveis — Cotação #${quoteCode(q.id)}\nOlá, ${q.customer_name}!\n\n${q.items.map((i) => `${i.card_name} · ${i.set_id} #${i.card_number} · ${i.finish}: ${i.unavailable ? "Indisponível" : i.price_cents === null ? "Preço pendente" : quoteMoney(i.price_cents)}`).join("\n")}\n\nTotal das cartas disponíveis: ${quoteMoney(
+  return `Sevii Colecionáveis — Cotação #${quoteCode(q.id)}\nOlá, ${q.customer_name}!\n\n${q.items.map((i) => `${i.card_name} · ${i.set_id} #${i.card_number}: ${i.unavailable ? "Indisponível" : i.price_cents === null ? "Preço pendente" : quoteMoney(i.price_cents)}`).join("\n")}\n\nTotal das cartas disponíveis: ${quoteMoney(
     selectedQuoteTotal(
       q.items,
       q.items.map((i) => i.id),

@@ -18,6 +18,7 @@ export const getJapaneseCards = createServerFn({ method: "GET" })
         category: z.enum(QUOTE_CATEGORIES).optional(),
         page: z.number().int().min(1).max(100).optional(),
         per: z.number().int().optional(),
+        sort: z.string().max(20).optional(),
       })
       .parse(v),
   )

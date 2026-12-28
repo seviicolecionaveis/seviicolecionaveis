@@ -4,6 +4,8 @@ import {
   limitlessNumber,
   parseLimitlessNames,
   quotePageSize,
+  quoteSort,
+  sortQuoteCards,
   tcgdexCardBase,
   tcgdexImageUrl,
   type JapaneseCard,
@@ -23,10 +25,42 @@ export async function tcgdex(path: string): Promise<unknown> {
   return r.json();
 }
 export async function japaneseSets(): Promise<JapaneseSet[]> {
+  const [sets, names] = await Promise.all([japaneseSetsRaw(), setNames()]);
+  return sets.map((s) => ({ id: s.id, name: names.get(s.id) ?? s.name }));
+}
+/** Coleções da TCGdex de Sun & Moon em diante, com o nome original em japonês. */
+export async function japaneseSetsRaw(): Promise<JapaneseSet[]> {
   const sets = z.array(z.object({ id: z.string(), name: z.string() })).parse(await tcgdex("sets"));
   const start = sets.findIndex((s) => s.id === "SM0");
   if (start < 0) throw new Error("Não foi possível identificar o início de Sun & Moon.");
   return sets.slice(start);
+}
+/** Nomes em inglês das coleções guardados no site; vazio quando a leitura falha. */
+async function setNames(id?: string) {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const query = supabaseAdmin.from("japanese_set_names").select("set_id,name_en");
+  const { data } = await (id ? query.eq("set_id", id) : query.order("set_id").limit(1000));
+  return new Map((data ?? []).map((r) => [r.set_id, r.name_en]));
+}
+/** Código da coleção → nome em inglês, lido da lista de coleções japonesas do Limitless. */
+export async function limitlessSetNames() {
+  const names = new Map<string, string>();
+  try {
+    const r = await fetch("https://limitlesstcg.com/cards/jp", {
+      headers: { "User-Agent": "Mozilla/5.0 (SeviiColecionaveis)" },
+      signal: AbortSignal.timeout(10000),
+    });
+    if (!r.ok) return names;
+    const row =
+      /<td><a href="\/cards\/jp\/([^"]+)"><img class="set"[^>]*>\s*([^<]*?)\s*<span class="code annotation">/g;
+    for (const m of (await r.text()).matchAll(row)) {
+      const name = (m[2] ?? "").replace(/&#0?39;/g, "'").replace(/&amp;/g, "&").trim();
+      if (m[1] && name) names.set(m[1].toLowerCase(), name);
+    }
+  } catch {
+    // sem nomes novos nesta tentativa
+  }
+  return names;
 }
 export async function japaneseSet(id: string) {
   const d = z
@@ -39,10 +73,11 @@ export async function japaneseSet(id: string) {
     })
     .parse(await tcgdex(`sets/${encodeURIComponent(id)}`));
   if (d.releaseDate < "2016-11-18") throw new Error("Escolha uma coleção a partir de Sun & Moon.");
-  const names = await englishNames(d.id, d.cards);
+  const [names, sets] = await Promise.all([englishNames(d.id, d.cards), setNames(d.id)]);
   // A API omite `image` em várias coleções cujas artes existem no CDN: monta o endereço pela série.
   return {
     ...d,
+    name: sets.get(d.id) ?? d.name,
     cards: d.cards.map((c) => ({
       id: c.id,
       localId: c.localId,
@@ -135,6 +170,7 @@ export async function catalogPage(input: {
   category?: string;
   page?: number;
   per?: number;
+  sort?: string;
 }) {
   if (!input.set) return { cards: [] as JapaneseCard[], total: 0, setName: "" };
   const set = await japaneseSet(input.set);
@@ -151,6 +187,7 @@ export async function catalogPage(input: {
     const ids = new Set(await categoryIds(input.set, input.category));
     cards = cards.filter((c) => ids.has(c.id));
   }
+  cards = sortQuoteCards(cards, quoteSort(input.sort));
   const page = Math.max(1, input.page ?? 1);
   const per = quotePageSize(input.per);
   return {

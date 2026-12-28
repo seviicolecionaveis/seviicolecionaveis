@@ -10,7 +10,14 @@ import {
   tcgdexImageUrl,
   type Quote,
 } from "./japanese-quotes";
-import { japaneseSet, japaneseSets, limitlessNames, storedCardImage, tcgdex } from "./japanese-catalog.server";
+import {
+  japaneseSet,
+  japaneseSetsRaw,
+  limitlessNames,
+  limitlessSetNames,
+  storedCardImage,
+  tcgdex,
+} from "./japanese-catalog.server";
 type Caller = { supabase: SupabaseClient<Database>; userId: string };
 async function checkAdmin(c: Caller) {
   const { data, error } = await c.supabase.rpc("has_role", { _user_id: c.userId, _role: "admin" });
@@ -51,7 +58,7 @@ export async function submitQuote(input: z.infer<typeof quoteRequestSchema>) {
       set_name: set.name,
       card_number: card.localId,
       image_url: await storedCardImage(set.serie.id, set.id, card.localId),
-      finish: i.finish,
+      finish: "Normal",
       category: categories[detail.category ?? ""] ?? null,
     });
   }
@@ -154,7 +161,31 @@ export async function syncJapaneseNames(c: Caller) {
     for (const r of data) known.add(r.set_id);
     from += data.length;
   }
-  const pending = (await japaneseSets()).filter((s) => !known.has(s.id));
+  const all = await japaneseSetsRaw();
+  // Nomes das coleções: guarda os que ainda faltam, a partir da lista do Limitless.
+  const { data: named, error: namedError } = await supabaseAdmin
+    .from("japanese_set_names")
+    .select("set_id")
+    .limit(1000);
+  if (namedError) throw new Error("Não foi possível ler os nomes das coleções.");
+  const hasName = new Set(named.map((r) => r.set_id));
+  const unnamed = all.filter((s) => !hasName.has(s.id));
+  let sets = 0;
+  if (unnamed.length) {
+    const english = await limitlessSetNames();
+    const rows = unnamed.flatMap((s) => {
+      const name_en = english.get(s.id.replace(/[^A-Za-z0-9]/g, "").toLowerCase());
+      return name_en ? [{ set_id: s.id, name_ja: s.name, name_en }] : [];
+    });
+    if (rows.length) {
+      const { error } = await supabaseAdmin
+        .from("japanese_set_names")
+        .upsert(rows, { onConflict: "set_id", ignoreDuplicates: true });
+      if (error) throw new Error("Não foi possível guardar os nomes das coleções.");
+      sets = rows.length;
+    }
+  }
+  const pending = all.filter((s) => !known.has(s.id));
   // Coleções ainda sem cartas na TCGdex continuam pendentes; por isso todas são revistas a cada clique.
   const batch = pending.slice(0, 45);
   let added = 0;
@@ -183,7 +214,7 @@ export async function syncJapaneseNames(c: Caller) {
         added += rows.length;
       }),
     );
-  return { added, remaining: Math.max(0, pending.length - batch.length) };
+  return { added, sets, remaining: Math.max(0, pending.length - batch.length) };
 }
 /** Corrige endereços de imagem já gravados: garante o sufixo e procura a arte das cartas sem imagem. */
 export async function refreshQuoteImages(c: Caller) {

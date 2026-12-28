@@ -9,6 +9,8 @@ import {
   limitlessNumber,
   parseLimitlessNames,
   quotePageSize,
+  quoteSort,
+  sortQuoteCards,
   tcgdexCardBase,
   tcgdexImageUrl,
   quotePaymentAllowed,
@@ -138,6 +140,20 @@ describe("Japanese quotations", () => {
     expect(quotePageSize(500)).toBe(500);
     expect(quotePageSize(501)).toBe(24);
     expect(quotePageSize(undefined)).toBe(24);
+  });
+  it("sorts the catalog by number or alphabetically", () => {
+    const cards = [
+      { name: "Venusaur ex", localId: "003" },
+      { name: "Bulbasaur", localId: "010" },
+      { name: "abra", localId: "002" },
+    ];
+    expect(sortQuoteCards(cards, "number").map((c) => c.localId)).toEqual(["002", "003", "010"]);
+    expect(sortQuoteCards(cards, "name").map((c) => c.name)).toEqual([
+      "abra",
+      "Bulbasaur",
+      "Venusaur ex",
+    ]);
+    expect(quoteSort("qualquer")).toBe("number");
   });
   it("WhatsApp total excludes unavailable cards", () => {
     const q: Quote = {
