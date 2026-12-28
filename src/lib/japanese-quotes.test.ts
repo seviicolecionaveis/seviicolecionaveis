@@ -6,6 +6,7 @@ import {
   selectedQuoteTotal,
   quoteMessage,
   allSetsQuery,
+  fullCardNumber,
   cardImageCandidates,
   limitlessNumber,
   parseLimitlessNames,
@@ -32,6 +33,16 @@ const item = (id: string, price: number | null, unavailable = false): QuoteItem 
   selected: false,
 });
 describe("Japanese quotations", () => {
+  it("shows each collection's printed denominator, including secret cards", () => {
+    expect(fullCardNumber("001", 100)).toBe("001/100");
+    expect(fullCardNumber("001", 60)).toBe("001/060");
+    expect(fullCardNumber("073", 60)).toBe("073/060");
+    expect(fullCardNumber("001", 165)).toBe("001/165");
+    expect(fullCardNumber("001", 0)).toBe("001");
+    expect(fullCardNumber("001")).toBe("001");
+    expect(fullCardNumber("PSY", 60)).toBe("PSY");
+    expect(fullCardNumber("001/100", 100)).toBe("001/100");
+  });
   it("keeps a rejected payment attempt retryable within the quote validity only", () => {
     const q = { status: "quoted", expires_at: "2026-12-29T20:00:00Z" };
     expect(keepQuoteOrderOpen("quote", q, Date.parse("2026-12-29T19:00:00Z"))).toBe(true);

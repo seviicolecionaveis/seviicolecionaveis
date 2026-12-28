@@ -20,6 +20,7 @@ import { japaneseSetsOptions, japaneseCardsOptions } from "@/lib/japanese-catalo
 import {
   ALL_SETS,
   allSetsQuery,
+  fullCardNumber,
   QUOTE_SORTS,
   quoteSort,
   QUOTE_CATEGORIES,
@@ -135,7 +136,7 @@ function EncomendasPage() {
         cardId: card.id,
         setId: card.setId,
         name: card.name,
-        number: card.localId,
+        number: fullCardNumber(card.localId, card.officialCount),
         setName: card.setName,
         image: card.image,
       },
@@ -279,7 +280,7 @@ function EncomendasPage() {
                       />
                       <h2 className="text-sm font-semibold break-words">{card.name}</h2>
                       <p className="text-xs font-medium text-muted-foreground">
-                        #{card.localId}
+                        #{fullCardNumber(card.localId, card.officialCount)}
                       </p>
                       <p className="text-xs text-muted-foreground">
                         {card.setId}

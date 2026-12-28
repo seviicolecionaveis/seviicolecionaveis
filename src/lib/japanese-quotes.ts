@@ -36,19 +36,26 @@ export type QuoteSelection = z.infer<typeof quoteRequestSchema>["items"][number]
   setName: string;
   image: string | null;
 };
-export type JapaneseSet = { id: string; name: string };
+export type JapaneseSet = { id: string; name: string; officialCount?: number };
 export type JapaneseCard = {
   id: string;
   /** Nome ocidental (inglês) quando conhecido; senão o nome japonês. */
   name: string;
   nameJa: string;
   localId: string;
+  officialCount?: number;
   image: string | null;
   setId: string;
   setName: string;
 };
 /** Valor do filtro de coleção que busca em todas as coleções de uma vez. */
 export const ALL_SETS = "all";
+/** Usa o total impresso, não a quantidade de variantes ou cartas secretas. */
+export function fullCardNumber(localId: string, officialCount?: number) {
+  if (localId.includes("/") || !/^\d+$/.test(localId) || !officialCount || officialCount < 1)
+    return localId;
+  return `${localId}/${String(officialCount).padStart(localId.length, "0")}`;
+}
 /** Texto mínimo para buscar em todas as coleções, sem caracteres que alteram o filtro. */
 export function allSetsQuery(q: string | undefined) {
   const clean = (q ?? "").replace(/[%_,()*\\"]/g, " ").replace(/\s+/g, " ").trim().slice(0, 60);

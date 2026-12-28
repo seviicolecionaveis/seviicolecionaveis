@@ -28,11 +28,15 @@ export async function tcgdex(path: string): Promise<unknown> {
 }
 export async function japaneseSets(): Promise<JapaneseSet[]> {
   const [sets, names] = await Promise.all([japaneseSetsRaw(), setNames()]);
-  return sets.map((s) => ({ id: s.id, name: names.get(s.id) ?? s.name }));
+  return sets.map((s) => ({ ...s, name: names.get(s.id) ?? s.name }));
 }
 /** Coleções da TCGdex de Sun & Moon em diante, com o nome original em japonês. */
 export async function japaneseSetsRaw(): Promise<JapaneseSet[]> {
-  const sets = z.array(z.object({ id: z.string(), name: z.string() })).parse(await tcgdex("sets"));
+  const raw = z.array(z.object({
+    id: z.string(), name: z.string(),
+    cardCount: z.object({ official: z.number() }).optional(),
+  })).parse(await tcgdex("sets"));
+  const sets = raw.map((s) => ({ id: s.id, name: s.name, officialCount: s.cardCount?.official ?? 0 }));
   const start = sets.findIndex((s) => s.id === "SM0");
   if (start < 0) throw new Error("Não foi possível identificar o início de Sun & Moon.");
   return sets.slice(start);
@@ -71,6 +75,7 @@ export async function japaneseSet(id: string) {
       name: z.string(),
       releaseDate: z.string(),
       serie: z.object({ id: z.string() }),
+      cardCount: z.object({ official: z.number() }).optional(),
       cards: z.array(brief),
     })
     .parse(await tcgdex(`sets/${encodeURIComponent(id)}`));
@@ -83,6 +88,7 @@ export async function japaneseSet(id: string) {
     cards: d.cards.map((c) => ({
       id: c.id,
       localId: c.localId,
+      officialCount: d.cardCount?.official ?? 0,
       name: names.get(c.localId) ?? c.name,
       nameJa: c.name,
       setId: d.id,
@@ -187,18 +193,20 @@ async function searchAllSets(input: { q?: string; page?: number; per?: number; s
       : base.order("set_id").order("local_id");
   const [{ data, count, error }, sets] = await Promise.all([
     ordered.range((page - 1) * per, page * per - 1),
-    setNames(),
+    japaneseSets(),
   ]);
   if (error) throw new Error("Não foi possível buscar em todas as coleções. Tente novamente.");
+  const byId = new Map(sets.map((s) => [s.id, s]));
   return {
     cards: data.map((r) => ({
       id: `${r.set_id}-${r.local_id}`,
       name: r.name_en,
       nameJa: r.name_ja,
       localId: r.local_id,
+      officialCount: byId.get(r.set_id)?.officialCount ?? 0,
       image: null,
       setId: r.set_id,
-      setName: sets.get(r.set_id) ?? r.set_id,
+      setName: byId.get(r.set_id)?.name ?? r.set_id,
     })),
     total: count ?? data.length,
     setName,
