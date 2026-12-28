@@ -40,7 +40,7 @@ const searchSchema = z.object({
 export const Route = createFileRoute("/encomendas")({
   validateSearch: searchSchema,
   loaderDeps: ({ search }) => ({
-    set: search.set,
+    set: search.set ?? ALL_SETS,
     q: search.q,
     category: search.category,
     page: search.page,
@@ -98,10 +98,12 @@ function EncomendasPage() {
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
   const { data: sets } = useSuspenseQuery(japaneseSetsOptions());
-  const { data: catalog } = useSuspenseQuery(japaneseCardsOptions(search));
+  const { data: catalog } = useSuspenseQuery(
+    japaneseCardsOptions({ ...search, set: search.set ?? ALL_SETS }),
+  );
   const per = quotePageSize(search.per);
   const sort = quoteSort(search.sort);
-  const allSets = search.set === ALL_SETS;
+  const allSets = !search.set || search.set === ALL_SETS;
   const [selection, setSelection] = useState<QuoteSelection[]>([]);
   const [name, setName] = useState("");
   const [whatsapp, setWhatsapp] = useState("");
@@ -162,7 +164,7 @@ function EncomendasPage() {
               <div className="grid gap-3 sm:grid-cols-2">
                 <label className="space-y-1 text-sm font-medium">
                   Coleção japonesa
-                  <Select value={search.set ?? ""} onValueChange={(v) => update({ set: v })}>
+                  <Select value={search.set ?? ALL_SETS} onValueChange={(v) => update({ set: v })}>
                     <SelectTrigger aria-label="Coleção japonesa">
                       <SelectValue placeholder="Escolha uma coleção" />
                     </SelectTrigger>
@@ -243,15 +245,6 @@ function EncomendasPage() {
                 <h2 className="font-semibold">Digite o nome para buscar em todas as coleções</h2>
                 <p className="text-sm text-muted-foreground">
                   Escreva pelo menos 2 letras do nome do Pokémon ou da carta e toque em Buscar.
-                </p>
-              </div>
-            ) : !search.set ? (
-              <div className="rounded-xl border border-dashed border-border p-12 text-center mt-5">
-                <PackageSearch className="mx-auto size-10 text-muted-foreground mb-3" />
-                <h2 className="font-semibold">Escolha uma coleção para começar</h2>
-                <p className="text-sm text-muted-foreground">
-                  Para ver um Pokémon em todas as coleções, escolha “Todas as coleções” e busque
-                  pelo nome.
                 </p>
               </div>
             ) : (
