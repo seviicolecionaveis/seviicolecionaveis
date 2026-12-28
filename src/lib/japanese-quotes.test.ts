@@ -106,7 +106,7 @@ describe("Japanese quotations", () => {
     );
     expect(tcgdexCardBase("SM", "SM1S", "001")).toBe("https://assets.tcgdex.net/ja/SM/SM1S/001");
   });
-  it("tries TCGdex first, then Limitless, and nothing when no source is known", () => {
+  it("tries Limitless first, then TCGdex, and nothing when no source is known", () => {
     expect(
       cardImageCandidates({
         src: "https://assets.tcgdex.net/ja/SM/SM1S/001/high.webp",
@@ -114,9 +114,9 @@ describe("Japanese quotations", () => {
         number: "001",
       }),
     ).toEqual([
+      "https://limitlesstcg.nyc3.cdn.digitaloceanspaces.com/tpc/SM1S/SM1S_1_R_JP_SM.png",
       "https://assets.tcgdex.net/ja/SM/SM1S/001/low.webp",
       "https://assets.tcgdex.net/ja/SM/SM1S/001/high.png",
-      "https://limitlesstcg.nyc3.cdn.digitaloceanspaces.com/tpc/SM1S/SM1S_1_R_JP_SM.png",
     ]);
     expect(cardImageCandidates({ src: null, setId: "SV-P", number: "012", quality: "high" })).toEqual([
       "https://limitlesstcg.nyc3.cdn.digitaloceanspaces.com/tpc/SVP/SVP_12_R_JP_LG.png",

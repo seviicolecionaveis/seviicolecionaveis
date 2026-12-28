@@ -47,13 +47,12 @@ async function imageExists(url: string) {
     return null;
   }
 }
-/** Endereço a gravar na cotação: TCGdex em alta, senão Limitless; nulo quando nenhuma fonte tem a arte. */
+/** Endereço a gravar na cotação: Limitless primeiro, senão TCGdex em alta; nulo quando nenhuma fonte tem a arte. */
 export async function storedCardImage(serieId: string, setId: string, localId: string) {
-  const primary = `${tcgdexCardBase(serieId, setId, localId)}/high.webp`;
-  const found = await imageExists(primary);
-  if (found !== false) return primary;
-  const fallback = limitlessImageUrl(setId, localId, "LG");
-  return fallback && (await imageExists(fallback)) === true ? fallback : null;
+  const limitless = limitlessImageUrl(setId, localId, "LG");
+  if (limitless && (await imageExists(limitless)) === true) return limitless;
+  const tcgdex = `${tcgdexCardBase(serieId, setId, localId)}/high.webp`;
+  return (await imageExists(tcgdex)) === false ? null : tcgdex;
 }
 export async function categoryIds(setId: string, category: string) {
   const map: Record<string, string> = {

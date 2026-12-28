@@ -123,14 +123,16 @@ export function cardImageCandidates(input: {
   const quality = input.quality ?? "low";
   const out: string[] = [];
   const src = input.src?.trim() ?? "";
+  // Limitless primeiro (cobre mais coleções); TCGdex fica como reserva.
+  if (src.startsWith(LIMITLESS_ASSETS)) out.push(src);
+  if (input.setId && input.number) {
+    const limitless = limitlessImageUrl(input.setId, input.number, quality === "low" ? "SM" : "LG");
+    if (limitless) out.push(limitless);
+  }
   if (src.startsWith(TCGDEX_ASSETS)) {
     const base = src.replace(/\/+$/, "").replace(/\/(high|low)\.(webp|png|jpe?g)$/i, "");
     if (IMAGE_FILE.test(base)) out.push(base);
     else out.push(`${base}/${quality}.webp`, `${base}/high.png`);
-  } else if (src.startsWith(LIMITLESS_ASSETS)) out.push(src);
-  if (input.setId && input.number) {
-    const fallback = limitlessImageUrl(input.setId, input.number, quality === "low" ? "SM" : "LG");
-    if (fallback) out.push(fallback);
   }
   return [...new Set(out)];
 }
