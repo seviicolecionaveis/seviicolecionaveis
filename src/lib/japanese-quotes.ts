@@ -39,7 +39,34 @@ export type QuoteSelection = z.infer<typeof quoteRequestSchema>["items"][number]
   image: string | null;
 };
 export type JapaneseSet = { id: string; name: string };
-export type JapaneseCard = { id: string; name: string; localId: string; image: string | null };
+export type JapaneseCard = {
+  id: string;
+  /** Nome ocidental (inglês) quando conhecido; senão o nome japonês. */
+  name: string;
+  nameJa: string;
+  localId: string;
+  image: string | null;
+};
+export const QUOTE_PAGE_SIZES = [24, 60, 120, 240, 500] as const;
+export const quotePageSize = (n: unknown) => QUOTE_PAGE_SIZES.find((v) => v === n) ?? 24;
+/** Lê número → nome em inglês da lista traduzida de uma coleção japonesa no Limitless. */
+export function parseLimitlessNames(html: string) {
+  const names = new Map<string, string>();
+  const row =
+    /<td><a href="\/cards\/jp\/[^"/]+\/([^"?]+)\?translate=en">[^<]*<\/a><\/td>\s*<td><a [^>]*>([^<]*)<\/a><\/td>/g;
+  for (const m of html.matchAll(row)) {
+    const name = (m[2] ?? "")
+      .replace(/&#0?39;|&apos;/g, "'")
+      .replace(/&amp;/g, "&")
+      .replace(/&quot;/g, '"')
+      .trim();
+    if (m[1] && name) names.set(m[1], name);
+  }
+  return names;
+}
+/** Numeração como o Limitless escreve: sem zeros à esquerda. */
+export const limitlessNumber = (localId: string) =>
+  /^\d+$/.test(localId) ? String(Number(localId)) : localId.trim();
 export type QuoteItem = {
   id: string;
   card_id: string;
@@ -109,7 +136,7 @@ export function tcgdexImageUrl(image: unknown, quality: "high" | "low" = "high")
 /** Imagem japonesa no CDN público do Limitless (número sem zeros à esquerda). */
 export function limitlessImageUrl(setId: string, localId: string, size: "SM" | "LG" = "LG") {
   const set = setId.replace(/[^A-Za-z0-9]/g, "");
-  const number = /^\d+$/.test(localId) ? String(Number(localId)) : localId.trim();
+  const number = limitlessNumber(localId);
   if (!set || !/^[A-Za-z0-9]+$/.test(number)) return null;
   return `${LIMITLESS_ASSETS}${set}/${set}_${number}_R_JP_${size}.png`;
 }

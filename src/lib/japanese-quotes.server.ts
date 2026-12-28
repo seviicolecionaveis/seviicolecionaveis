@@ -6,10 +6,11 @@ import {
   quoteRequestSchema,
   quoteCode,
   quotePaymentAllowed,
+  limitlessNumber,
   tcgdexImageUrl,
   type Quote,
 } from "./japanese-quotes";
-import { japaneseSet, storedCardImage, tcgdex } from "./japanese-catalog.server";
+import { japaneseSet, japaneseSets, limitlessNames, storedCardImage, tcgdex } from "./japanese-catalog.server";
 type Caller = { supabase: SupabaseClient<Database>; userId: string };
 async function checkAdmin(c: Caller) {
   const { data, error } = await c.supabase.rpc("has_role", { _user_id: c.userId, _role: "admin" });
@@ -135,6 +136,54 @@ export async function listQuotes(c: Caller, input: { status?: string; page: numb
 export async function adminQuote(c: Caller, id: string) {
   await checkAdmin(c);
   return loadQuote(id);
+}
+/** Guarda no dicionário os nomes em inglês das coleções que ainda não têm nenhum. */
+export async function syncJapaneseNames(c: Caller) {
+  await checkAdmin(c);
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const known = new Set<string>();
+  for (let from = 0; ; ) {
+    const { data, error } = await supabaseAdmin
+      .from("japanese_card_names")
+      .select("set_id")
+      .order("set_id")
+      .order("local_id")
+      .range(from, from + 999);
+    if (error) throw new Error("Não foi possível ler o dicionário de nomes.");
+    if (!data.length) break;
+    for (const r of data) known.add(r.set_id);
+    from += data.length;
+  }
+  const pending = (await japaneseSets()).filter((s) => !known.has(s.id));
+  // Coleções ainda sem cartas na TCGdex continuam pendentes; por isso todas são revistas a cada clique.
+  const batch = pending.slice(0, 45);
+  let added = 0;
+  for (let i = 0; i < batch.length; i += 6)
+    await Promise.all(
+      batch.slice(i, i + 6).map(async (s) => {
+        const set = z
+          .object({
+            cards: z.array(z.object({ localId: z.string(), name: z.string() })).default([]),
+          })
+          .parse(await tcgdex(`sets/${encodeURIComponent(s.id)}`));
+        if (!set.cards.length) return;
+        const names = await limitlessNames(s.id);
+        const seen = new Set<string>();
+        const rows = set.cards.flatMap((card) => {
+          const name_en = names.get(limitlessNumber(card.localId));
+          if (!name_en || seen.has(card.localId)) return [];
+          seen.add(card.localId);
+          return [{ set_id: s.id, local_id: card.localId, name_ja: card.name, name_en }];
+        });
+        if (!rows.length) return;
+        const { error } = await supabaseAdmin
+          .from("japanese_card_names")
+          .upsert(rows, { onConflict: "set_id,local_id", ignoreDuplicates: true });
+        if (error) throw new Error("Não foi possível guardar os nomes em inglês.");
+        added += rows.length;
+      }),
+    );
+  return { added, remaining: Math.max(0, pending.length - batch.length) };
 }
 /** Corrige endereços de imagem já gravados: garante o sufixo e procura a arte das cartas sem imagem. */
 export async function refreshQuoteImages(c: Caller) {

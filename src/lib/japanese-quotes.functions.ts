@@ -17,6 +17,7 @@ export const getJapaneseCards = createServerFn({ method: "GET" })
         q: z.string().max(100).optional(),
         category: z.enum(QUOTE_CATEGORIES).optional(),
         page: z.number().int().min(1).max(100).optional(),
+        per: z.number().int().optional(),
       })
       .parse(v),
   )
@@ -65,6 +66,12 @@ export const adminJapaneseQuote = createServerFn({ method: "GET" })
   .handler(async ({ data, context }) => {
     const { adminQuote } = await import("./japanese-quotes.server");
     return adminQuote(context, data.id);
+  });
+export const syncJapaneseCardNames = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { syncJapaneseNames } = await import("./japanese-quotes.server");
+    return syncJapaneseNames(context);
   });
 export const refreshJapaneseQuoteImages = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])

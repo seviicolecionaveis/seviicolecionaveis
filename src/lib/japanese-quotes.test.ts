@@ -6,6 +6,9 @@ import {
   selectedQuoteTotal,
   quoteMessage,
   cardImageCandidates,
+  limitlessNumber,
+  parseLimitlessNames,
+  quotePageSize,
   tcgdexCardBase,
   tcgdexImageUrl,
   quotePaymentAllowed,
@@ -122,6 +125,19 @@ describe("Japanese quotations", () => {
       "https://limitlesstcg.nyc3.cdn.digitaloceanspaces.com/tpc/SVP/SVP_12_R_JP_LG.png",
     ]);
     expect(cardImageCandidates({ src: "http://exemplo.com/a.png" })).toEqual([]);
+  });
+  it("reads English names by number from the translated Limitless list", () => {
+    const html = `<tr><td><a href="/cards/jp/M1L/91?translate=en">91</a></td>
+      <td><a href="/cards/jp/M1L/91?translate=en">Lillie&#039;s Determination</a></td></tr>
+      <tr><td><a href="/cards/jp/M1L/92">92</a></td><td><a href="/cards/jp/M1L/92">メガルカリオex</a></td></tr>`;
+    expect([...parseLimitlessNames(html)]).toEqual([["91", "Lillie's Determination"]]);
+    expect(limitlessNumber("001")).toBe("1");
+    expect(limitlessNumber("PSY")).toBe("PSY");
+  });
+  it("offers up to 500 cards per page and falls back to 24", () => {
+    expect(quotePageSize(500)).toBe(500);
+    expect(quotePageSize(501)).toBe(24);
+    expect(quotePageSize(undefined)).toBe(24);
   });
   it("WhatsApp total excludes unavailable cards", () => {
     const q: Quote = {

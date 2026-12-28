@@ -16,6 +16,7 @@ import {
   listJapaneseQuotes,
   getJapaneseSets,
   refreshJapaneseQuoteImages,
+  syncJapaneseCardNames,
 } from "@/lib/japanese-quotes.functions";
 import { quoteCode, quoteStatus, QUOTE_STATUS_LABELS } from "@/lib/japanese-quotes";
 export const Route = createFileRoute("/admin/cotacoes")({
@@ -45,13 +46,18 @@ function QuotesPage() {
     queryFn: () => list({ data: { status: s.status, page } }),
     enabled: isAdmin,
   });
+  const syncNames = useServerFn(syncJapaneseCardNames);
   const refresh = useMutation({
-    mutationFn: sync,
-    onSuccess: (sets) => {
+    mutationFn: async () => {
+      const names = await syncNames();
+      return { sets: await sync(), names };
+    },
+    onSuccess: ({ sets, names }) => {
       qc.setQueryData(["japanese-sets"], sets);
       qc.invalidateQueries({ queryKey: ["japanese-cards"] });
       toast.success(
-        `${sets.length} coleções de Sun & Moon em diante disponíveis. A lista é consultada automaticamente na API.`,
+        `${sets.length} coleções de Sun & Moon em diante disponíveis. ${names.added} nomes em inglês adicionados.` +
+          (names.remaining ? ` Clique de novo para traduzir mais ${names.remaining} coleções.` : ""),
       );
     },
     onError: (e) => toast.error(e.message),
@@ -87,7 +93,7 @@ function QuotesPage() {
           <Button
             variant="outline"
             disabled={refresh.isPending}
-            onClick={() => refresh.mutate(undefined)}
+            onClick={() => refresh.mutate()}
           >
             {refresh.isPending ? "Sincronizando…" : "Sincronizar novas coleções"}
           </Button>

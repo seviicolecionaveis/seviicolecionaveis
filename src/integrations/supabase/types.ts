@@ -3250,6 +3250,28 @@ export type Database = {
         }
         Relationships: []
       }
+      japanese_card_names: {
+        Row: {
+          local_id: string
+          name_en: string
+          name_ja: string
+          set_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          local_id: string
+          name_en: string
+          name_ja: string
+          set_id: string
+        }
+        Update: {
+          local_id?: string
+          name_en?: string
+          name_ja?: string
+          set_id?: string
+        }
+        Relationships: []
+      }
       loyalty_points_ledger: {
         Row: {
           created_at: string

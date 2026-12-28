@@ -561,6 +561,13 @@
       "when": 1798492216197,
       "tag": "0079_japanese_quote_order_checkout",
       "breakpoints": true
+    },
+    {
+      "idx": 80,
+      "version": "7",
+      "when": 1798494171837,
+      "tag": "0080_japanese_card_names",
+      "breakpoints": true
     }
   ]
 }

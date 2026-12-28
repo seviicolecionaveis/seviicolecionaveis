@@ -21,6 +21,8 @@ import {
   QUOTE_FINISHES,
   QUOTE_CATEGORIES,
   QUOTE_LIMIT,
+  QUOTE_PAGE_SIZES,
+  quotePageSize,
   type QuoteSelection,
 } from "@/lib/japanese-quotes";
 import { submitJapaneseQuote } from "@/lib/japanese-quotes.functions";
@@ -30,6 +32,7 @@ const searchSchema = z.object({
   category: z.string().optional(),
   finish: z.string().optional(),
   page: z.number().default(1).catch(1),
+  per: z.number().optional().catch(undefined),
 });
 export const Route = createFileRoute("/encomendas")({
   validateSearch: searchSchema,
@@ -38,6 +41,7 @@ export const Route = createFileRoute("/encomendas")({
     q: search.q,
     category: search.category,
     page: search.page,
+    per: search.per,
   }),
   loader: async ({ context, deps }) => {
     await Promise.all([
@@ -91,6 +95,7 @@ function EncomendasPage() {
   const navigate = Route.useNavigate();
   const { data: sets } = useSuspenseQuery(japaneseSetsOptions());
   const { data: catalog } = useSuspenseQuery(japaneseCardsOptions(search));
+  const per = quotePageSize(search.per);
   const [selection, setSelection] = useState<QuoteSelection[]>([]);
   const [finishes, setFinishes] = useState<Record<string, string>>({});
   const [name, setName] = useState("");
@@ -183,7 +188,7 @@ function EncomendasPage() {
                       id="quote-search"
                       value={draft}
                       onChange={(e) => setDraft(e.target.value)}
-                      placeholder="Nome em japonês ou número"
+                      placeholder="Nome em inglês, japonês ou número"
                     />
                     <Button type="submit" variant="secondary">
                       Buscar
@@ -245,9 +250,29 @@ function EncomendasPage() {
               </div>
             ) : (
               <>
-                <p className="py-4 text-sm text-muted-foreground">
-                  {catalog.total} cartas encontradas · {catalog.setName}
-                </p>
+                <div className="flex flex-wrap items-center justify-between gap-3 py-4">
+                  <p className="text-sm text-muted-foreground">
+                    {catalog.total} cartas encontradas · {catalog.setName}
+                  </p>
+                  <label className="flex items-center gap-2 text-sm">
+                    Cartas por página
+                    <Select
+                      value={String(per)}
+                      onValueChange={(v) => update({ per: Number(v) })}
+                    >
+                      <SelectTrigger aria-label="Cartas por página" className="w-24">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {QUOTE_PAGE_SIZES.map((n) => (
+                          <SelectItem key={n} value={String(n)}>
+                            {n}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </label>
+                </div>
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
                   {catalog.cards.map((card) => (
                     <article
@@ -308,7 +333,7 @@ function EncomendasPage() {
                   <span className="text-sm">Página {search.page}</span>
                   <Button
                     variant="outline"
-                    disabled={search.page * 24 >= catalog.total}
+                    disabled={search.page * per >= catalog.total}
                     onClick={() =>
                       navigate({ to: ".", search: (p) => ({ ...p, page: p.page + 1 }) })
                     }
