@@ -152,3 +152,11 @@
 - [x] Calendários, avisos e validações do site exigem 48h até 16/01/2027, voltando a 24h em 17/01; preservar cancelamentos, pagamentos e agendamentos existentes.
 - [x] Calendário autenticado conferido com relógio e endereço simulados: retirada 46h bloqueada, entrega 47h59m bloqueada, retorno a 24h em 17/01; 88 testes relacionados passaram, compilação OK e revisão sem achados críticos/altos. Nenhuma solicitação, cobrança ou aviso enviado.
 - [ ] Atualizar proteção atômica de grupos, incluindo aplicação após pagamento: aguarda confirmação explícita antes da migração, com cópia da definição anterior.
+
+## Encomendas japonesas e Cotações
+- [ ] Criar catálogo japonês sob demanda, seleção separada de até 10 cartas e solicitação protegida.
+- [ ] Criar gestão administrativa de preços, indisponibilidade, envio manual e validade de 24h; acompanhamento por link protegido.
+- [ ] Conferir regras, permissões e telas sem cobranças reais.
+- [ ] Pagamento das encomendas: termos recebidos (compra em 24h, entrega estimada 60–90 dias, reembolso original); validar integração com pagamentos e acompanhamento; não misturar com estoque imediato.
+
+- [ ] Restringir catálogo de Sun & Moon em diante e disponibilizar sincronização de novas coleções sem edição de código.

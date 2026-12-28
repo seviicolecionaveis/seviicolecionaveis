@@ -64,6 +64,7 @@ export const ADMIN_NAV: NavGroup[] = [
     label: "Operações",
     links: [
       { to: "/admin/shipping", label: "Expedição", icon: Truck },
+      { to: "/admin/cotacoes", label: "Cotações", icon: ShoppingBag },
       { to: "/admin/excecoes", label: "Exceções de agenda", icon: Truck },
       { to: '/admin/reembolsos', label: 'Reembolsos e saldo', icon: CreditCard },
       { to: "/admin/pilha", label: "Pilha de Cartas", icon: Layers },

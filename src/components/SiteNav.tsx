@@ -14,6 +14,7 @@ const CARTAS_GROUP = [
 ] as const;
 
 const LINKS = [
+  { to: "/encomendas", label: "Encomendas" },
   { to: "/imas", label: "Ímãs" },
   { to: "/acessorios", label: "Acessórios" },
   { to: "/produtos-lacrados", label: "Produtos Lacrados" },

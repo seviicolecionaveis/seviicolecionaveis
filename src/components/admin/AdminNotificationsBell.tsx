@@ -34,6 +34,7 @@ export function useOpenNotification(markRead: (id: string) => Promise<void>) {
   return (n: AdminNotification) => {
     if (!n.read_at) void markRead(n.id);
     if (n.target_type === "order") nav({ to: "/admin/orders/$orderId", params: { orderId: n.target_id } });
+    else if (n.target_type === "quote") nav({ to: "/admin/cotacoes/$id", params: { id: n.target_id } });
     else nav({ to: "/admin/pilha" });
   };
 }

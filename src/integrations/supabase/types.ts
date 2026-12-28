@@ -4316,6 +4316,127 @@ export type Database = {
         }
         Relationships: []
       }
+      quote_access_links: {
+        Row: {
+          created_at: string
+          quote_id: string
+          token_hash: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          quote_id: string
+          token_hash: string
+        }
+        Update: {
+          created_at?: string
+          quote_id?: string
+          token_hash?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quote_access_links_quote_id_fkey"
+            columns: ["quote_id"]
+            isOneToOne: false
+            referencedRelation: "quotes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      quote_items: {
+        Row: {
+          card_id: string
+          card_name: string
+          card_number: string
+          category: Database["public"]["Enums"]["card_category"] | null
+          finish: Database["public"]["Enums"]["card_finish"]
+          id: string
+          image_url: string | null
+          price_cents: number | null
+          quote_id: string
+          selected: boolean
+          set_id: string
+          set_name: string
+          unavailable: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          card_id: string
+          card_name: string
+          card_number: string
+          category?: Database["public"]["Enums"]["card_category"] | null
+          finish: Database["public"]["Enums"]["card_finish"]
+          id?: string
+          image_url?: string | null
+          price_cents?: number | null
+          quote_id: string
+          selected?: boolean
+          set_id: string
+          set_name: string
+          unavailable?: boolean
+        }
+        Update: {
+          card_id?: string
+          card_name?: string
+          card_number?: string
+          category?: Database["public"]["Enums"]["card_category"] | null
+          finish?: Database["public"]["Enums"]["card_finish"]
+          id?: string
+          image_url?: string | null
+          price_cents?: number | null
+          quote_id?: string
+          selected?: boolean
+          set_id?: string
+          set_name?: string
+          unavailable?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quote_items_quote_id_fkey"
+            columns: ["quote_id"]
+            isOneToOne: false
+            referencedRelation: "quotes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      quotes: {
+        Row: {
+          created_at: string
+          customer_name: string
+          customer_whatsapp: string
+          expires_at: string | null
+          id: string
+          priced_by: string | null
+          selected_at: string | null
+          sent_at: string | null
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          customer_name: string
+          customer_whatsapp: string
+          expires_at?: string | null
+          id?: string
+          priced_by?: string | null
+          selected_at?: string | null
+          sent_at?: string | null
+          status?: string
+        }
+        Update: {
+          created_at?: string
+          customer_name?: string
+          customer_whatsapp?: string
+          expires_at?: string | null
+          id?: string
+          priced_by?: string | null
+          selected_at?: string | null
+          sent_at?: string | null
+          status?: string
+        }
+        Relationships: []
+      }
       raffle_admin_logs: {
         Row: {
           action: string
@@ -5751,6 +5872,28 @@ export type Database = {
       public_event_confirmed_count: {
         Args: { _event_id: string }
         Returns: number
+      }
+      quote_create: {
+        Args: {
+          p_hash: string
+          p_items: Json
+          p_name: string
+          p_whatsapp: string
+        }
+        Returns: string
+      }
+      quote_price: {
+        Args: {
+          p_actor: string
+          p_items: Json
+          p_quote: string
+          p_send: boolean
+        }
+        Returns: undefined
+      }
+      quote_select: {
+        Args: { p_hash: string; p_ids: string[]; p_quote: string }
+        Returns: undefined
       }
       raffle_expire_reservations: {
         Args: Record<PropertyKey, never>

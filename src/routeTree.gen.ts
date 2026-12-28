@@ -21,6 +21,7 @@ import { Route as ComparadorRouteImport } from './routes/comparador'
 import { Route as ComunidadeRouteImport } from './routes/comunidade'
 import { Route as ContaRouteImport } from './routes/conta'
 import { Route as DeckBuilderRouteImport } from './routes/deck-builder'
+import { Route as EncomendasRouteImport } from './routes/encomendas'
 import { Route as EnviosRouteImport } from './routes/envios'
 import { Route as EventosRouteImport } from './routes/eventos'
 import { Route as FaqRouteImport } from './routes/faq'
@@ -49,6 +50,7 @@ import { Route as AdminBannersRouteImport } from './routes/admin.banners'
 import { Route as AdminClientesRouteImport } from './routes/admin.clientes'
 import { Route as AdminComandosRouteImport } from './routes/admin.comandos'
 import { Route as AdminConectarBotRouteImport } from './routes/admin.conectar-bot'
+import { Route as AdminCotacoesRouteImport } from './routes/admin.cotacoes'
 import { Route as AdminCouponsRouteImport } from './routes/admin.coupons'
 import { Route as AdminCriarLeilaoRouteImport } from './routes/admin.criar-leilao'
 import { Route as AdminDashboardRouteImport } from './routes/admin.dashboard'
@@ -83,6 +85,7 @@ import { Route as BaralhoTokenRouteImport } from './routes/baralho.$token'
 import { Route as CartaSlugRouteImport } from './routes/carta.$slug'
 import { Route as CheckoutReturnRouteImport } from './routes/checkout.return'
 import { Route as ColecaoSlugRouteImport } from './routes/colecao.$slug'
+import { Route as CotacaoIdRouteImport } from './routes/cotacao.$id'
 import { Route as DeckBuilderDeckIdRouteImport } from './routes/deck-builder.$deckId'
 import { Route as EventoSlugRouteImport } from './routes/evento.$slug'
 import { Route as ListaDesejosTokenRouteImport } from './routes/lista-desejos.$token'
@@ -103,6 +106,7 @@ import { Route as DotlovableOauthConsentRouteImport } from './routes/[.]lovable.
 import { Route as DotwellKnownOauthProtectedResourceMcpRouteImport } from './routes/[.]well-known.oauth-protected-resource.mcp'
 import { Route as AdminClientesIndexRouteImport } from './routes/admin.clientes.index'
 import { Route as AdminClientesIdRouteImport } from './routes/admin.clientes.$id'
+import { Route as AdminCotacoesIdRouteImport } from './routes/admin.cotacoes_.$id'
 import { Route as AdminEventosLojaEventIdRouteImport } from './routes/admin.eventos-loja_.$eventId'
 import { Route as AdminOrdersOrderIdRouteImport } from './routes/admin.orders.$orderId'
 import { Route as ApiPublicMcpRouteImport } from './routes/api/public/mcp'
@@ -217,6 +221,11 @@ const ContaRoute = ContaRouteImport.update({
 const DeckBuilderRoute = DeckBuilderRouteImport.update({
   id: '/deck-builder',
   path: '/deck-builder',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EncomendasRoute = EncomendasRouteImport.update({
+  id: '/encomendas',
+  path: '/encomendas',
   getParentRoute: () => rootRouteImport,
 } as any)
 const EnviosRoute = EnviosRouteImport.update({
@@ -359,6 +368,11 @@ const AdminComandosRoute = AdminComandosRouteImport.update({
 const AdminConectarBotRoute = AdminConectarBotRouteImport.update({
   id: '/conectar-bot',
   path: '/conectar-bot',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminCotacoesRoute = AdminCotacoesRouteImport.update({
+  id: '/cotacoes',
+  path: '/cotacoes',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminCouponsRoute = AdminCouponsRouteImport.update({
@@ -531,6 +545,11 @@ const ColecaoSlugRoute = ColecaoSlugRouteImport.update({
   path: '/colecao/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CotacaoIdRoute = CotacaoIdRouteImport.update({
+  id: '/cotacao/$id',
+  path: '/cotacao/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DeckBuilderDeckIdRoute = DeckBuilderDeckIdRouteImport.update({
   id: '/$deckId',
   path: '/$deckId',
@@ -631,6 +650,11 @@ const AdminClientesIdRoute = AdminClientesIdRouteImport.update({
   id: '/$id',
   path: '/$id',
   getParentRoute: () => AdminClientesRoute,
+} as any)
+const AdminCotacoesIdRoute = AdminCotacoesIdRouteImport.update({
+  id: '/cotacoes_/$id',
+  path: '/cotacoes/$id',
+  getParentRoute: () => AdminRoute,
 } as any)
 const AdminEventosLojaEventIdRoute = AdminEventosLojaEventIdRouteImport.update({
   id: '/eventos-loja_/$eventId',
@@ -955,6 +979,7 @@ export interface FileRoutesByFullPath {
   '/comunidade': typeof ComunidadeRoute
   '/conta': typeof ContaRoute
   '/deck-builder': typeof DeckBuilderRouteWithChildren
+  '/encomendas': typeof EncomendasRoute
   '/envios': typeof EnviosRoute
   '/eventos': typeof EventosRoute
   '/faq': typeof FaqRoute
@@ -982,6 +1007,7 @@ export interface FileRoutesByFullPath {
   '/admin/clientes': typeof AdminClientesRouteWithChildren
   '/admin/comandos': typeof AdminComandosRoute
   '/admin/conectar-bot': typeof AdminConectarBotRoute
+  '/admin/cotacoes': typeof AdminCotacoesRoute
   '/admin/coupons': typeof AdminCouponsRoute
   '/admin/criar-leilao': typeof AdminCriarLeilaoRoute
   '/admin/dashboard': typeof AdminDashboardRoute
@@ -1016,6 +1042,7 @@ export interface FileRoutesByFullPath {
   '/carta/$slug': typeof CartaSlugRoute
   '/checkout/return': typeof CheckoutReturnRoute
   '/colecao/$slug': typeof ColecaoSlugRoute
+  '/cotacao/$id': typeof CotacaoIdRoute
   '/deck-builder/$deckId': typeof DeckBuilderDeckIdRoute
   '/evento/$slug': typeof EventoSlugRoute
   '/lista-desejos/$token': typeof ListaDesejosTokenRoute
@@ -1036,6 +1063,7 @@ export interface FileRoutesByFullPath {
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/.well-known/oauth-protected-resource/mcp': typeof DotwellKnownOauthProtectedResourceMcpRoute
   '/admin/clientes/$id': typeof AdminClientesIdRoute
+  '/admin/cotacoes/$id': typeof AdminCotacoesIdRoute
   '/admin/eventos-loja/$eventId': typeof AdminEventosLojaEventIdRoute
   '/admin/orders/$orderId': typeof AdminOrdersOrderIdRoute
   '/api/public/mcp': typeof ApiPublicMcpRoute
@@ -1105,6 +1133,7 @@ export interface FileRoutesByTo {
   '/comunidade': typeof ComunidadeRoute
   '/conta': typeof ContaRoute
   '/deck-builder': typeof DeckBuilderRouteWithChildren
+  '/encomendas': typeof EncomendasRoute
   '/envios': typeof EnviosRoute
   '/eventos': typeof EventosRoute
   '/faq': typeof FaqRoute
@@ -1128,6 +1157,7 @@ export interface FileRoutesByTo {
   '/admin/banners': typeof AdminBannersRoute
   '/admin/comandos': typeof AdminComandosRoute
   '/admin/conectar-bot': typeof AdminConectarBotRoute
+  '/admin/cotacoes': typeof AdminCotacoesRoute
   '/admin/coupons': typeof AdminCouponsRoute
   '/admin/criar-leilao': typeof AdminCriarLeilaoRoute
   '/admin/dashboard': typeof AdminDashboardRoute
@@ -1162,6 +1192,7 @@ export interface FileRoutesByTo {
   '/carta/$slug': typeof CartaSlugRoute
   '/checkout/return': typeof CheckoutReturnRoute
   '/colecao/$slug': typeof ColecaoSlugRoute
+  '/cotacao/$id': typeof CotacaoIdRoute
   '/deck-builder/$deckId': typeof DeckBuilderDeckIdRoute
   '/evento/$slug': typeof EventoSlugRoute
   '/lista-desejos/$token': typeof ListaDesejosTokenRoute
@@ -1182,6 +1213,7 @@ export interface FileRoutesByTo {
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/.well-known/oauth-protected-resource/mcp': typeof DotwellKnownOauthProtectedResourceMcpRoute
   '/admin/clientes/$id': typeof AdminClientesIdRoute
+  '/admin/cotacoes/$id': typeof AdminCotacoesIdRoute
   '/admin/eventos-loja/$eventId': typeof AdminEventosLojaEventIdRoute
   '/admin/orders/$orderId': typeof AdminOrdersOrderIdRoute
   '/api/public/mcp': typeof ApiPublicMcpRoute
@@ -1253,6 +1285,7 @@ export interface FileRoutesById {
   '/comunidade': typeof ComunidadeRoute
   '/conta': typeof ContaRoute
   '/deck-builder': typeof DeckBuilderRouteWithChildren
+  '/encomendas': typeof EncomendasRoute
   '/envios': typeof EnviosRoute
   '/eventos': typeof EventosRoute
   '/faq': typeof FaqRoute
@@ -1280,6 +1313,7 @@ export interface FileRoutesById {
   '/admin/clientes': typeof AdminClientesRouteWithChildren
   '/admin/comandos': typeof AdminComandosRoute
   '/admin/conectar-bot': typeof AdminConectarBotRoute
+  '/admin/cotacoes': typeof AdminCotacoesRoute
   '/admin/coupons': typeof AdminCouponsRoute
   '/admin/criar-leilao': typeof AdminCriarLeilaoRoute
   '/admin/dashboard': typeof AdminDashboardRoute
@@ -1314,6 +1348,7 @@ export interface FileRoutesById {
   '/carta/$slug': typeof CartaSlugRoute
   '/checkout/return': typeof CheckoutReturnRoute
   '/colecao/$slug': typeof ColecaoSlugRoute
+  '/cotacao/$id': typeof CotacaoIdRoute
   '/deck-builder/$deckId': typeof DeckBuilderDeckIdRoute
   '/evento/$slug': typeof EventoSlugRoute
   '/lista-desejos/$token': typeof ListaDesejosTokenRoute
@@ -1334,6 +1369,7 @@ export interface FileRoutesById {
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/.well-known/oauth-protected-resource/mcp': typeof DotwellKnownOauthProtectedResourceMcpRoute
   '/admin/clientes/$id': typeof AdminClientesIdRoute
+  '/admin/cotacoes_/$id': typeof AdminCotacoesIdRoute
   '/admin/eventos-loja_/$eventId': typeof AdminEventosLojaEventIdRoute
   '/admin/orders/$orderId': typeof AdminOrdersOrderIdRoute
   '/api/public/mcp': typeof ApiPublicMcpRoute
@@ -1406,6 +1442,7 @@ export interface FileRouteTypes {
     | '/comunidade'
     | '/conta'
     | '/deck-builder'
+    | '/encomendas'
     | '/envios'
     | '/eventos'
     | '/faq'
@@ -1433,6 +1470,7 @@ export interface FileRouteTypes {
     | '/admin/clientes'
     | '/admin/comandos'
     | '/admin/conectar-bot'
+    | '/admin/cotacoes'
     | '/admin/coupons'
     | '/admin/criar-leilao'
     | '/admin/dashboard'
@@ -1467,6 +1505,7 @@ export interface FileRouteTypes {
     | '/carta/$slug'
     | '/checkout/return'
     | '/colecao/$slug'
+    | '/cotacao/$id'
     | '/deck-builder/$deckId'
     | '/evento/$slug'
     | '/lista-desejos/$token'
@@ -1487,6 +1526,7 @@ export interface FileRouteTypes {
     | '/.lovable/oauth/consent'
     | '/.well-known/oauth-protected-resource/mcp'
     | '/admin/clientes/$id'
+    | '/admin/cotacoes/$id'
     | '/admin/eventos-loja/$eventId'
     | '/admin/orders/$orderId'
     | '/api/public/mcp'
@@ -1556,6 +1596,7 @@ export interface FileRouteTypes {
     | '/comunidade'
     | '/conta'
     | '/deck-builder'
+    | '/encomendas'
     | '/envios'
     | '/eventos'
     | '/faq'
@@ -1579,6 +1620,7 @@ export interface FileRouteTypes {
     | '/admin/banners'
     | '/admin/comandos'
     | '/admin/conectar-bot'
+    | '/admin/cotacoes'
     | '/admin/coupons'
     | '/admin/criar-leilao'
     | '/admin/dashboard'
@@ -1613,6 +1655,7 @@ export interface FileRouteTypes {
     | '/carta/$slug'
     | '/checkout/return'
     | '/colecao/$slug'
+    | '/cotacao/$id'
     | '/deck-builder/$deckId'
     | '/evento/$slug'
     | '/lista-desejos/$token'
@@ -1633,6 +1676,7 @@ export interface FileRouteTypes {
     | '/.lovable/oauth/consent'
     | '/.well-known/oauth-protected-resource/mcp'
     | '/admin/clientes/$id'
+    | '/admin/cotacoes/$id'
     | '/admin/eventos-loja/$eventId'
     | '/admin/orders/$orderId'
     | '/api/public/mcp'
@@ -1703,6 +1747,7 @@ export interface FileRouteTypes {
     | '/comunidade'
     | '/conta'
     | '/deck-builder'
+    | '/encomendas'
     | '/envios'
     | '/eventos'
     | '/faq'
@@ -1730,6 +1775,7 @@ export interface FileRouteTypes {
     | '/admin/clientes'
     | '/admin/comandos'
     | '/admin/conectar-bot'
+    | '/admin/cotacoes'
     | '/admin/coupons'
     | '/admin/criar-leilao'
     | '/admin/dashboard'
@@ -1764,6 +1810,7 @@ export interface FileRouteTypes {
     | '/carta/$slug'
     | '/checkout/return'
     | '/colecao/$slug'
+    | '/cotacao/$id'
     | '/deck-builder/$deckId'
     | '/evento/$slug'
     | '/lista-desejos/$token'
@@ -1784,6 +1831,7 @@ export interface FileRouteTypes {
     | '/.lovable/oauth/consent'
     | '/.well-known/oauth-protected-resource/mcp'
     | '/admin/clientes/$id'
+    | '/admin/cotacoes_/$id'
     | '/admin/eventos-loja_/$eventId'
     | '/admin/orders/$orderId'
     | '/api/public/mcp'
@@ -1855,6 +1903,7 @@ export interface RootRouteChildren {
   ComunidadeRoute: typeof ComunidadeRoute
   ContaRoute: typeof ContaRoute
   DeckBuilderRoute: typeof DeckBuilderRouteWithChildren
+  EncomendasRoute: typeof EncomendasRoute
   EnviosRoute: typeof EnviosRoute
   EventosRoute: typeof EventosRoute
   FaqRoute: typeof FaqRoute
@@ -1879,6 +1928,7 @@ export interface RootRouteChildren {
   BaralhoTokenRoute: typeof BaralhoTokenRoute
   CartaSlugRoute: typeof CartaSlugRoute
   ColecaoSlugRoute: typeof ColecaoSlugRoute
+  CotacaoIdRoute: typeof CotacaoIdRoute
   EventoSlugRoute: typeof EventoSlugRoute
   ListaDesejosTokenRoute: typeof ListaDesejosTokenRoute
   PayOrderIdRoute: typeof PayOrderIdRoute
@@ -2023,6 +2073,13 @@ declare module '@tanstack/react-router' {
       path: '/deck-builder'
       fullPath: '/deck-builder'
       preLoaderRoute: typeof DeckBuilderRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/encomendas': {
+      id: '/encomendas'
+      path: '/encomendas'
+      fullPath: '/encomendas'
+      preLoaderRoute: typeof EncomendasRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/envios': {
@@ -2219,6 +2276,13 @@ declare module '@tanstack/react-router' {
       path: '/conectar-bot'
       fullPath: '/admin/conectar-bot'
       preLoaderRoute: typeof AdminConectarBotRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/cotacoes': {
+      id: '/admin/cotacoes'
+      path: '/cotacoes'
+      fullPath: '/admin/cotacoes'
+      preLoaderRoute: typeof AdminCotacoesRouteImport
       parentRoute: typeof AdminRoute
     }
     '/admin/coupons': {
@@ -2459,6 +2523,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ColecaoSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/cotacao/$id': {
+      id: '/cotacao/$id'
+      path: '/cotacao/$id'
+      fullPath: '/cotacao/$id'
+      preLoaderRoute: typeof CotacaoIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/deck-builder/$deckId': {
       id: '/deck-builder/$deckId'
       path: '/$deckId'
@@ -2598,6 +2669,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/admin/clientes/$id'
       preLoaderRoute: typeof AdminClientesIdRouteImport
       parentRoute: typeof AdminClientesRoute
+    }
+    '/admin/cotacoes_/$id': {
+      id: '/admin/cotacoes_/$id'
+      path: '/cotacoes/$id'
+      fullPath: '/admin/cotacoes/$id'
+      preLoaderRoute: typeof AdminCotacoesIdRouteImport
+      parentRoute: typeof AdminRoute
     }
     '/admin/eventos-loja_/$eventId': {
       id: '/admin/eventos-loja_/$eventId'
@@ -3022,6 +3100,7 @@ interface AdminRouteChildren {
   AdminClientesRoute: typeof AdminClientesRouteWithChildren
   AdminComandosRoute: typeof AdminComandosRoute
   AdminConectarBotRoute: typeof AdminConectarBotRoute
+  AdminCotacoesRoute: typeof AdminCotacoesRoute
   AdminCouponsRoute: typeof AdminCouponsRoute
   AdminCriarLeilaoRoute: typeof AdminCriarLeilaoRoute
   AdminDashboardRoute: typeof AdminDashboardRoute
@@ -3051,6 +3130,7 @@ interface AdminRouteChildren {
   AdminSorteiosRoute: typeof AdminSorteiosRoute
   AdminUsersRoute: typeof AdminUsersRoute
   AdminVideogamesRoute: typeof AdminVideogamesRoute
+  AdminCotacoesIdRoute: typeof AdminCotacoesIdRoute
   AdminEventosLojaEventIdRoute: typeof AdminEventosLojaEventIdRoute
   AdminOrdersOrderIdRoute: typeof AdminOrdersOrderIdRoute
   AdminEventosLojaEventIdImprimirRoute: typeof AdminEventosLojaEventIdImprimirRoute
@@ -3065,6 +3145,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminClientesRoute: AdminClientesRouteWithChildren,
   AdminComandosRoute: AdminComandosRoute,
   AdminConectarBotRoute: AdminConectarBotRoute,
+  AdminCotacoesRoute: AdminCotacoesRoute,
   AdminCouponsRoute: AdminCouponsRoute,
   AdminCriarLeilaoRoute: AdminCriarLeilaoRoute,
   AdminDashboardRoute: AdminDashboardRoute,
@@ -3094,6 +3175,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminSorteiosRoute: AdminSorteiosRoute,
   AdminUsersRoute: AdminUsersRoute,
   AdminVideogamesRoute: AdminVideogamesRoute,
+  AdminCotacoesIdRoute: AdminCotacoesIdRoute,
   AdminEventosLojaEventIdRoute: AdminEventosLojaEventIdRoute,
   AdminOrdersOrderIdRoute: AdminOrdersOrderIdRoute,
   AdminEventosLojaEventIdImprimirRoute: AdminEventosLojaEventIdImprimirRoute,
@@ -3211,6 +3293,7 @@ const rootRouteChildren: RootRouteChildren = {
   ComunidadeRoute: ComunidadeRoute,
   ContaRoute: ContaRoute,
   DeckBuilderRoute: DeckBuilderRouteWithChildren,
+  EncomendasRoute: EncomendasRoute,
   EnviosRoute: EnviosRoute,
   EventosRoute: EventosRoute,
   FaqRoute: FaqRoute,
@@ -3237,6 +3320,7 @@ const rootRouteChildren: RootRouteChildren = {
   BaralhoTokenRoute: BaralhoTokenRoute,
   CartaSlugRoute: CartaSlugRoute,
   ColecaoSlugRoute: ColecaoSlugRoute,
+  CotacaoIdRoute: CotacaoIdRoute,
   EventoSlugRoute: EventoSlugRoute,
   ListaDesejosTokenRoute: ListaDesejosTokenRoute,
   PayOrderIdRoute: PayOrderIdRoute,
