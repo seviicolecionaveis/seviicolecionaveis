@@ -49,36 +49,51 @@ async function fetchOffers(): Promise<Map<string, FlashOffer>> {
   return map;
 }
 
+const REFRESH_MS = 60_000;
+let timer: ReturnType<typeof setInterval> | null = null;
+
+/** Uma única busca por vez, compartilhada por todas as cartas da página. */
+function refreshOffers(): Promise<Map<string, FlashOffer>> {
+  if (!inFlight) {
+    inFlight = fetchOffers()
+      .then((map) => {
+        listeners.forEach((l) => l());
+        return map;
+      })
+      .finally(() => {
+        inFlight = null;
+      });
+  }
+  return inFlight;
+}
+
 export function useFlashOffers() {
   const [offers, setOffers] = useState<Map<string, FlashOffer>>(() => cache ?? new Map());
   const [loading, setLoading] = useState(!cache);
 
   useEffect(() => {
-    const update = () => setOffers(cache ?? new Map());
+    const update = () => {
+      setOffers(cache ?? new Map());
+      setLoading(false);
+    };
     listeners.add(update);
 
-    if (!cache) {
-      if (!inFlight) {
-        inFlight = fetchOffers().finally(() => {
-          inFlight = null;
-        });
-      }
-      inFlight.then(() => {
-        update();
-        setLoading(false);
-      });
-    } else {
-      setLoading(false);
-    }
+    if (cache) update();
+    else void refreshOffers();
 
-    // Refresh a cada 60s
-    const interval = setInterval(() => {
-      fetchOffers().then(() => listeners.forEach((l) => l()));
-    }, 60_000);
+    // Um único relógio para a página inteira, não um por carta.
+    if (!timer) {
+      timer = setInterval(() => {
+        if (document.visibilityState === "visible") void refreshOffers();
+      }, REFRESH_MS);
+    }
 
     return () => {
       listeners.delete(update);
-      clearInterval(interval);
+      if (listeners.size === 0 && timer) {
+        clearInterval(timer);
+        timer = null;
+      }
     };
   }, []);
 
