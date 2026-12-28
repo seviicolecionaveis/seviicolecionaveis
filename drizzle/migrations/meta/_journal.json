@@ -540,6 +540,13 @@
       "when": 1798480449730,
       "tag": "0076_order_items_order_id_index",
       "breakpoints": true
+    },
+    {
+      "idx": 77,
+      "version": "7",
+      "when": 1798480559564,
+      "tag": "0077_foreign_key_lookup_indexes",
+      "breakpoints": true
     }
   ]
 }
