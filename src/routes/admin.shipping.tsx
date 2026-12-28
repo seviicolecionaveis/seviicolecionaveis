@@ -1,3 +1,4 @@
+import { ORDER_LIST_COLUMNS } from "@/lib/order-list-columns";
 import { useScheduleExceptions } from "@/hooks/useScheduleExceptions";
 import { ExceptionBadge } from "@/components/admin/ScheduleExceptionNotice";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -91,7 +92,7 @@ function ShippingPage() {
       const list = await loadShippingPages(async (from, to) => {
         const { data, error } = await supabase
           .from("orders")
-          .select("*, order_items(*)")
+          .select(`${ORDER_LIST_COLUMNS}, order_items(*)`)
           .in("status", PAID_ORDER_STATUSES as string[])
           .order("created_at", { ascending: true })
           .order("id", { ascending: true })

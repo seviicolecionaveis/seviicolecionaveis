@@ -1,3 +1,4 @@
+import { ORDER_LIST_COLUMNS } from "@/lib/order-list-columns";
 import { PAID_ORDER_STATUSES } from "@/lib/order-status";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
@@ -38,7 +39,7 @@ function DashboardPage() {
     if (!isAdmin) return;
     supabase
       .from("orders")
-      .select("*, order_items(*)")
+      .select(`${ORDER_LIST_COLUMNS}, order_items(*)`)
       .order("created_at", { ascending: false })
       .then(({ data }) => {
         setOrders(data ?? []);

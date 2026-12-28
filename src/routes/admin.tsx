@@ -3,7 +3,9 @@ import { useScheduleExceptions } from "@/hooks/useScheduleExceptions";
 import { ExceptionBadge } from "@/components/admin/ScheduleExceptionNotice";
 import { ORDER_STATUSES, ORDER_STATUS_LABELS, PAID_ORDER_STATUSES } from "@/lib/order-status";
 import { createFileRoute, Link, Outlet, useLocation, useNavigate } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ORDER_LIST_COLUMNS } from "@/lib/order-list-columns";
+import { loadShippingPages } from "@/lib/shipping-pagination";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { AdminCancellationBell } from "@/components/AdminCancellationBell";
@@ -123,11 +125,22 @@ function AdminPage() {
   const loadRef = useRef<(showSpinner?: boolean) => Promise<void>>(async () => {});
   loadRef.current = async (showSpinner = false) => {
     if (showSpinner) setLoading(true);
-    const { data } = await supabase
-      .from("orders")
-      .select("*, order_items(*)")
-      .order("created_at", { ascending: false });
-    setOrders((data ?? []).map(effectiveFulfillment));
+    try {
+      // A lista só precisa de imagem, nome e quantidade de cada item; o QR do Pix fica de fora.
+      const data = await loadShippingPages(async (from, to) => {
+        const { data: page, error } = await (supabase as any)
+          .from("orders")
+          .select(`${ORDER_LIST_COLUMNS}, order_items(id, card_name, card_image, quantity)`)
+          .order("created_at", { ascending: false })
+          .order("id", { ascending: false })
+          .range(from, to);
+        if (error) throw error;
+        return (page ?? []) as any[];
+      });
+      setOrders(data.map(effectiveFulfillment));
+    } catch (e) {
+      console.error("[admin] falha ao carregar pedidos", e);
+    }
     setLoading(false);
   };
 
@@ -160,6 +173,17 @@ function AdminPage() {
       supabase.removeChannel(channel);
     };
   }, [isAdmin, isOrdersRoute]);
+
+  const groupCounts = useMemo(() => {
+    const counts = new Map<unknown, number>();
+    for (const o of orders) counts.set(o.fulfillment_group_id, (counts.get(o.fulfillment_group_id) ?? 0) + 1);
+    return counts;
+  }, [orders]);
+
+  // Desenha a lista aos poucos: milhares de cartões de uma vez travam a tela.
+  const PAGE = 50;
+  const [shown, setShown] = useState(PAGE);
+  useEffect(() => { setShown(PAGE); }, [searchQuery, selectedStatuses, selectedShippingMethods, ff, groupFilter, onlyExceptions]);
 
   useEffect(() => {
     if (!focusId || orders.length === 0) return;
@@ -211,6 +235,9 @@ function AdminPage() {
     const matchItem = items.some((it) => (it.card_name ?? "").toLowerCase().includes(query));
     return matchId || matchName || matchEmail || matchItem;
   });
+
+  const focusIndex = focusId ? filtered.findIndex((o) => o.id === focusId) : -1;
+  const visibleOrders = filtered.slice(0, Math.max(shown, focusIndex + 1));
 
   return (
     <div className="min-h-screen bg-background flex">
@@ -323,7 +350,7 @@ function AdminPage() {
           <p className="text-sm text-muted-foreground">Nenhum pedido.</p>
         ) : (
           <div className="space-y-3">
-            {filtered.map((o) => {
+            {visibleOrders.map((o) => {
               const items: any[] = o.order_items ?? [];
               const totalQty = items.reduce((s, it) => s + (it.quantity ?? 0), 0);
               const visible = items.slice(0, 5);
@@ -376,7 +403,7 @@ function AdminPage() {
                     <div className="flex flex-wrap items-center gap-2">
                       <p className="text-xs font-mono text-muted-foreground">#{o.id.slice(0, 8)}</p>
                       {exceptions[o.id] && <ExceptionBadge reason={exceptions[o.id]} />}
-                      <FulfillmentGroupBadge order={o} count={orders.filter((x) => x.fulfillment_group_id === o.fulfillment_group_id).length} onClick={() => setGroupFilter(o.fulfillment_group_id)} />
+                      <FulfillmentGroupBadge order={o} count={groupCounts.get(o.fulfillment_group_id) ?? 0} onClick={() => setGroupFilter(o.fulfillment_group_id)} />
                       {o.origin === "manual" && <span className="inline-block rounded bg-foreground text-background px-1.5 py-0.5 text-[10px] font-bold uppercase">Manual</span>}
                       <OrderOriginBadge origin={o.origin} />
                       <ModalityBadge modality={modalityOfOrder(o)} scheduledAt={o.scheduled_at} unread={unreadTargets.has(o.id)} />
@@ -432,6 +459,15 @@ function AdminPage() {
                 </Link>
               );
             })}
+            {visibleOrders.length < filtered.length && (
+              <button
+                type="button"
+                onClick={() => setShown((n) => n + PAGE)}
+                className="w-full rounded-lg border border-border bg-card py-3 text-sm font-semibold hover:border-foreground/40"
+              >
+                Mostrar mais pedidos ({filtered.length - visibleOrders.length} restantes)
+              </button>
+            )}
           </div>
         )}
       </main>

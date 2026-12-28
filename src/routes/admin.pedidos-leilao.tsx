@@ -1,3 +1,4 @@
+import { ORDER_LIST_COLUMNS } from "@/lib/order-list-columns";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -118,7 +119,7 @@ export function AuctionOrdersPage() {
       const [ordersRes, groupsRes, auctionsRes] = await Promise.all([
         supabase
           .from("orders")
-          .select("*, order_items(*), auctions(id, title, auction_number, group_jid)")
+          .select(`${ORDER_LIST_COLUMNS}, order_items(*), auctions(id, title, auction_number, group_jid)`)
           .eq("origin", "auction")
           .order("created_at", { ascending: false }),
         (supabase as any).from("bot_groups").select("group_jid, group_name"),
