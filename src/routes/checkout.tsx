@@ -1,3 +1,4 @@
+import { variantLabel } from "@/lib/card-variant";
 import { activePickupPoints, PICKUP_LABELS } from "@/lib/pickup-points";
 import { OrderPreparationNotice } from "@/components/OrderPreparationNotice";
 import { checkPendingOrderStock } from "@/lib/cart-check.functions";
@@ -505,6 +506,7 @@ function CheckoutPage() {
       finish: i.finish,
       language: i.language,
       condition: i.condition,
+      ligaSubcategory: i.ligaSubcategory ?? null,
       unitPrice: i.unitPrice,
       quantity: i.quantity,
     }));
@@ -1331,7 +1333,7 @@ function CheckoutPage() {
                   <span className="truncate">
                     {i.quantity}× {i.name}
                     <span className="block text-[10px] text-muted-foreground">{i.collection} · #{i.number}</span>
-                    <span className="block text-[10px] text-muted-foreground">{i.finish} · {i.language} · {i.condition}</span>
+                    <span className="block text-[10px] text-muted-foreground">{variantLabel(i.finish, i.ligaSubcategory)} · {i.language} · {i.condition}</span>
                   </span>
                 </div>
                 <span className="tabular-nums shrink-0">

@@ -12,6 +12,7 @@ export interface CartAlternative {
   finish: string;
   language: string;
   condition: string;
+  ligaSubcategory?: string;
   unitPrice: number;
   maxStock: number;
   /** O que muda em relação ao item original. */

@@ -1,3 +1,4 @@
+import { variantLabel } from "@/lib/card-variant";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -122,7 +123,7 @@ export function UnavailableCartItems({ className = "" }: { className?: string })
                   )}
                   <p className="mt-1 truncate text-sm font-semibold text-muted-foreground">{i.name}</p>
                   <p className="text-[10px] uppercase tracking-wider text-muted-foreground">{i.collection} • #{i.number}</p>
-                  <p className="text-[10px] text-muted-foreground">{i.finish} · {i.language} · {i.condition}</p>
+                  <p className="text-[10px] text-muted-foreground">{variantLabel(i.finish, i.ligaSubcategory)} · {i.language} · {i.condition}</p>
                   <p className="mt-1 text-[11px] text-muted-foreground">
                     Quantidade: 0 (você pediu {i.wantedQty ?? 1}) · fora do total
                   </p>
@@ -181,7 +182,7 @@ function AlternativesDialog({ item, onClose, onAlert }: { item: CartItem; onClos
       data: {
         line: {
           id: item.id, cardId: item.cardId, name: item.name, collection: item.collection, number: item.number,
-          finish: item.finish, language: item.language, condition: item.condition, unitPrice: item.unitPrice,
+          finish: item.finish, language: item.language, condition: item.condition, ligaSubcategory: item.ligaSubcategory ?? null, unitPrice: item.unitPrice,
         },
       },
     }),
@@ -243,7 +244,7 @@ function AlternativesDialog({ item, onClose, onAlert }: { item: CartItem; onClos
                   <div className="min-w-0">
                     <p className="truncate text-sm font-semibold">{o.name}</p>
                     <p className="text-[11px] text-muted-foreground">{o.collection} · #{o.number}</p>
-                    <p className="text-[11px] text-muted-foreground">{o.language} · {o.finish} · {o.condition}</p>
+                    <p className="text-[11px] text-muted-foreground">{o.language} · {variantLabel(o.finish, o.ligaSubcategory)} · {o.condition}</p>
                     <p className="mt-1 text-sm">
                       <span className="font-bold tabular-nums">{money(o.unitPrice)}</span>{" "}
                       <span className="text-[11px] text-muted-foreground">· {o.maxStock} em estoque</span>

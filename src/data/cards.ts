@@ -59,6 +59,8 @@ export interface RawCard {
   condition: Condition;
   stock: number;
   price: number | null;
+  /** Subtipo das cartas de Liga (Normal / Foil / Double Rare). */
+  ligaSubcategory?: string | null;
   category?: CardCategory;
   trainerSubcategory?: TrainerSubcategory | null;
   pokemonType?: PokemonType | null;
@@ -70,6 +72,8 @@ export interface FinishVariant {
   condition: Condition;
   stock: number;
   price: number | null;
+  /** Subtipo das cartas de Liga: cada subtipo é uma opção própria, com preço e estoque próprios. */
+  ligaSubcategory?: string | null;
 }
 
 export interface LanguageVariant {

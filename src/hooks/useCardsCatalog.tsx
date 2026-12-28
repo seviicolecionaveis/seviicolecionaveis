@@ -7,6 +7,7 @@ import { isTestCardCatalogEntry } from "@/lib/test-card";
 
 const FINISH_PRIORITY: Finish[] = ["Promo", "Masterball", "Rocket", "Pokebola", "Energia", "Foil", "Reverse Foil", "Liga", "Normal"];
 const FINISH_ORDER: Finish[] = ["Normal", "Reverse Foil", "Foil", "Pokebola", "Masterball", "Rocket", "Energia", "Promo", "Liga"];
+const LIGA_SUB_ORDER = ["", "Normal", "Foil", "Double Rare"];
 const LANGUAGE_ORDER: Language[] = ["Português", "Inglês", "Espanhol", "Italiano"];
 
 export interface CardWithMeta extends Card {
@@ -42,13 +43,13 @@ function buildCards(raw: RawCard[]): Card[] {
     if (wc.image.includes("placehold.co") && !c.image.includes("placehold.co")) wc.image = c.image;
     let langMap = wc.byLanguage.get(c.language);
     if (!langMap) { langMap = new Map(); wc.byLanguage.set(c.language, langMap); }
-    const vKey = `${c.finish}|${c.condition}`;
+    const vKey = `${c.finish}|${c.condition}|${c.ligaSubcategory ?? ""}`;
     const existing = langMap.get(vKey);
     if (existing) {
       existing.stock += c.stock;
       if (c.price != null) existing.price = existing.price == null ? c.price : Math.min(existing.price, c.price);
     } else {
-      langMap.set(vKey, { finish: c.finish, condition: c.condition, stock: c.stock, price: c.price });
+      langMap.set(vKey, { finish: c.finish, condition: c.condition, stock: c.stock, price: c.price, ligaSubcategory: c.ligaSubcategory ?? null });
     }
   }
   const out: Card[] = [];
@@ -58,7 +59,9 @@ function buildCards(raw: RawCard[]): Card[] {
       const finishes = Array.from(finishMap.values()).sort((a, b) => {
         const f = FINISH_ORDER.indexOf(a.finish) - FINISH_ORDER.indexOf(b.finish);
         if (f !== 0) return f;
-        return CONDITIONS.indexOf(a.condition) - CONDITIONS.indexOf(b.condition);
+        const cond = CONDITIONS.indexOf(a.condition) - CONDITIONS.indexOf(b.condition);
+        if (cond !== 0) return cond;
+        return LIGA_SUB_ORDER.indexOf(a.ligaSubcategory ?? "") - LIGA_SUB_ORDER.indexOf(b.ligaSubcategory ?? "");
       });
       languages.push({ language: lang, finishes, stock: finishes.reduce((s, f) => s + f.stock, 0) });
     }
@@ -89,7 +92,7 @@ export const cardCreatedAt = new Map<string, string>();
 export const cardLastActivity = new Map<string, string>();
 
 const CARD_COLUMNS =
-  "name, card_number, collection, language, finish, condition, stock, event_reserved, base_price_cents, image, category, trainer_subcategory, pokemon_type, illustrator_id, created_at";
+  "name, card_number, collection, language, finish, condition, liga_subcategory, stock, event_reserved, base_price_cents, image, category, trainer_subcategory, pokemon_type, illustrator_id, created_at";
 
 async function fetchCardPage(from: number, to: number) {
   const { data, error } = await supabase.from("cards").select(CARD_COLUMNS).range(from, to);
@@ -148,6 +151,7 @@ async function loadCards(): Promise<Card[]> {
     // Estoque levado a eventos presenciais não fica disponível para venda no site
     stock: Math.max(((r.stock as number) ?? 0) - ((r.event_reserved as number) ?? 0), 0),
     price: r.base_price_cents != null ? (r.base_price_cents as number) / 100 : null,
+    ligaSubcategory: r.finish === "Liga" ? ((r.liga_subcategory as string | null) ?? null) : null,
     category: (r.category as CardCategory) ?? "Pokémon",
     trainerSubcategory: (r.trainer_subcategory as TrainerSubcategory | null) ?? null,
     pokemonType: (r.pokemon_type as PokemonType | null) ?? null,

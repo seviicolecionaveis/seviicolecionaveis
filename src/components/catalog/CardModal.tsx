@@ -1,4 +1,5 @@
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { variantCartId, variantLabel } from "@/lib/card-variant";
 import { type Card, type Condition, type Finish, type FinishVariant, type LanguageVariant, CONDITION_LABEL } from "@/data/cards";
 import { useCart } from "@/hooks/useCart";
 import { useCardPrices, priceLookupKey } from "@/hooks/useCardPrices";
@@ -163,9 +164,9 @@ export function CardModal({ card, onClose, magnetOnly = false }: Props) {
     const fromDb = prices.get(key);
     return fromDb != null ? fromDb / 100 : null;
   };
-  const handleAdd = (lang: string, v: { finish: Finish; condition: Condition; price: number | null; stock: number }) => {
+  const handleAdd = (lang: string, v: { finish: Finish; condition: Condition; price: number | null; stock: number; ligaSubcategory?: string | null }) => {
     if (!card || v.price == null || v.stock === 0) return;
-    const id = `${card.id}|${v.finish}|${lang}|${v.condition}`;
+    const id = variantCartId(card.id, v.finish, lang, v.condition, v.ligaSubcategory);
     add({
       id,
       cardId: card.id,
@@ -176,6 +177,7 @@ export function CardModal({ card, onClose, magnetOnly = false }: Props) {
       finish: v.finish,
       language: lang,
       condition: v.condition,
+      ...(v.ligaSubcategory ? { ligaSubcategory: v.ligaSubcategory } : {}),
       unitPrice: v.price,
       maxStock: v.stock,
     });
@@ -293,18 +295,18 @@ export function CardModal({ card, onClose, magnetOnly = false }: Props) {
                           const ligaPrice = resolvePrice(v.finish, lang.language);
                           const effectivePrice = v.price ?? ligaPrice;
                           const effectiveVariant = { ...v, price: effectivePrice };
-                          const id = `${card.id}|${v.finish}|${lang.language}|${v.condition}`;
+                          const id = variantCartId(card.id, v.finish, lang.language, v.condition, v.ligaSubcategory);
                           const isAdded = added === id;
                           return (
                             <li
-                              key={`${v.finish}-${v.condition}`}
+                              key={`${v.finish}-${v.condition}-${v.ligaSubcategory ?? ""}`}
                               className={`flex items-center justify-between gap-3 px-3 py-2.5 text-sm ${
                                 out ? "opacity-50" : ""
                               }`}
                             >
                               <div className="flex items-center gap-2 min-w-0 flex-wrap">
                                 <span className={`h-2 w-2 shrink-0 rounded-full ${finishDot[v.finish]}`} />
-                                <span className="font-medium whitespace-nowrap">{v.finish}</span>
+                                <span className="font-medium whitespace-nowrap">{variantLabel(v.finish, v.ligaSubcategory)}</span>
                                 <span
                                   className="rounded border border-border px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-muted-foreground"
                                   title={CONDITION_LABEL[v.condition]}

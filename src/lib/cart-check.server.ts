@@ -10,6 +10,7 @@ import {
   rankAlternatives,
   type CartAlternative,
 } from "@/lib/cart-alternatives";
+import { pickCardVariant, variantCartId } from "@/lib/card-variant";
 import type { CartCheckLine } from "@/lib/cart-stock";
 import { TEST_ADMIN_CARD_ID } from "@/lib/test-card";
 
@@ -22,6 +23,8 @@ export interface CartLineInput {
   finish: string;
   language: string;
   condition?: string | null | undefined;
+  /** Subtipo da carta de Liga; ausente em carrinhos antigos. */
+  ligaSubcategory?: string | null | undefined;
 }
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -52,8 +55,9 @@ export async function optionalUserId(): Promise<string | null> {
 type CardRow = {
   id: string; name: string; collection: string; card_number: string; finish: string; language: string;
   condition: string; stock: number; event_reserved: number; base_price_cents: number | null; image: string;
+  liga_subcategory: string | null;
 };
-const CARD_COLUMNS = "id, name, collection, card_number, finish, language, condition, stock, event_reserved, base_price_cents, image";
+const CARD_COLUMNS = "id, name, collection, card_number, finish, language, condition, stock, event_reserved, base_price_cents, image, liga_subcategory";
 
 function chunk<T>(list: T[], size: number): T[][] {
   const out: T[][] = [];
@@ -136,11 +140,11 @@ function matchCard(rows: CardRow[], line: CartLineInput): CardRow | undefined {
   const collection = nfc(line.collection);
   const number = nfc(line.number);
   const condition = nfc(line.condition);
-  return rows.find(
+  return pickCardVariant(rows.filter(
     (r) => r.name === name && r.finish === finish && r.language === language &&
       (!collection || r.collection === collection) && (!number || r.card_number === number) &&
       (!condition || r.condition === condition),
-  );
+  ), line.ligaSubcategory);
 }
 
 /**
@@ -258,8 +262,9 @@ export async function findAlternativesServer(
       if (normalizeName(r.name) !== wanted || isMagnet(r.finish) || r.id === TEST_ADMIN_CARD_ID) continue;
       const cardId = `${r.name}__${r.collection}__${r.card_number}`;
       candidates.push({
-        id: `${cardId}|${r.finish}|${r.language}|${r.condition}`, cardId, name: r.name, image: r.image ?? "",
+        id: variantCartId(cardId, r.finish, r.language, r.condition, r.finish === "Liga" ? r.liga_subcategory : null), cardId, name: r.name, image: r.image ?? "",
         collection: r.collection, number: r.card_number, finish: r.finish, language: r.language, condition: r.condition,
+        ...(r.finish === "Liga" && r.liga_subcategory ? { ligaSubcategory: r.liga_subcategory } : {}),
       });
     }
   } else if (line.cardId.startsWith("accessory:")) {

@@ -11,6 +11,7 @@ const LineSchema = z.object({
   finish: z.string().max(60),
   language: z.string().max(60),
   condition: z.string().max(20).nullable().optional(),
+  ligaSubcategory: z.string().max(40).nullable().optional(),
 });
 
 /** Estoque e preço atuais de cada linha do carrinho (leitura pública do catálogo, sem dados de clientes). */
@@ -40,11 +41,11 @@ export const checkPendingOrderStock = createServerFn({ method: "POST" })
     if (error || !order) throw new Error("Pedido não encontrado.");
     if (order.status !== "pending" || order.origin === "auction") return { shortages: [] };
     const { data: items, error: itemsError } = await context.supabase.from("order_items")
-      .select("id, card_id, card_name, collection, card_number, finish, language, condition, quantity")
+      .select("id, card_id, card_name, collection, card_number, finish, language, condition, liga_subcategory, quantity")
       .eq("order_id", order.id);
     if (itemsError) throw new Error("Não foi possível conferir o pedido.");
     const lines = (items ?? []).map(i => ({ id: i.id, cardId: i.card_id ?? "", name: i.card_name ?? "Item",
-      collection: i.collection, number: i.card_number, finish: i.finish ?? "", language: i.language ?? "", condition: i.condition }));
+      collection: i.collection, number: i.card_number, finish: i.finish ?? "", language: i.language ?? "", condition: i.condition, ligaSubcategory: i.liga_subcategory }));
     const { checkCartLinesServer } = await import("./cart-check.server");
     const checked = await checkCartLinesServer(lines, context.userId);
     const shortages = (items ?? []).flatMap(i => {

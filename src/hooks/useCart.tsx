@@ -26,6 +26,8 @@ export interface CartItem {
   finish: string;
   language: string;
   condition: string;
+  /** Subtipo da carta de Liga escolhida (Normal / Foil / Double Rare). */
+  ligaSubcategory?: string;
   unitPrice: number;
   quantity: number;
   maxStock: number;
@@ -177,7 +179,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
           data: {
             lines: current.map((i) => ({
               id: i.id, cardId: i.cardId, name: i.name, collection: i.collection, number: i.number,
-              finish: i.finish, language: i.language, condition: i.condition,
+              finish: i.finish, language: i.language, condition: i.condition, ligaSubcategory: i.ligaSubcategory ?? null,
             })),
           },
         });

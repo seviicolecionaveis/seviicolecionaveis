@@ -1,4 +1,5 @@
 import { assertCartPrices } from "@/lib/cart-stock";
+import { pickCardVariant } from "@/lib/card-variant";
 import { reserveStoreCredit, attachCreditProvider, prepareExistingCreditPayment } from '@/lib/customer-finance.server';
 import { resolvePaymentCpf } from "@/lib/customer-payment";
 import { assertAuctionPaymentLink } from "@/lib/auction-payment-links.server";
@@ -440,6 +441,7 @@ type ResolvableItem = {
   finish: string;
   language: string;
   condition?: string | null;
+  ligaSubcategory?: string | null | undefined;
   unitPrice: number;
   quantity: number;
 };
@@ -581,16 +583,18 @@ async function resolveCardIds<T extends ResolvableItem>(items: T[]): Promise<T[]
     }
     let query = supabaseAdmin
       .from("cards")
-      .select("id, base_price_cents")
+      .select("id, base_price_cents, stock, event_reserved, liga_subcategory")
       .eq("name", it.name)
       .eq("finish", it.finish as never)
       .eq("language", it.language as never)
-      .limit(1);
+      .order("id");
     if (it.collection) query = query.eq("collection", it.collection);
     if (it.number) query = query.eq("card_number", it.number);
     if (it.condition) query = query.eq("condition", it.condition as never);
-    const { data, error } = await query.maybeSingle();
+    const { data: candidates, error } = await query;
     if (error) throw new Error(error.message);
+    // Liga Normal e Liga Foil dividem nome/número: a mesma regra do carrinho escolhe a carta.
+    const data = pickCardVariant(candidates ?? [], it.ligaSubcategory);
     if (!data) {
       throw new Error(
         `Carta não encontrada no estoque: "${it.name}" (${it.finish}/${it.language}${it.condition ? "/" + it.condition : ""}).`,

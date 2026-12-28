@@ -9,6 +9,7 @@ const ItemSchema = z.object({
   finish: z.string().max(50),
   language: z.string().max(50),
   condition: z.string().max(10).optional().nullable(),
+  ligaSubcategory: z.string().max(40).optional().nullable(),
   unitPrice: z.number().positive().max(100000),
   quantity: z.number().int().positive().max(100),
 });
