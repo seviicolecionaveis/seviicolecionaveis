@@ -411,7 +411,7 @@ function EncomendasPage() {
               </Button>
             </form>
             <p className="text-xs text-muted-foreground">
-              Não há cobrança nesta etapa. Guarde o link exclusivo de acompanhamento após enviar.
+              Não há cobrança nesta etapa. Acompanhe em seus pedidos.
             </p>
           </aside>
         </div>
