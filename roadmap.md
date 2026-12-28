@@ -147,3 +147,8 @@
 - [x] Programados os dois locais a partir de 17/01/2027 nas telas e validações, preservando históricos.
 - [x] Aviso de prazo final substituído por 48h úteis para pedidos de 24/12 a 16/01; depois 24h úteis; detalhe do pedido usa sua data de criação.
 - [x] 10 testes passaram; política e aviso atual conferidos no navegador, com simulação de 17/01 mostrando ambos os locais e 24h úteis. Revisão sem achados; sem alterar pedidos ou gerar cobranças.
+
+## Antecedência temporária de agendamento — 28/12/2026
+- [x] Calendários, avisos e validações do site exigem 48h até 16/01/2027, voltando a 24h em 17/01; preservar cancelamentos, pagamentos e agendamentos existentes.
+- [x] Calendário autenticado conferido com relógio e endereço simulados: retirada 46h bloqueada, entrega 47h59m bloqueada, retorno a 24h em 17/01; 88 testes relacionados passaram, compilação OK e revisão sem achados críticos/altos. Nenhuma solicitação, cobrança ou aviso enviado.
+- [ ] Atualizar proteção atômica de grupos, incluindo aplicação após pagamento: aguarda confirmação explícita antes da migração, com cópia da definição anterior.

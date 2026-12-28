@@ -43,7 +43,7 @@ export function deliveryPaymentDeadline(at: string): string | null {
   const timestamp = new Date(at).getTime();
   if (!Number.isFinite(timestamp)) return null;
   // Validate weekday/time independently of whether the date has already passed.
-  if (validateSchedule("delivery", at, new Date(timestamp - MIN_LEAD_MS)) !== null) return null;
+  if (validateSchedule("delivery", at, new Date(timestamp - 30 * MIN_LEAD_MS)) !== null) return null;
   return new Date(timestamp - MIN_LEAD_MS).toISOString();
 }
 
