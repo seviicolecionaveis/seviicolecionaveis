@@ -1,5 +1,7 @@
 import { z } from "zod";
 import {
+  ALL_SETS,
+  allSetsQuery,
   limitlessImageUrl,
   limitlessNumber,
   parseLimitlessNames,
@@ -83,6 +85,8 @@ export async function japaneseSet(id: string) {
       localId: c.localId,
       name: names.get(c.localId) ?? c.name,
       nameJa: c.name,
+      setId: d.id,
+      setName: sets.get(d.id) ?? d.name,
       image: tcgdexImageUrl(c.image ?? tcgdexCardBase(d.serie.id, d.id, c.localId), "low"),
     })),
   };
@@ -164,6 +168,41 @@ export async function categoryIds(setId: string, category: string) {
   }
   throw new Error("A coleção excedeu o limite de consulta. Escolha outra coleção.");
 }
+/** Busca por nome (inglês ou japonês) no dicionário do site, em todas as coleções de uma vez. */
+async function searchAllSets(input: { q?: string; page?: number; per?: number; sort?: string }) {
+  const setName = "Todas as coleções";
+  const q = allSetsQuery(input.q);
+  if (!q) return { cards: [] as JapaneseCard[], total: 0, setName };
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const page = Math.max(1, input.page ?? 1);
+  const per = quotePageSize(input.per);
+  const base = supabaseAdmin
+    .from("japanese_card_names")
+    .select("set_id,local_id,name_ja,name_en", { count: "exact" })
+    .or(`name_en.ilike.%${q}%,name_ja.ilike.%${q}%`);
+  const ordered =
+    quoteSort(input.sort) === "name"
+      ? base.order("name_en").order("set_id").order("local_id")
+      : base.order("set_id").order("local_id");
+  const [{ data, count, error }, sets] = await Promise.all([
+    ordered.range((page - 1) * per, page * per - 1),
+    setNames(),
+  ]);
+  if (error) throw new Error("Não foi possível buscar em todas as coleções. Tente novamente.");
+  return {
+    cards: data.map((r) => ({
+      id: `${r.set_id}-${r.local_id}`,
+      name: r.name_en,
+      nameJa: r.name_ja,
+      localId: r.local_id,
+      image: null,
+      setId: r.set_id,
+      setName: sets.get(r.set_id) ?? r.set_id,
+    })),
+    total: count ?? data.length,
+    setName,
+  };
+}
 export async function catalogPage(input: {
   set?: string;
   q?: string;
@@ -173,6 +212,7 @@ export async function catalogPage(input: {
   sort?: string;
 }) {
   if (!input.set) return { cards: [] as JapaneseCard[], total: 0, setName: "" };
+  if (input.set === ALL_SETS) return searchAllSets(input);
   const set = await japaneseSet(input.set);
   let cards = set.cards;
   const q = (input.q ?? "").toLocaleLowerCase().trim();

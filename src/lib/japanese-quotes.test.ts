@@ -5,6 +5,7 @@ import {
   quoteStatus,
   selectedQuoteTotal,
   quoteMessage,
+  allSetsQuery,
   cardImageCandidates,
   limitlessNumber,
   parseLimitlessNames,
@@ -154,6 +155,12 @@ describe("Japanese quotations", () => {
       "Venusaur ex",
     ]);
     expect(quoteSort("qualquer")).toBe("number");
+  });
+  it("requires at least 2 safe characters to search every collection", () => {
+    expect(allSetsQuery("  Pikachu ")).toBe("Pikachu");
+    expect(allSetsQuery("a")).toBeNull();
+    expect(allSetsQuery("%,()")).toBeNull();
+    expect(allSetsQuery("Mr. Mime,name_en.ilike.%")).toBe("Mr. Mime name en.ilike.");
   });
   it("WhatsApp total excludes unavailable cards", () => {
     const q: Quote = {

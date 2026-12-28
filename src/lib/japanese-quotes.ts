@@ -44,7 +44,16 @@ export type JapaneseCard = {
   nameJa: string;
   localId: string;
   image: string | null;
+  setId: string;
+  setName: string;
 };
+/** Valor do filtro de coleção que busca em todas as coleções de uma vez. */
+export const ALL_SETS = "all";
+/** Texto mínimo para buscar em todas as coleções, sem caracteres que alteram o filtro. */
+export function allSetsQuery(q: string | undefined) {
+  const clean = (q ?? "").replace(/[%_,()*\\"]/g, " ").replace(/\s+/g, " ").trim().slice(0, 60);
+  return clean.length >= 2 ? clean : null;
+}
 export const QUOTE_PAGE_SIZES = [24, 60, 120, 240, 500] as const;
 export const QUOTE_SORTS = { number: "Numeração", name: "Ordem alfabética (A–Z)" } as const;
 export type QuoteSort = keyof typeof QUOTE_SORTS;

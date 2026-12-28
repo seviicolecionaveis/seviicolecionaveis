@@ -18,6 +18,8 @@ import {
 } from "@/components/ui/select";
 import { japaneseSetsOptions, japaneseCardsOptions } from "@/lib/japanese-catalog";
 import {
+  ALL_SETS,
+  allSetsQuery,
   QUOTE_SORTS,
   quoteSort,
   QUOTE_CATEGORIES,
@@ -99,6 +101,7 @@ function EncomendasPage() {
   const { data: catalog } = useSuspenseQuery(japaneseCardsOptions(search));
   const per = quotePageSize(search.per);
   const sort = quoteSort(search.sort);
+  const allSets = search.set === ALL_SETS;
   const [selection, setSelection] = useState<QuoteSelection[]>([]);
   const [name, setName] = useState("");
   const [whatsapp, setWhatsapp] = useState("");
@@ -128,10 +131,10 @@ function EncomendasPage() {
       ...selection,
       {
         cardId: card.id,
-        setId: search.set ?? "",
+        setId: card.setId,
         name: card.name,
         number: card.localId,
-        setName: catalog.setName,
+        setName: card.setName,
         image: card.image,
       },
     ]);
@@ -164,6 +167,7 @@ function EncomendasPage() {
                       <SelectValue placeholder="Escolha uma coleção" />
                     </SelectTrigger>
                     <SelectContent>
+                      <SelectItem value={ALL_SETS}>Todas as coleções</SelectItem>
                       {sets.map((s) => (
                         <SelectItem key={s.id} value={s.id}>
                           {s.id} — {s.name}
@@ -199,7 +203,8 @@ function EncomendasPage() {
                 <label className="text-sm space-y-1">
                   Tipo de carta
                   <Select
-                    value={search.category ?? "all"}
+                    disabled={allSets}
+                    value={allSets ? "all" : (search.category ?? "all")}
                     onValueChange={(v) => update({ category: v === "all" ? undefined : v })}
                   >
                     <SelectTrigger aria-label="Tipo de carta">
@@ -232,12 +237,21 @@ function EncomendasPage() {
                 </label>
               </div>
             </div>
-            {!search.set ? (
+            {allSets && !allSetsQuery(search.q) ? (
+              <div className="rounded-xl border border-dashed border-border p-12 text-center mt-5">
+                <PackageSearch className="mx-auto size-10 text-muted-foreground mb-3" />
+                <h2 className="font-semibold">Digite o nome para buscar em todas as coleções</h2>
+                <p className="text-sm text-muted-foreground">
+                  Escreva pelo menos 2 letras do nome do Pokémon ou da carta e toque em Buscar.
+                </p>
+              </div>
+            ) : !search.set ? (
               <div className="rounded-xl border border-dashed border-border p-12 text-center mt-5">
                 <PackageSearch className="mx-auto size-10 text-muted-foreground mb-3" />
                 <h2 className="font-semibold">Escolha uma coleção para começar</h2>
                 <p className="text-sm text-muted-foreground">
-                  As cartas carregam somente quando você escolhe a coleção.
+                  Para ver um Pokémon em todas as coleções, escolha “Todas as coleções” e busque
+                  pelo nome.
                 </p>
               </div>
             ) : (
@@ -275,12 +289,13 @@ function EncomendasPage() {
                         key={card.image ?? card.id}
                         src={card.image}
                         name={card.name}
-                        {...(search.set ? { setId: search.set } : {})}
+                        setId={card.setId}
                         number={card.localId}
                       />
                       <h2 className="text-sm font-semibold break-words">{card.name}</h2>
                       <p className="text-xs text-muted-foreground">
-                        {search.set} · #{card.localId}
+                        {card.setId} · #{card.localId}
+                        {allSets && <span className="block truncate">{card.setName}</span>}
                       </p>
                       <Button
                         className="w-full h-auto whitespace-normal text-xs"
