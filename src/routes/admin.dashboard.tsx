@@ -1,3 +1,4 @@
+import { loadShippingPages } from "@/lib/shipping-pagination";
 import { ORDER_LIST_COLUMNS } from "@/lib/order-list-columns";
 import { PAID_ORDER_STATUSES } from "@/lib/order-status";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
@@ -30,6 +31,7 @@ function DashboardPage() {
   const stats = useCardStats();
   const [orders, setOrders] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
 
   useEffect(() => {
     if (!authLoading && !isAdmin) nav({ to: "/" });
@@ -37,14 +39,23 @@ function DashboardPage() {
 
   useEffect(() => {
     if (!isAdmin) return;
-    supabase
-      .from("orders")
-      .select(`${ORDER_LIST_COLUMNS}, order_items(*)`)
-      .order("created_at", { ascending: false })
-      .then(({ data }) => {
-        setOrders(data ?? []);
-        setLoading(false);
-      });
+    let cancelled = false;
+    setLoadError(false);
+    // Todos os pedidos, em partes: uma única consulta parava em 1.000 e uma falha zerava as métricas sem avisar.
+    loadShippingPages(async (from, to) => {
+      const { data, error } = await supabase
+        .from("orders")
+        .select(`${ORDER_LIST_COLUMNS}, order_items(*)`)
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: false })
+        .range(from, to);
+      if (error) throw error;
+      return (data ?? []) as any[];
+    }, { pageSize: 150, retries: 3 })
+      .then((rows) => { if (!cancelled) setOrders(rows); })
+      .catch((e) => { console.error("[admin] falha ao carregar o painel", e); if (!cancelled) setLoadError(true); })
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
   }, [isAdmin]);
 
   const metrics = useMemo(() => {
@@ -181,6 +192,8 @@ function DashboardPage() {
 
         {loading ? (
           <p className="text-sm text-muted-foreground">Carregando métricas...</p>
+        ) : loadError ? (
+          <p role="alert" className="text-sm text-destructive">Não foi possível carregar os pedidos para calcular as métricas. Atualize a página para tentar novamente.</p>
         ) : (
           <>
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">

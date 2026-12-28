@@ -1,3 +1,4 @@
+import { loadShippingPages } from "@/lib/shipping-pagination";
 import { ORDER_LIST_COLUMNS } from "@/lib/order-list-columns";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -104,6 +105,7 @@ export function AuctionOrdersPage() {
   const [groups, setGroups] = useState<Record<string, string>>({});
   const [auctions, setAuctions] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedStatus, setSelectedStatus] = useState<string>("all");
   const [selectedAuctionId, setSelectedAuctionId] = useState<string>("all");
@@ -116,17 +118,25 @@ export function AuctionOrdersPage() {
   const loadData = useCallback(async (showSpinner = false) => {
     if (showSpinner) setLoading(true);
     try {
-      const [ordersRes, groupsRes, auctionsRes] = await Promise.all([
-        supabase
-          .from("orders")
-          .select(`${ORDER_LIST_COLUMNS}, order_items(*), auctions(id, title, auction_number, group_jid)`)
-          .eq("origin", "auction")
-          .order("created_at", { ascending: false }),
+      const [auctionOrders, groupsRes, auctionsRes] = await Promise.all([
+        // Em partes, com novas tentativas: uma falha não pode parecer "nenhum pedido".
+        loadShippingPages(async (from, to) => {
+          const { data, error } = await supabase
+            .from("orders")
+            .select(`${ORDER_LIST_COLUMNS}, order_items(*), auctions(id, title, auction_number, group_jid)`)
+            .eq("origin", "auction")
+            .order("created_at", { ascending: false })
+            .order("id", { ascending: false })
+            .range(from, to);
+          if (error) throw error;
+          return (data ?? []) as any[];
+        }, { pageSize: 150, retries: 3 }),
         (supabase as any).from("bot_groups").select("group_jid, group_name"),
         (supabase as any).from("auctions").select("id, title, auction_number").order("created_at", { ascending: false }),
       ]);
 
-      if (ordersRes.data) setOrders(ordersRes.data);
+      setOrders(auctionOrders);
+      setLoadError(false);
       if (auctionsRes.data) setAuctions(auctionsRes.data);
       if (groupsRes.data) {
         const gMap: Record<string, string> = {};
@@ -138,6 +148,7 @@ export function AuctionOrdersPage() {
     } catch (e: any) {
       console.error("[PEDIDOS-LEILAO] Erro ao carregar dados:", e);
       toast.error("Falha ao carregar pedidos de leilão.");
+      setLoadError(true);
     } finally {
       setLoading(false);
     }
@@ -476,6 +487,11 @@ export function AuctionOrdersPage() {
           <div className="rounded-xl border border-border bg-card p-12 text-center text-muted-foreground">
             <RefreshCw className="h-6 w-6 animate-spin mx-auto mb-2 opacity-50" />
             <p className="text-sm">Carregando pedidos de leilão...</p>
+          </div>
+        ) : loadError && orders.length === 0 ? (
+          <div role="alert" className="rounded-xl border border-destructive/40 bg-destructive/5 p-8 text-center text-sm">
+            <p>Não foi possível carregar os pedidos de leilão. Verifique a conexão.</p>
+            <button type="button" onClick={() => loadData(true)} className="mt-3 rounded-md border border-border bg-card px-3 py-1 font-medium hover:bg-muted">Tentar novamente</button>
           </div>
         ) : filteredOrders.length === 0 ? (
           <div className="rounded-xl border border-dashed border-border bg-card/50 p-12 text-center">
