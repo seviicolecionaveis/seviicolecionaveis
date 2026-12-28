@@ -100,7 +100,7 @@ function ShippingPage() {
           .abortSignal(controller.signal);
         if (error) throw error;
         return data ?? [];
-      });
+      }, { pageSize: 200, retries: controller.signal.aborted ? 0 : 3 });
       // Operational fields follow the current fulfillment overlay; the original freight amount stays.
       const effective = list.map((o: any) => ({ ...effectiveFulfillment(o), shipping_cost_cents: o.shipping_cost_cents, kind: "order" }));
       const { data: sos, error: soErr } = await supabase

@@ -58,6 +58,8 @@ function AdminPage() {
   const search = Route.useSearch();
   const [orders, setOrders] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [loadError, setLoadError] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [groupFilter, setGroupFilter] = useState<string | null>(null);
   const [onlyExceptions, setOnlyExceptions] = useState(false);
@@ -123,10 +125,16 @@ function AdminPage() {
   }, [authLoading, user, isAdmin, nav]);
 
   const loadRef = useRef<(showSpinner?: boolean) => Promise<void>>(async () => {});
+  const loadState = useRef({ running: false, again: false });
   loadRef.current = async (showSpinner = false) => {
+    // Uma carga por vez: avisos em tempo real durante a carga só pedem mais uma ao final.
+    if (loadState.current.running) { loadState.current.again = true; return; }
+    loadState.current.running = true;
     if (showSpinner) setLoading(true);
+    setLoadError(false);
     try {
       // A lista só precisa de imagem, nome e quantidade de cada item; o QR do Pix fica de fora.
+      // Páginas pequenas com novas tentativas: em conexão lenta uma resposta grande falhava e a lista ficava vazia.
       const data = await loadShippingPages(async (from, to) => {
         const { data: page, error } = await (supabase as any)
           .from("orders")
@@ -136,12 +144,21 @@ function AdminPage() {
           .range(from, to);
         if (error) throw error;
         return (page ?? []) as any[];
+      }, {
+        pageSize: 150,
+        retries: 3,
+        // Na primeira carga os pedidos mais recentes aparecem assim que chegam.
+        onProgress: showSpinner ? (rows) => { setOrders(rows.map(effectiveFulfillment)); setLoading(false); setLoadingMore(true); } : undefined,
       });
       setOrders(data.map(effectiveFulfillment));
     } catch (e) {
       console.error("[admin] falha ao carregar pedidos", e);
+      setLoadError(true);
     }
     setLoading(false);
+    setLoadingMore(false);
+    loadState.current.running = false;
+    if (loadState.current.again) { loadState.current.again = false; void loadRef.current(false); }
   };
 
   useEffect(() => {
@@ -344,9 +361,16 @@ function AdminPage() {
         </div>
         <label className="mb-4 inline-flex items-center gap-1.5 rounded-md border border-amber-300 bg-amber-50 px-2 py-1 text-xs"><input type="checkbox" checked={onlyExceptions} onChange={(e) => setOnlyExceptions(e.target.checked)} />Com exceção</label>
 
+        {loadError && (
+          <div role="alert" className="mb-4 flex flex-wrap items-center gap-3 rounded-lg border border-destructive/40 bg-destructive/5 px-3 py-2 text-sm">
+            <span>Não foi possível carregar {orders.length > 0 ? "todos os pedidos" : "os pedidos"}. Verifique a conexão.</span>
+            <button type="button" onClick={() => loadRef.current(orders.length === 0)} className="rounded-md border border-border bg-card px-3 py-1 font-medium hover:bg-muted">Tentar novamente</button>
+          </div>
+        )}
+        {loadingMore && <p className="mb-3 text-xs text-muted-foreground">Carregando pedidos mais antigos... ({orders.length} até agora)</p>}
         {loading ? (
           <p className="text-sm text-muted-foreground">Carregando...</p>
-        ) : filtered.length === 0 ? (
+        ) : loadError && orders.length === 0 ? null : filtered.length === 0 ? (
           <p className="text-sm text-muted-foreground">Nenhum pedido.</p>
         ) : (
           <div className="space-y-3">

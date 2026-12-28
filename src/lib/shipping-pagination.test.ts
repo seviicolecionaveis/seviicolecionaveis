@@ -29,4 +29,19 @@ describe("shipping history pagination", () => {
       return [1, 2];
     })).rejects.toThrow("Page failed");
   });
+  it("retries a failed page and continues from the same offset", async () => {
+    const history = Array.from({ length: 450 }, (_, id) => id);
+    let failures = 2;
+    const progress: number[] = [];
+    const rows = await loadShippingPages(async (from, to) => {
+      if (from === 200 && failures-- > 0) throw new Error("Failed to fetch");
+      return history.slice(from, to + 1);
+    }, { pageSize: 200, retries: 2, wait: async () => {}, onProgress: r => progress.push(r.length) });
+    expect(rows).toEqual(history);
+    expect(progress).toEqual([200, 400, 450]);
+  });
+
+  it("rejects after the retries are used up", async () => {
+    await expect(loadShippingPages(async () => { throw new Error("Failed to fetch"); }, { retries: 1, wait: async () => {} })).rejects.toThrow("Failed to fetch");
+  });
 });
