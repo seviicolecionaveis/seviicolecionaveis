@@ -554,6 +554,13 @@
       "when": 1798491399418,
       "tag": "0078_japanese_quote_requests",
       "breakpoints": true
+    },
+    {
+      "idx": 79,
+      "version": "7",
+      "when": 1798492216197,
+      "tag": "0079_japanese_quote_order_checkout",
+      "breakpoints": true
     }
   ]
 }

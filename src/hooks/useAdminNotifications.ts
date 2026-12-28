@@ -7,7 +7,7 @@ export interface AdminNotification {
   action: string | null;
   source: string | null;
   title: string;
-  target_type: "order" | "service_order";
+  target_type: "order" | "service_order" | "quote";
   target_id: string;
   target_code: string | null;
   customer_name: string | null;

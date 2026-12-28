@@ -1,66 +1,217 @@
-import { notifyOwner } from '@lovable.dev/email-js';
-import type { SupabaseClient } from '@supabase/supabase-js';
-import type { Database } from '@/integrations/supabase/types';
-import { z } from 'zod';
-import { quoteRequestSchema, quoteCode, cardImageUrl, type Quote } from './japanese-quotes';
-import { japaneseSet, tcgdex } from './japanese-catalog.server';
-type Caller={supabase:SupabaseClient<Database>;userId:string};
-async function checkAdmin(c:Caller) { const {data,error}=await c.supabase.rpc('has_role',{_user_id:c.userId,_role:'admin'});if(error||!data) throw new Error('Acesso exclusivo para administradores.'); }
-async function hash(token:string) { return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token)))).map(v=>v.toString(16).padStart(2,'0')).join(''); }
-function newToken() { return Array.from(crypto.getRandomValues(new Uint8Array(32))).map(v=>v.toString(16).padStart(2,'0')).join(''); }
-export async function submitQuote(input:z.infer<typeof quoteRequestSchema>) {
- const sets=new Map<string,Awaited<ReturnType<typeof japaneseSet>>>();
- for(const id of new Set(input.items.map(i=>i.setId))) sets.set(id,await japaneseSet(id));
- const items=[];
- for(const i of input.items) {
-  const set=sets.get(i.setId);const card=set?.cards.find(c=>c.id===i.cardId);
-  if(!card||!set) throw new Error('Uma carta não pertence à coleção informada.');
-  const detail=z.object({category:z.string().optional()}).parse(await tcgdex(`cards/${encodeURIComponent(i.cardId)}`));
-  const categories:Record<string,string>={Pokemon:'Pokémon',Trainer:'Treinador',Energy:'Energia'};
-  items.push({card_id:card.id,card_name:card.name,set_id:set.id,set_name:set.name,card_number:card.localId,image_url:card.image,finish:i.finish,category:categories[detail.category??'']??null});
- }
- const token=newToken();const {supabaseAdmin}=await import('@/integrations/supabase/client.server');
- const {data:id,error}=await supabaseAdmin.rpc('quote_create',{p_name:input.name,p_whatsapp:input.whatsapp,p_hash:await hash(token),p_items:items});
- if(error||!id) throw new Error('Não foi possível salvar sua cotação. Tente novamente.');
- if(!input.trap) await notifyOwner({subject:'Nova cotação de cartas japonesas',text:`Cotação #${quoteCode(id)}\nCliente: ${input.name}\nWhatsApp: ${input.whatsapp}\n${items.length} cartas.\nGerencie em https://seviicolecionaveis.com.br/admin/cotacoes/${id}`},{apiKey:process.env['LOVABLE_API_KEY'],idempotencyKey:`japanese-quote-${id}`});
- return {id,token};
+import { notifyOwner } from "@lovable.dev/email-js";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
+import { z } from "zod";
+import { quoteRequestSchema, quoteCode, quotePaymentAllowed, type Quote } from "./japanese-quotes";
+import { japaneseSet, tcgdex } from "./japanese-catalog.server";
+type Caller = { supabase: SupabaseClient<Database>; userId: string };
+async function checkAdmin(c: Caller) {
+  const { data, error } = await c.supabase.rpc("has_role", { _user_id: c.userId, _role: "admin" });
+  if (error || !data) throw new Error("Acesso exclusivo para administradores.");
 }
-async function loadQuote(id:string):Promise<Quote|null> {
- const {supabaseAdmin}=await import('@/integrations/supabase/client.server');
- const {data,error}=await supabaseAdmin.from('quotes').select('id,created_at,customer_name,customer_whatsapp,status,sent_at,expires_at,selected_at,quote_items(id,card_id,card_name,set_id,set_name,card_number,image_url,finish,price_cents,unavailable,selected)').eq('id',id).maybeSingle();
- if(error) throw new Error('Não foi possível carregar a cotação.');
- if(!data)return null;const {quote_items,...q}=data;return {...q,items:quote_items};
+async function hash(token: string) {
+  return Array.from(
+    new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token))),
+  )
+    .map((v) => v.toString(16).padStart(2, "0"))
+    .join("");
 }
-export async function readQuote(id:string,token:string) {
- const {supabaseAdmin}=await import('@/integrations/supabase/client.server');
- const {data,error}=await supabaseAdmin.from('quote_access_links').select('quote_id').eq('quote_id',id).eq('token_hash',await hash(token)).maybeSingle();
- if(error||!data) throw new Error('Link inválido ou incompleto. Use o link recebido da loja.');
- const quote=await loadQuote(id);if(!quote)throw new Error('Cotação não encontrada.');
- const {customer_whatsapp:_,...safe}=quote;return safe;
+function newToken() {
+  return Array.from(crypto.getRandomValues(new Uint8Array(32)))
+    .map((v) => v.toString(16).padStart(2, "0"))
+    .join("");
 }
-export async function selectQuote(input:{id:string;token:string;ids:string[]}) {
- const {supabaseAdmin}=await import('@/integrations/supabase/client.server');
- const {error}=await supabaseAdmin.rpc('quote_select',{p_quote:input.id,p_hash:await hash(input.token),p_ids:input.ids});
- if(error)throw new Error('Não foi possível salvar. Confira a validade e as cartas selecionadas.');return {ok:true};
+export async function submitQuote(input: z.infer<typeof quoteRequestSchema>) {
+  const sets = new Map<string, Awaited<ReturnType<typeof japaneseSet>>>();
+  for (const id of new Set(input.items.map((i) => i.setId))) sets.set(id, await japaneseSet(id));
+  const items = [];
+  for (const i of input.items) {
+    const set = sets.get(i.setId);
+    const card = set?.cards.find((c) => c.id === i.cardId);
+    if (!card || !set) throw new Error("Uma carta não pertence à coleção informada.");
+    const detail = z
+      .object({ category: z.string().optional() })
+      .parse(await tcgdex(`cards/${encodeURIComponent(i.cardId)}`));
+    const categories: Record<string, string> = {
+      Pokemon: "Pokémon",
+      Trainer: "Treinador",
+      Energy: "Energia",
+    };
+    items.push({
+      card_id: card.id,
+      card_name: card.name,
+      set_id: set.id,
+      set_name: set.name,
+      card_number: card.localId,
+      image_url: card.image,
+      finish: i.finish,
+      category: categories[detail.category ?? ""] ?? null,
+    });
+  }
+  const token = newToken();
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data: id, error } = await supabaseAdmin.rpc("quote_create", {
+    p_name: input.name,
+    p_whatsapp: input.whatsapp,
+    p_hash: await hash(token),
+    p_items: items,
+  });
+  if (error || !id) throw new Error("Não foi possível salvar sua cotação. Tente novamente.");
+  if (!input.trap)
+    await notifyOwner(
+      {
+        subject: "Nova cotação de cartas japonesas",
+        text: `Cotação #${quoteCode(id)}\nCliente: ${input.name}\nWhatsApp: ${input.whatsapp}\n${items.length} cartas.\nGerencie em https://seviicolecionaveis.com.br/admin/cotacoes/${id}`,
+      },
+      { apiKey: process.env["LOVABLE_API_KEY"], idempotencyKey: `japanese-quote-${id}` },
+    );
+  return { id, token };
 }
-export async function listQuotes(c:Caller,input:{status?:string;page:number}) {
- await checkAdmin(c);
- let query=c.supabase.from('quotes').select('id,created_at,customer_name,customer_whatsapp,status,sent_at,expires_at,selected_at',{count:'exact'});
- if(input.status==='expired')query=query.eq('status','quoted').lte('expires_at',new Date().toISOString());
- else if(input.status==='quoted')query=query.eq('status','quoted').gt('expires_at',new Date().toISOString());
- else if(input.status==='pending'||input.status==='paid')query=query.eq('status',input.status);
- const {data,count,error}=await query.order('created_at',{ascending:false}).order('id',{ascending:false}).range((input.page-1)*30,input.page*30-1);
- if(error)throw new Error('Não foi possível carregar as cotações.');return {quotes:data??[],total:count??0};
+async function loadQuote(id: string): Promise<Quote | null> {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data, error } = await supabaseAdmin
+    .from("quotes")
+    .select(
+      "id,created_at,customer_name,customer_whatsapp,status,sent_at,expires_at,selected_at,order_id,quote_items(id,card_id,card_name,set_id,set_name,card_number,image_url,finish,price_cents,unavailable,selected)",
+    )
+    .eq("id", id)
+    .maybeSingle();
+  if (error) throw new Error("Não foi possível carregar a cotação.");
+  if (!data) return null;
+  const { quote_items, ...q } = data;
+  return { ...q, items: quote_items };
 }
-export async function adminQuote(c:Caller,id:string) {await checkAdmin(c);return loadQuote(id);}
-export async function priceQuote(c:Caller,input:{id:string;send:boolean;items:{id:string;price_cents:number|null;unavailable:boolean}[]}) {
- await checkAdmin(c);const {supabaseAdmin}=await import('@/integrations/supabase/client.server');
- const {error}=await supabaseAdmin.rpc('quote_price',{p_quote:input.id,p_actor:c.userId,p_items:input.items,p_send:input.send});
- if(error)throw new Error('Não foi possível salvar. Preencha todas as cartas; cotações já enviadas não podem ser alteradas.');return {ok:true};
+export async function readQuote(id: string, token: string) {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data, error } = await supabaseAdmin
+    .from("quote_access_links")
+    .select("quote_id")
+    .eq("quote_id", id)
+    .eq("token_hash", await hash(token))
+    .maybeSingle();
+  if (error || !data) throw new Error("Link inválido ou incompleto. Use o link recebido da loja.");
+  const quote = await loadQuote(id);
+  if (!quote) throw new Error("Cotação não encontrada.");
+  const { customer_whatsapp: _, ...safe } = quote;
+  return safe;
 }
-export async function quoteLink(c:Caller,id:string) {
- await checkAdmin(c);const q=await loadQuote(id);if(!q||q.status!=='quoted'||!q.expires_at||Date.parse(q.expires_at)<=Date.now())throw new Error('Marque uma cotação válida como enviada primeiro.');
- const token=newToken();const {supabaseAdmin}=await import('@/integrations/supabase/client.server');
- const {error}=await supabaseAdmin.from('quote_access_links').insert({quote_id:id,token_hash:await hash(token)});
- if(error)throw new Error('Não foi possível gerar o link.');return {token};
+export async function selectQuote(input: { id: string; token: string; ids: string[] }) {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { error } = await supabaseAdmin.rpc("quote_select", {
+    p_quote: input.id,
+    p_hash: await hash(input.token),
+    p_ids: input.ids,
+  });
+  if (error)
+    throw new Error("Não foi possível salvar. Confira a validade e as cartas selecionadas.");
+  return { ok: true };
+}
+export async function listQuotes(c: Caller, input: { status?: string; page: number }) {
+  await checkAdmin(c);
+  let query = c.supabase
+    .from("quotes")
+    .select("id,created_at,customer_name,customer_whatsapp,status,sent_at,expires_at,selected_at", {
+      count: "exact",
+    });
+  if (input.status === "expired")
+    query = query.eq("status", "quoted").lte("expires_at", new Date().toISOString());
+  else if (input.status === "quoted")
+    query = query.eq("status", "quoted").gt("expires_at", new Date().toISOString());
+  else if (input.status === "pending" || input.status === "paid")
+    query = query.eq("status", input.status);
+  const { data, count, error } = await query
+    .order("created_at", { ascending: false })
+    .order("id", { ascending: false })
+    .range((input.page - 1) * 30, input.page * 30 - 1);
+  if (error) throw new Error("Não foi possível carregar as cotações.");
+  return { quotes: data ?? [], total: count ?? 0 };
+}
+export async function adminQuote(c: Caller, id: string) {
+  await checkAdmin(c);
+  return loadQuote(id);
+}
+export async function priceQuote(
+  c: Caller,
+  input: {
+    id: string;
+    send: boolean;
+    items: { id: string; price_cents: number | null; unavailable: boolean }[];
+  },
+) {
+  await checkAdmin(c);
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { error } = await supabaseAdmin.rpc("quote_price", {
+    p_quote: input.id,
+    p_actor: c.userId,
+    p_items: input.items,
+    p_send: input.send,
+  });
+  if (error)
+    throw new Error(
+      "Não foi possível salvar. Preencha todas as cartas; cotações já enviadas não podem ser alteradas.",
+    );
+  return { ok: true };
+}
+export async function quoteLink(c: Caller, id: string) {
+  await checkAdmin(c);
+  const q = await loadQuote(id);
+  if (!q || q.status !== "quoted" || !q.expires_at || Date.parse(q.expires_at) <= Date.now())
+    throw new Error("Marque uma cotação válida como enviada primeiro.");
+  const token = newToken();
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { error } = await supabaseAdmin
+    .from("quote_access_links")
+    .insert({ quote_id: id, token_hash: await hash(token) });
+  if (error) throw new Error("Não foi possível gerar o link.");
+  return { token };
+}
+
+export async function checkoutQuote(
+  c: Caller,
+  input: { id: string; token: string; ids: string[]; termsVersion: string },
+) {
+  const { data: profile, error } = await c.supabase
+    .from("profiles")
+    .select("full_name,cpf")
+    .eq("user_id", c.userId)
+    .maybeSingle();
+  const { data: auth, error: authError } = await c.supabase.auth.getUser();
+  const { validCpf } = await import("./customer-payment");
+  if (error || authError || !auth.user?.email || !validCpf(profile?.cpf))
+    throw new Error("Entre na sua conta e preencha um CPF válido em Minha conta antes de pagar.");
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data: id, error: saveError } = await supabaseAdmin.rpc("quote_checkout", {
+    p_quote: input.id,
+    p_hash: await hash(input.token),
+    p_user: c.userId,
+    p_ids: input.ids,
+    p_email: auth.user.email,
+    p_name: profile?.full_name || "Cliente",
+    p_cpf: validCpf(profile?.cpf)!,
+    p_terms: input.termsVersion,
+  });
+  if (saveError || !id)
+    throw new Error(
+      "Não foi possível fechar a cotação. Confira validade, seleção e termos; uma seleção já fechada não pode ser alterada.",
+    );
+  return { orderId: id };
+}
+export async function assertQuoteOrderPayment(orderId: string) {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data: order, error: orderError } = await supabaseAdmin
+    .from("orders")
+    .select("origin")
+    .eq("id", orderId)
+    .maybeSingle();
+  if (orderError) throw new Error("Não foi possível verificar o pedido.");
+  if (order?.origin !== "quote") return;
+  const { data: q, error } = await supabaseAdmin
+    .from("quotes")
+    .select("status,expires_at,terms_version,terms_accepted_at")
+    .eq("order_id", orderId)
+    .maybeSingle();
+  if (error || !q || !quotePaymentAllowed(q))
+    throw new Error(
+      "A cotação expirou ou não tem os termos aceitos. Solicite uma nova cotação à loja.",
+    );
 }

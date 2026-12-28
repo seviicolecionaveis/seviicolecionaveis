@@ -4407,10 +4407,13 @@ export type Database = {
           customer_whatsapp: string
           expires_at: string | null
           id: string
+          order_id: string | null
           priced_by: string | null
           selected_at: string | null
           sent_at: string | null
           status: string
+          terms_accepted_at: string | null
+          terms_version: string | null
         }
         ComputedFields: never
         Insert: {
@@ -4419,10 +4422,13 @@ export type Database = {
           customer_whatsapp: string
           expires_at?: string | null
           id?: string
+          order_id?: string | null
           priced_by?: string | null
           selected_at?: string | null
           sent_at?: string | null
           status?: string
+          terms_accepted_at?: string | null
+          terms_version?: string | null
         }
         Update: {
           created_at?: string
@@ -4430,12 +4436,23 @@ export type Database = {
           customer_whatsapp?: string
           expires_at?: string | null
           id?: string
+          order_id?: string | null
           priced_by?: string | null
           selected_at?: string | null
           sent_at?: string | null
           status?: string
+          terms_accepted_at?: string | null
+          terms_version?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "quotes_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       raffle_admin_logs: {
         Row: {
@@ -5872,6 +5889,19 @@ export type Database = {
       public_event_confirmed_count: {
         Args: { _event_id: string }
         Returns: number
+      }
+      quote_checkout: {
+        Args: {
+          p_cpf: string
+          p_email: string
+          p_hash: string
+          p_ids: string[]
+          p_name: string
+          p_quote: string
+          p_terms: string
+          p_user: string
+        }
+        Returns: string
       }
       quote_create: {
         Args: {

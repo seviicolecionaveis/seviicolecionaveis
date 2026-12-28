@@ -308,7 +308,8 @@ function OrderDetailPage() {
       </header>
 
       <main className="mx-auto max-w-3xl px-4 py-8 space-y-6">
-        {["pending", "paid", "preparing", "cards_pending_delivery"].includes(order.status) && <OrderPreparationNotice orderedAt={order.created_at} />}
+        {order.origin !== "quote" && ["pending", "paid", "preparing", "cards_pending_delivery"].includes(order.status) && <OrderPreparationNotice orderedAt={order.created_at} />}
+        {order.origin === "quote" && <section className="rounded-xl border border-border bg-card p-5 text-sm space-y-2"><h2 className="font-bold">Encomenda de cartas japonesas</h2><p>Compra nos fornecedores em até 24h após pagamento. Chegada estimada em 60 a 90 dias corridos, sujeita a atrasos logísticos.</p><p>Se uma carta estiver indisponível no fornecedor, o valor será reembolsado na forma original pela loja. Acompanhe as atualizações nesta página.</p>{order.status === "pending" && <Link to="/pay/$orderId" params={{orderId: order.id}} className="inline-block rounded-lg bg-primary px-4 py-2 text-primary-foreground font-semibold">Pagar encomenda</Link>}</section>}
         <div className="text-center space-y-3">
           <Icon className={`h-14 w-14 mx-auto ${STATUS_COLOR[order.status] ?? "text-muted-foreground"}`} />
           <h1 className="text-2xl font-bold">

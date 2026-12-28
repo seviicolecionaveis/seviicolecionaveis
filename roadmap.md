@@ -154,9 +154,8 @@
 - [ ] Atualizar proteção atômica de grupos, incluindo aplicação após pagamento: aguarda confirmação explícita antes da migração, com cópia da definição anterior.
 
 ## Encomendas japonesas e Cotações
-- [ ] Criar catálogo japonês sob demanda, seleção separada de até 10 cartas e solicitação protegida.
-- [ ] Criar gestão administrativa de preços, indisponibilidade, envio manual e validade de 24h; acompanhamento por link protegido.
-- [ ] Conferir regras, permissões e telas sem cobranças reais.
-- [ ] Pagamento das encomendas: termos recebidos (compra em 24h, entrega estimada 60–90 dias, reembolso original); validar integração com pagamentos e acompanhamento; não misturar com estoque imediato.
-
-- [ ] Restringir catálogo de Sun & Moon em diante e disponibilizar sincronização de novas coleções sem edição de código.
+- [x] Catálogo TCGdex japonês de Sun & Moon em diante, carregamento de 24 cartas por página, seleção separada de até 10 cartas e solicitação protegida; imagens ausentes indicadas sem inventar fotos.
+- [x] Gestão administrativa de preços/indisponibilidade, envio manual com mensagem e link, validade de 24h e sincronização de coleções sem edição de código; preços congelados após envio.
+- [x] Fechamento autenticado com termos reais, preços/validade/seleção validados e pedido único sem estoque; reutiliza pagamento existente e acompanhamento, sem confundir seleção com pagamento.
+- [x] 28 testes passaram, incluindo transações/permissões em PostgreSQL descartável; navegador conferiu catálogo/celular, solicitação, admin/preços/WhatsApp e concordância obrigatória. Uma notificação de teste enviada ao proprietário; cotação fictícia e aviso do painel removidos.
+- [ ] Homologação ponta a ponta do pagamento: aguarda ambiente Mercado Pago comprovadamente de teste e aplicação isolada. Nenhuma cobrança nem compra em fornecedor executada; frete/recebimento definidos depois no fluxo existente.

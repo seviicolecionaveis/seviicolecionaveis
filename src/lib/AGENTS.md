@@ -6,3 +6,8 @@
 # Admin order lists
 
 - Screens that list many orders select ORDER_LIST_COLUMNS (order-list-columns.ts) instead of `*`, because the Pix QR image outweighs the rest of the row; add new orders columns a list needs to that constant.
+
+# Japanese quotations
+
+- Quotes use dedicated requests/items/capabilities and service-only atomic operations; admin functions recheck the caller's live role. Public link reads require a hashed capability and never expose all quotes.
+- Atomic quote checkout locks the quotation, checks expiry/terms/selected items, and creates one existing order with custom item IDs and stock_decremented=true; existing payments check quote terms and expiry. A selected quote is not paid until the existing order is confirmed paid.

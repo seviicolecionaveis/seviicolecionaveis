@@ -1460,6 +1460,8 @@ export async function regeneratePixForExistingOrderServer(orderId: string, userI
   if (paymentToken) await assertAuctionPaymentLink(orderId, paymentToken);
   else if (!userId || !(await canPayOrder(order.user_id, userId))) throw new Error("Pedido não encontrado");
   if (order.status !== "pending") throw new Error("Este pedido não está mais pendente.");
+  const { assertQuoteOrderPayment } = await import("@/lib/japanese-quotes.server");
+  await assertQuoteOrderPayment(order.id);
 
   // Leilão: 3% no Pix gerado até 23h59 (Fortaleza) do dia do encerramento.
   if (order.auction_id) {
@@ -1551,6 +1553,8 @@ export async function payExistingOrderWithCardServer(
   if (error) throw new Error(error.message);
   if (!order || !(await canPayOrder(order.user_id, userId))) throw new Error("Pedido não encontrado");
   if (order.status !== "pending") throw new Error("Este pedido não está mais pendente.");
+  const { assertQuoteOrderPayment } = await import("@/lib/japanese-quotes.server");
+  await assertQuoteOrderPayment(order.id);
   if (!cardPaymentAllowedForOrder(order.origin, order.auction_id)) {
     throw new Error(AUCTION_CARD_DISABLED_MESSAGE);
   }

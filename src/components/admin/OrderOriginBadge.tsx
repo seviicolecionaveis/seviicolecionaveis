@@ -3,6 +3,7 @@ import { Globe, Smartphone } from "lucide-react";
 /** Selo de onde o pedido foi feito: no site ou no app Sevii. Leilão e manual têm selos próprios. */
 export function OrderOriginBadge({ origin }: { origin: string | null | undefined }) {
   const o = origin ?? "site";
+  if (o === "quote") return <span className="inline-flex rounded bg-secondary px-1.5 py-0.5 text-[10px] font-bold uppercase" title="Cartas japonesas sob encomenda">Encomenda</span>;
   if (o === "app") {
     return (
       <span

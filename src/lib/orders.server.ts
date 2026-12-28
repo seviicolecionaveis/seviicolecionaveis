@@ -460,6 +460,12 @@ export async function cancelOrder(orderId: string) {
   const { data: o } = await supabaseAdmin.from("orders").select("origin").eq("id", orderId).maybeSingle();
   if (!(await releaseStoreCreditIfTerminal(orderId))) return;
   if (o?.origin === "auction") return;
+  if (o?.origin === "quote") {
+    const { data: quote, error: quoteError } = await supabaseAdmin.from("quotes").select("status,expires_at").eq("order_id",orderId).maybeSingle();
+    if (quoteError) throw new Error("Não foi possível verificar a validade da encomenda.");
+    const { keepQuoteOrderOpen } = await import("./quote-order-rules");
+    if (keepQuoteOrderOpen(o.origin,quote)) return;
+  }
   await supabaseAdmin.from("stock_reservations").delete().eq("order_id", orderId);
   await supabaseAdmin.from("accessory_stock_reservations").delete().eq("order_id", orderId);
   await supabaseAdmin.from("product_stock_reservations").delete().eq("order_id", orderId);

@@ -1,25 +1,118 @@
-import { z } from 'zod';
-import { Constants } from '@/integrations/supabase/types';
+import { z } from "zod";
+import { Constants } from "@/integrations/supabase/types";
 export const QUOTE_LIMIT = 10;
 export const QUOTE_FINISHES = Constants.public.Enums.card_finish;
 export const QUOTE_CATEGORIES = Constants.public.Enums.card_category;
-export const quoteRequestSchema = z.object({
- name: z.string().trim().min(2).max(160),
- whatsapp: z.string().transform(v => v.replace(/\D/g, '')).refine(v => /^\d{10,15}$/.test(v), 'Informe um WhatsApp válido com DDD.'),
- trap: z.string().max(200).default(''),
- items: z.array(z.object({ cardId: z.string().regex(/^[A-Za-z0-9+-]+$/).max(100), setId: z.string().regex(/^[A-Za-z0-9+-]+$/).max(50), finish: z.enum(QUOTE_FINISHES) })).min(1).max(QUOTE_LIMIT),
-}).refine(v => new Set(v.items.map(i => `${i.cardId}:${i.finish}`)).size === v.items.length, 'Não repita a mesma carta e acabamento.');
-export type QuoteSelection = z.infer<typeof quoteRequestSchema>['items'][number] & { name: string; number: string; setName: string; image: string | null };
+export const quoteRequestSchema = z
+  .object({
+    name: z.string().trim().min(2).max(160),
+    whatsapp: z
+      .string()
+      .transform((v) => v.replace(/\D/g, ""))
+      .refine((v) => /^\d{10,15}$/.test(v), "Informe um WhatsApp válido com DDD."),
+    trap: z.string().max(200).default(""),
+    items: z
+      .array(
+        z.object({
+          cardId: z
+            .string()
+            .regex(/^[A-Za-z0-9+-]+$/)
+            .max(100),
+          setId: z
+            .string()
+            .regex(/^[A-Za-z0-9+-]+$/)
+            .max(50),
+          finish: z.enum(QUOTE_FINISHES),
+        }),
+      )
+      .min(1)
+      .max(QUOTE_LIMIT),
+  })
+  .refine(
+    (v) => new Set(v.items.map((i) => `${i.cardId}:${i.finish}`)).size === v.items.length,
+    "Não repita a mesma carta e acabamento.",
+  );
+export type QuoteSelection = z.infer<typeof quoteRequestSchema>["items"][number] & {
+  name: string;
+  number: string;
+  setName: string;
+  image: string | null;
+};
 export type JapaneseSet = { id: string; name: string };
 export type JapaneseCard = { id: string; name: string; localId: string; image: string | null };
-export type QuoteItem = { id: string; card_id: string; card_name: string; set_id: string; set_name: string; card_number: string; image_url: string | null; finish: string; price_cents: number | null; unavailable: boolean; selected: boolean };
-export type Quote = { id: string; created_at: string; customer_name: string; customer_whatsapp?: string; status: string; sent_at: string | null; expires_at: string | null; selected_at: string | null; items: QuoteItem[] };
-export function quoteStatus(q: Pick<Quote,'status'|'expires_at'>, now = Date.now()) { return q.status === 'quoted' && q.expires_at && Date.parse(q.expires_at) <= now ? 'expired' : q.status; }
-export const QUOTE_STATUS_LABELS: Record<string,string> = { pending: 'Pendente', quoted: 'Cotada / Aguardando cliente', paid: 'Confirmada / Paga', expired: 'Expirada' };
-export const quoteCode = (id: string) => id.slice(0,8).toUpperCase();
-export const quoteMoney = (n: number) => (n/100).toLocaleString('pt-BR', { style:'currency',currency:'BRL' });
-export function selectedQuoteTotal(items: QuoteItem[], ids: string[]) { return items.filter(i => ids.includes(i.id) && !i.unavailable && i.price_cents !== null).reduce((t,i) => t+(i.price_cents ?? 0),0); }
-export function quoteMessage(q: Quote, url: string) {
- return `Sevii Colecionáveis — Cotação #${quoteCode(q.id)}\nOlá, ${q.customer_name}!\n\n${q.items.map(i => `${i.card_name} · ${i.set_id} #${i.card_number} · ${i.finish}: ${i.unavailable ? 'Indisponível' : i.price_cents === null ? 'Preço pendente' : quoteMoney(i.price_cents)}`).join('\n')}\n\nTotal das cartas disponíveis: ${quoteMoney(selectedQuoteTotal(q.items,q.items.map(i=>i.id)))}\n${q.expires_at ? `Válida até ${new Date(q.expires_at).toLocaleString('pt-BR',{timeZone:'America/Fortaleza'})} (24 horas após envio).` : 'Validade ainda não iniciada.'}\nSelecione as cartas desejadas e acompanhe: ${url}\nO pagamento de encomendas ainda não está disponível no site.`;
+export type QuoteItem = {
+  id: string;
+  card_id: string;
+  card_name: string;
+  set_id: string;
+  set_name: string;
+  card_number: string;
+  image_url: string | null;
+  finish: string;
+  price_cents: number | null;
+  unavailable: boolean;
+  selected: boolean;
+};
+export type Quote = {
+  id: string;
+  created_at: string;
+  customer_name: string;
+  customer_whatsapp?: string;
+  status: string;
+  sent_at: string | null;
+  expires_at: string | null;
+  selected_at: string | null;
+  order_id: string | null;
+  items: QuoteItem[];
+};
+export function quoteStatus(q: Pick<Quote, "status" | "expires_at">, now = Date.now()) {
+  return q.status === "quoted" && q.expires_at && Date.parse(q.expires_at) <= now
+    ? "expired"
+    : q.status;
 }
-export function cardImageUrl(image: unknown): string | null { return typeof image === 'string' && image.startsWith('https://assets.tcgdex.net/ja/') ? `${image}/low.webp` : null; }
+export const QUOTE_STATUS_LABELS: Record<string, string> = {
+  pending: "Pendente",
+  quoted: "Cotada / Aguardando cliente",
+  paid: "Confirmada / Paga",
+  expired: "Expirada",
+};
+export const quoteCode = (id: string) => id.slice(0, 8).toUpperCase();
+export const quoteMoney = (n: number) =>
+  (n / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+export function selectedQuoteTotal(items: QuoteItem[], ids: string[]) {
+  return items
+    .filter((i) => ids.includes(i.id) && !i.unavailable && i.price_cents !== null)
+    .reduce((t, i) => t + (i.price_cents ?? 0), 0);
+}
+export function quoteMessage(q: Quote, url: string) {
+  return `Sevii Colecionáveis — Cotação #${quoteCode(q.id)}\nOlá, ${q.customer_name}!\n\n${q.items.map((i) => `${i.card_name} · ${i.set_id} #${i.card_number} · ${i.finish}: ${i.unavailable ? "Indisponível" : i.price_cents === null ? "Preço pendente" : quoteMoney(i.price_cents)}`).join("\n")}\n\nTotal das cartas disponíveis: ${quoteMoney(
+    selectedQuoteTotal(
+      q.items,
+      q.items.map((i) => i.id),
+    ),
+  )}\n${q.expires_at ? `Válida até ${new Date(q.expires_at).toLocaleString("pt-BR", { timeZone: "America/Fortaleza" })} (24 horas após envio).` : "Validade ainda não iniciada."}\nSelecione as cartas desejadas e acompanhe: ${url}\nO pagamento exige login e concordância com os termos da encomenda.`;
+}
+export function cardImageUrl(image: unknown): string | null {
+  return typeof image === "string" && image.startsWith("https://assets.tcgdex.net/ja/")
+    ? `${image}/low.webp`
+    : null;
+}
+
+export const QUOTE_TERMS_VERSION = "2026-12-28";
+export function quotePaymentAllowed(
+  q: {
+    status: string;
+    expires_at: string | null;
+    terms_version: string | null;
+    terms_accepted_at: string | null;
+  },
+  now = Date.now(),
+) {
+  return (
+    q.status === "quoted" &&
+    !!q.expires_at &&
+    Date.parse(q.expires_at) > now &&
+    q.terms_version === QUOTE_TERMS_VERSION &&
+    !!q.terms_accepted_at
+  );
+}
