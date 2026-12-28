@@ -2,8 +2,14 @@ import { notifyOwner } from "@lovable.dev/email-js";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { z } from "zod";
-import { quoteRequestSchema, quoteCode, quotePaymentAllowed, type Quote } from "./japanese-quotes";
-import { japaneseSet, tcgdex } from "./japanese-catalog.server";
+import {
+  quoteRequestSchema,
+  quoteCode,
+  quotePaymentAllowed,
+  tcgdexImageUrl,
+  type Quote,
+} from "./japanese-quotes";
+import { japaneseSet, storedCardImage, tcgdex } from "./japanese-catalog.server";
 type Caller = { supabase: SupabaseClient<Database>; userId: string };
 async function checkAdmin(c: Caller) {
   const { data, error } = await c.supabase.rpc("has_role", { _user_id: c.userId, _role: "admin" });
@@ -43,7 +49,7 @@ export async function submitQuote(input: z.infer<typeof quoteRequestSchema>) {
       set_id: set.id,
       set_name: set.name,
       card_number: card.localId,
-      image_url: card.image,
+      image_url: await storedCardImage(set.serie.id, set.id, card.localId),
       finish: i.finish,
       category: categories[detail.category ?? ""] ?? null,
     });
@@ -129,6 +135,61 @@ export async function listQuotes(c: Caller, input: { status?: string; page: numb
 export async function adminQuote(c: Caller, id: string) {
   await checkAdmin(c);
   return loadQuote(id);
+}
+/** Corrige endereços de imagem já gravados: garante o sufixo e procura a arte das cartas sem imagem. */
+export async function refreshQuoteImages(c: Caller) {
+  await checkAdmin(c);
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const rows: { id: string; set_id: string; card_number: string; image_url: string | null }[] = [];
+  for (let from = 0; ; ) {
+    const { data, error } = await supabaseAdmin
+      .from("quote_items")
+      .select("id,set_id,card_number,image_url")
+      .order("id")
+      .range(from, from + 499);
+    if (error) throw new Error("Não foi possível ler as cartas das cotações.");
+    if (!data.length) break;
+    rows.push(...data);
+    from += data.length;
+  }
+  const changes: { id: string; image_url: string }[] = [];
+  const missing = [];
+  for (const r of rows) {
+    const fixed = r.image_url
+      ? (tcgdexImageUrl(r.image_url.replace(/\/low\.(webp|png)$/i, ""), "high") ?? r.image_url)
+      : null;
+    if (!fixed) missing.push(r);
+    else if (fixed !== r.image_url) changes.push({ id: r.id, image_url: fixed });
+  }
+  // Cada carta sem imagem exige consultas externas: limita por clique.
+  const batch = missing.slice(0, 40);
+  const series = new Map<string, string | null>();
+  for (const id of new Set(batch.map((r) => r.set_id)))
+    series.set(
+      id,
+      await japaneseSet(id).then(
+        (s) => s.serie.id,
+        () => null,
+      ),
+    );
+  let unresolved = missing.length - batch.length;
+  for (let i = 0; i < batch.length; i += 8)
+    await Promise.all(
+      batch.slice(i, i + 8).map(async (r) => {
+        const serie = series.get(r.set_id);
+        const url = serie ? await storedCardImage(serie, r.set_id, r.card_number) : null;
+        if (url) changes.push({ id: r.id, image_url: url });
+        else unresolved++;
+      }),
+    );
+  for (const ch of changes) {
+    const { error } = await supabaseAdmin
+      .from("quote_items")
+      .update({ image_url: ch.image_url })
+      .eq("id", ch.id);
+    if (error) throw new Error("Não foi possível atualizar as imagens. Tente novamente.");
+  }
+  return { total: rows.length, updated: changes.length, withoutImage: unresolved };
 }
 export async function priceQuote(
   c: Caller,

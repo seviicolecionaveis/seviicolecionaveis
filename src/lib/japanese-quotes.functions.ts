@@ -66,6 +66,12 @@ export const adminJapaneseQuote = createServerFn({ method: "GET" })
     const { adminQuote } = await import("./japanese-quotes.server");
     return adminQuote(context, data.id);
   });
+export const refreshJapaneseQuoteImages = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { refreshQuoteImages } = await import("./japanese-quotes.server");
+    return refreshQuoteImages(context);
+  });
 export const priceJapaneseQuote = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((v: unknown) =>

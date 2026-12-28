@@ -135,7 +135,12 @@ function QuotePage() {
                     key={i.id}
                     className="grid grid-cols-[75px_minmax(0,1fr)_auto] items-center gap-3 rounded-xl border border-border bg-card p-3"
                   >
-                    <QuoteCardImage src={i.image_url} name={i.card_name} />
+                    <QuoteCardImage
+                      src={i.image_url}
+                      name={i.card_name}
+                      setId={i.set_id}
+                      number={i.card_number}
+                    />
                     <div className="min-w-0">
                       <h2 className="font-semibold">{i.card_name}</h2>
                       <p className="text-sm text-muted-foreground">

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { cardImageUrl, type JapaneseCard, type JapaneseSet } from "./japanese-quotes";
+import { limitlessImageUrl, tcgdexCardBase, tcgdexImageUrl, type JapaneseCard, type JapaneseSet } from "./japanese-quotes";
 const brief = z.object({
   id: z.string(),
   name: z.string(),
@@ -21,10 +21,39 @@ export async function japaneseSets(): Promise<JapaneseSet[]> {
 }
 export async function japaneseSet(id: string) {
   const d = z
-    .object({ id: z.string(), name: z.string(), releaseDate: z.string(), cards: z.array(brief) })
+    .object({
+      id: z.string(),
+      name: z.string(),
+      releaseDate: z.string(),
+      serie: z.object({ id: z.string() }),
+      cards: z.array(brief),
+    })
     .parse(await tcgdex(`sets/${encodeURIComponent(id)}`));
   if (d.releaseDate < "2016-11-18") throw new Error("Escolha uma coleção a partir de Sun & Moon.");
-  return { ...d, cards: d.cards.map((c) => ({ ...c, image: cardImageUrl(c.image) })) };
+  // A API omite `image` em várias coleções cujas artes existem no CDN: monta o endereço pela série.
+  return {
+    ...d,
+    cards: d.cards.map((c) => ({
+      ...c,
+      image: tcgdexImageUrl(c.image ?? tcgdexCardBase(d.serie.id, d.id, c.localId), "low"),
+    })),
+  };
+}
+async function imageExists(url: string) {
+  try {
+    const r = await fetch(url, { method: "HEAD", signal: AbortSignal.timeout(6000) });
+    return r.ok ? true : r.status === 404 || r.status === 403 ? false : null;
+  } catch {
+    return null;
+  }
+}
+/** Endereço a gravar na cotação: TCGdex em alta, senão Limitless; nulo quando nenhuma fonte tem a arte. */
+export async function storedCardImage(serieId: string, setId: string, localId: string) {
+  const primary = `${tcgdexCardBase(serieId, setId, localId)}/high.webp`;
+  const found = await imageExists(primary);
+  if (found !== false) return primary;
+  const fallback = limitlessImageUrl(setId, localId, "LG");
+  return fallback && (await imageExists(fallback)) === true ? fallback : null;
 }
 export async function categoryIds(setId: string, category: string) {
   const map: Record<string, string> = {

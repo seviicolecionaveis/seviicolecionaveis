@@ -5,7 +5,9 @@ import {
   quoteStatus,
   selectedQuoteTotal,
   quoteMessage,
-  cardImageUrl,
+  cardImageCandidates,
+  tcgdexCardBase,
+  tcgdexImageUrl,
   quotePaymentAllowed,
   type QuoteItem,
   type Quote,
@@ -87,12 +89,39 @@ describe("Japanese quotations", () => {
     ).toBe(false);
     expect(quotePaymentAllowed(q, Date.parse(q.expires_at))).toBe(false);
   });
-  it("does not invent missing Japanese images or use another language", () => {
-    expect(cardImageUrl(undefined)).toBeNull();
-    expect(cardImageUrl("https://assets.tcgdex.net/en/sm/sm1/1")).toBeNull();
-    expect(cardImageUrl("https://assets.tcgdex.net/ja/SM/SM1S/001")).toBe(
-      "https://assets.tcgdex.net/ja/SM/SM1S/001/low.webp",
+  it("adds quality and extension to TCGdex image bases without duplicating", () => {
+    expect(tcgdexImageUrl(undefined)).toBeNull();
+    expect(tcgdexImageUrl("https://assets.tcgdex.net/en/sm/sm1/1")).toBeNull();
+    expect(tcgdexImageUrl("https://assets.tcgdex.net/ja/SV/SV2a/001")).toBe(
+      "https://assets.tcgdex.net/ja/SV/SV2a/001/high.webp",
     );
+    expect(tcgdexImageUrl("https://assets.tcgdex.net/ja/SV/SV2a/001/", "low")).toBe(
+      "https://assets.tcgdex.net/ja/SV/SV2a/001/low.webp",
+    );
+    expect(tcgdexImageUrl("https://assets.tcgdex.net/ja/SV/SV2a/001/high.webp")).toBe(
+      "https://assets.tcgdex.net/ja/SV/SV2a/001/high.webp",
+    );
+    expect(tcgdexImageUrl("https://assets.tcgdex.net/ja/SV/SV2a/001/high.png", "low")).toBe(
+      "https://assets.tcgdex.net/ja/SV/SV2a/001/high.png",
+    );
+    expect(tcgdexCardBase("SM", "SM1S", "001")).toBe("https://assets.tcgdex.net/ja/SM/SM1S/001");
+  });
+  it("tries TCGdex first, then Limitless, and nothing when no source is known", () => {
+    expect(
+      cardImageCandidates({
+        src: "https://assets.tcgdex.net/ja/SM/SM1S/001/high.webp",
+        setId: "SM1S",
+        number: "001",
+      }),
+    ).toEqual([
+      "https://assets.tcgdex.net/ja/SM/SM1S/001/low.webp",
+      "https://assets.tcgdex.net/ja/SM/SM1S/001/high.png",
+      "https://limitlesstcg.nyc3.cdn.digitaloceanspaces.com/tpc/SM1S/SM1S_1_R_JP_SM.png",
+    ]);
+    expect(cardImageCandidates({ src: null, setId: "SV-P", number: "012", quality: "high" })).toEqual([
+      "https://limitlesstcg.nyc3.cdn.digitaloceanspaces.com/tpc/SVP/SVP_12_R_JP_LG.png",
+    ]);
+    expect(cardImageCandidates({ src: "http://exemplo.com/a.png" })).toEqual([]);
   });
   it("WhatsApp total excludes unavailable cards", () => {
     const q: Quote = {

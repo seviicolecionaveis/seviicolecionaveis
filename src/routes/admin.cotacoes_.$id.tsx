@@ -141,7 +141,13 @@ function QuoteEditor() {
             key={i.id}
             className="grid grid-cols-[65px_minmax(0,1fr)] sm:grid-cols-[85px_minmax(0,1fr)_160px] gap-3 rounded-xl border border-border bg-card p-4"
           >
-            <QuoteCardImage src={i.image_url} name={i.card_name} />
+            <QuoteCardImage
+              key={i.image_url ?? i.id}
+              src={i.image_url}
+              name={i.card_name}
+              setId={i.set_id}
+              number={i.card_number}
+            />
             <div className="min-w-0">
               <h2 className="font-semibold">{i.card_name}</h2>
               <p className="text-sm text-muted-foreground">

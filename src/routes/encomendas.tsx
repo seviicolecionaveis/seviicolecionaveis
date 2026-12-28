@@ -258,6 +258,8 @@ function EncomendasPage() {
                         key={card.image ?? card.id}
                         src={card.image}
                         name={card.name}
+                        {...(search.set ? { setId: search.set } : {})}
+                        number={card.localId}
                       />
                       <h2 className="text-sm font-semibold break-words">{card.name}</h2>
                       <p className="text-xs text-muted-foreground">

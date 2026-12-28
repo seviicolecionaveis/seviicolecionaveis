@@ -12,7 +12,11 @@ import {
   SelectContent,
   SelectItem,
 } from "@/components/ui/select";
-import { listJapaneseQuotes, getJapaneseSets } from "@/lib/japanese-quotes.functions";
+import {
+  listJapaneseQuotes,
+  getJapaneseSets,
+  refreshJapaneseQuoteImages,
+} from "@/lib/japanese-quotes.functions";
 import { quoteCode, quoteStatus, QUOTE_STATUS_LABELS } from "@/lib/japanese-quotes";
 export const Route = createFileRoute("/admin/cotacoes")({
   validateSearch: z.object({ status: z.string().optional(), page: z.number().default(1).catch(1) }),
@@ -52,6 +56,20 @@ function QuotesPage() {
     },
     onError: (e) => toast.error(e.message),
   });
+  const fixImages = useServerFn(refreshJapaneseQuoteImages);
+  const images = useMutation({
+    mutationFn: () => fixImages(),
+    onSuccess: (r) => {
+      qc.invalidateQueries({ queryKey: ["admin-quote"] });
+      toast.success(
+        `${r.updated} de ${r.total} imagens atualizadas.` +
+          (r.withoutImage
+            ? ` ${r.withoutImage} cartas seguem sem imagem nas fontes; clique novamente para tentar de novo.`
+            : ""),
+      );
+    },
+    onError: (e) => toast.error(e.message),
+  });
   if (!isAdmin) return <p className="p-6">Acesso exclusivo para administradores.</p>;
   return (
     <div className="mx-auto max-w-5xl p-4 sm:p-8">
@@ -62,13 +80,18 @@ function QuotesPage() {
             Cartas japonesas sob encomenda · Resposta em até 24h
           </p>
         </div>
-        <Button
-          variant="outline"
-          disabled={refresh.isPending}
-          onClick={() => refresh.mutate(undefined)}
-        >
-          {refresh.isPending ? "Sincronizando…" : "Sincronizar novas coleções"}
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" disabled={images.isPending} onClick={() => images.mutate()}>
+            {images.isPending ? "Atualizando…" : "Atualizar imagens"}
+          </Button>
+          <Button
+            variant="outline"
+            disabled={refresh.isPending}
+            onClick={() => refresh.mutate(undefined)}
+          >
+            {refresh.isPending ? "Sincronizando…" : "Sincronizar novas coleções"}
+          </Button>
+        </div>
       </div>
       <p className="text-xs text-muted-foreground mb-4">
         Novas coleções são consultadas na TCGdex, sem alteração de código. Os dados do catálogo

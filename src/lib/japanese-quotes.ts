@@ -92,10 +92,47 @@ export function quoteMessage(q: Quote, url: string) {
     ),
   )}\n${q.expires_at ? `Válida até ${new Date(q.expires_at).toLocaleString("pt-BR", { timeZone: "America/Fortaleza" })} (24 horas após envio).` : "Validade ainda não iniciada."}\nSelecione as cartas desejadas e acompanhe: ${url}\nO pagamento exige login e concordância com os termos da encomenda.`;
 }
-export function cardImageUrl(image: unknown): string | null {
-  return typeof image === "string" && image.startsWith("https://assets.tcgdex.net/ja/")
-    ? `${image}/low.webp`
-    : null;
+const TCGDEX_ASSETS = "https://assets.tcgdex.net/ja/";
+const LIMITLESS_ASSETS = "https://limitlesstcg.nyc3.cdn.digitaloceanspaces.com/tpc/";
+const IMAGE_FILE = /\.(webp|png|jpe?g)$/i;
+const enc = (v: string) => encodeURIComponent(v.trim());
+/** Endereço base da TCGdex (sem qualidade/extensão) de uma carta japonesa. */
+export function tcgdexCardBase(serieId: string, setId: string, localId: string) {
+  return `${TCGDEX_ASSETS}${enc(serieId)}/${enc(setId)}/${enc(localId)}`;
+}
+/** O campo `image` da TCGdex é só a base: acrescenta qualidade e extensão sem duplicar. */
+export function tcgdexImageUrl(image: unknown, quality: "high" | "low" = "high"): string | null {
+  if (typeof image !== "string" || !image.startsWith(TCGDEX_ASSETS)) return null;
+  const base = image.trim().replace(/\/+$/, "");
+  return IMAGE_FILE.test(base) ? base : `${base}/${quality}.webp`;
+}
+/** Imagem japonesa no CDN público do Limitless (número sem zeros à esquerda). */
+export function limitlessImageUrl(setId: string, localId: string, size: "SM" | "LG" = "LG") {
+  const set = setId.replace(/[^A-Za-z0-9]/g, "");
+  const number = /^\d+$/.test(localId) ? String(Number(localId)) : localId.trim();
+  if (!set || !/^[A-Za-z0-9]+$/.test(number)) return null;
+  return `${LIMITLESS_ASSETS}${set}/${set}_${number}_R_JP_${size}.png`;
+}
+/** Ordem de tentativa das imagens de uma carta; quando todas falham, a tela mostra o cartão substituto. */
+export function cardImageCandidates(input: {
+  src: string | null | undefined;
+  setId?: string | undefined;
+  number?: string | undefined;
+  quality?: "high" | "low";
+}): string[] {
+  const quality = input.quality ?? "low";
+  const out: string[] = [];
+  const src = input.src?.trim() ?? "";
+  if (src.startsWith(TCGDEX_ASSETS)) {
+    const base = src.replace(/\/+$/, "").replace(/\/(high|low)\.(webp|png|jpe?g)$/i, "");
+    if (IMAGE_FILE.test(base)) out.push(base);
+    else out.push(`${base}/${quality}.webp`, `${base}/high.png`);
+  } else if (src.startsWith(LIMITLESS_ASSETS)) out.push(src);
+  if (input.setId && input.number) {
+    const fallback = limitlessImageUrl(input.setId, input.number, quality === "low" ? "SM" : "LG");
+    if (fallback) out.push(fallback);
+  }
+  return [...new Set(out)];
 }
 
 export const QUOTE_TERMS_VERSION = "2026-12-28";
