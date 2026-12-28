@@ -352,7 +352,7 @@ function EncomendasPage() {
             </ul>
             <div className="text-sm rounded-lg bg-secondary p-3">
               <p>
-                Resposta em até <strong>24 horas</strong>, manualmente pelo WhatsApp.
+                Resposta em até <strong>24 horas</strong>, pelo WhatsApp.
               </p>
               <p className="mt-2">
                 Após o envio dos valores, a cotação vale por <strong>24 horas</strong>.
