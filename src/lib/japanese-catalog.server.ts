@@ -172,14 +172,15 @@ export async function categoryIds(setId: string, category: string) {
 async function searchAllSets(input: { q?: string; page?: number; per?: number; sort?: string }) {
   const setName = "Todas as coleções";
   const q = allSetsQuery(input.q);
-  if (!q) return { cards: [] as JapaneseCard[], total: 0, setName };
+  // Sem texto: lista o catálogo inteiro. Texto curto demais continua sem resultado.
+  if (!q && (input.q ?? "").trim()) return { cards: [] as JapaneseCard[], total: 0, setName };
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const page = Math.max(1, input.page ?? 1);
   const per = quotePageSize(input.per);
-  const base = supabaseAdmin
+  const all = supabaseAdmin
     .from("japanese_card_names")
-    .select("set_id,local_id,name_ja,name_en", { count: "exact" })
-    .or(`name_en.ilike.%${q}%,name_ja.ilike.%${q}%`);
+    .select("set_id,local_id,name_ja,name_en", { count: "exact" });
+  const base = q ? all.or(`name_en.ilike.%${q}%,name_ja.ilike.%${q}%`) : all;
   const ordered =
     quoteSort(input.sort) === "name"
       ? base.order("name_en").order("set_id").order("local_id")

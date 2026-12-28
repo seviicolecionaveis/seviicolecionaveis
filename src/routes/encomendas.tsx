@@ -239,10 +239,10 @@ function EncomendasPage() {
                 </label>
               </div>
             </div>
-            {allSets && !allSetsQuery(search.q) ? (
+            {allSets && search.q?.trim() && !allSetsQuery(search.q) ? (
               <div className="rounded-xl border border-dashed border-border p-12 text-center mt-5">
                 <PackageSearch className="mx-auto size-10 text-muted-foreground mb-3" />
-                <h2 className="font-semibold">Digite o nome para buscar em todas as coleções</h2>
+                <h2 className="font-semibold">Digite pelo menos 2 letras para buscar</h2>
                 <p className="text-sm text-muted-foreground">
                   Escreva pelo menos 2 letras do nome do Pokémon ou da carta e toque em Buscar.
                 </p>
