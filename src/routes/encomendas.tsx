@@ -149,14 +149,6 @@ function EncomendasPage() {
             Catálogo japonês · Sob encomenda
           </span>
           <h1 className="text-3xl font-bold">Encomendas</h1>
-          <p className="text-muted-foreground">
-            Escolha até 10 cartas. A Sevii consulta os fornecedores e responde pelo WhatsApp em até
-            24 horas.
-          </p>
-          <p className="text-sm text-muted-foreground">
-            Não é uma compra de estoque imediato. Imagens e dados variam conforme a cobertura da
-            TCGdex; os nomes vêm em japonês.
-          </p>
         </div>
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
           <section className="min-w-0">
