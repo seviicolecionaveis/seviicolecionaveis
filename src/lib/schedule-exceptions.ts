@@ -1,5 +1,5 @@
 // Exceções de agendamento do admin (regras puras, seguras para o navegador).
-import { validateSchedule, localParts } from "./scheduling";
+import { validateSchedule, localParts, minLeadMs } from "./scheduling";
 import { validateEventSchedule, isEventDayClosed, ymdOfIso, type PickupEvent } from "./events";
 
 export const EXCEPTION_TOOLTIP = "Fora da regra padrão: será registrado como exceção";
@@ -8,7 +8,7 @@ export const EXCEPTION_REASONS = ["Combinado pelo WhatsApp", "Urgência do clien
 
 export const RULE_LABELS = {
   past: "Data/horário já passou (registro retroativo)",
-  lead24h: "Antecedência mínima de 24h",
+  lead24h: "Antecedência mínima do período",
   weekday: "Dia da semana fora do padrão",
   slot: "Horário fora dos blocos padrão",
   eventInactive: "Evento desativado",
@@ -31,7 +31,7 @@ export function scheduleOverrides(
   const ts = new Date(i.at).getTime();
   if (Number.isNaN(ts)) return out;
   if (ts < now.getTime()) out.push("past");
-  else if (ts - now.getTime() < DAY) out.push("lead24h");
+  else if (ts - now.getTime() < minLeadMs(now)) out.push("lead24h");
   // Avalia dia/horário isolado do prazo: "agora" bem antes do horário.
   const far = new Date(ts - 30 * DAY);
   if (i.mode === "pickup" || i.mode === "delivery") {
@@ -41,7 +41,7 @@ export function scheduleOverrides(
   } else if (ev) {
     if (!ev.active) out.push("eventInactive");
     if (validateEventSchedule({ ...ev, active: true }, ymdOfIso(i.at), localParts(i.at).time, far)) out.push("eventWindow");
-    // Espelha fulfillment_apply: o dia do evento fecha 24h antes do seu início.
+    // Espelha fulfillment_apply: o dia do evento fecha na antecedência mínima do período.
     if (!out.includes("past") && !out.includes("lead24h") && isEventDayClosed({ ...ev, active: true }, ymdOfIso(i.at), now)) out.push("lead24h");
   }
   return out;

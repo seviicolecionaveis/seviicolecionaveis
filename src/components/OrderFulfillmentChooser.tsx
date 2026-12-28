@@ -12,6 +12,7 @@ import { listFulfillmentCandidates, chooseOrderFulfillment } from "@/lib/fulfill
 import { FulfillmentOrderSelection } from "./FulfillmentOrderSelection";
 import { formatScheduleShort } from "@/lib/fulfillment-alerts";
 import { isHandDeliveryArea, handDeliveryFeeCents } from "@/lib/hand-delivery";
+import { minLeadMs } from "@/lib/scheduling";
 
 export function OrderFulfillmentChooser({ order, onSaved }: { order: any; onSaved: () => void }) {
   const [open, setOpen] = useState(false);
@@ -34,7 +35,7 @@ export function OrderFulfillmentChooser({ order, onSaved }: { order: any; onSave
     listActiveEvents().then(setEvents).catch(() => {});
   }, [open, order.id, list]);
   const deliveryAddress = orders.find((o) => selected.includes(o.id))?.delivery_address ?? order;
-  const upcoming = orders.filter((o) => o.fulfillment_group_id && o.scheduled_at && new Date(o.scheduled_at).getTime() - Date.now() >= 86400000);
+  const upcoming = orders.filter((o) => o.fulfillment_group_id && o.scheduled_at && new Date(o.scheduled_at).getTime() - Date.now() >= minLeadMs());
   return <>
     <Button variant="outline" size="sm" onClick={() => setOpen(true)}>Escolher envio/retirada</Button>
     <Dialog open={open} onOpenChange={(v) => !busy && setOpen(v)}><DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">

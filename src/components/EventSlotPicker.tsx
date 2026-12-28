@@ -12,7 +12,7 @@ import {
   EVENT_CLOSED_MESSAGE,
   type PickupEvent,
 } from "@/lib/events";
-import { toIso } from "@/lib/scheduling";
+import { minLeadHours, toIso } from "@/lib/scheduling";
 
 export interface EventSelection {
   eventId: string;
@@ -35,7 +35,7 @@ function fromYmd(s: string) {
   return new Date(y, m - 1, d);
 }
 
-/** Calendário de retirada em eventos: só dias com evento ativo são clicáveis; blocos de 1h; fecha 24h antes. */
+/** Calendário de retirada em eventos: só dias com evento ativo são clicáveis; blocos de 1h; fecha na antecedência mínima. */
 export function EventSlotPicker({ events, value, onChange }: Props) {
   const availableEvents = useMemo(() => activePickupEvents(events), [events]);
   const [now, setNow] = useState(() => new Date());
@@ -173,7 +173,7 @@ export function EventSlotPicker({ events, value, onChange }: Props) {
         </div>
       </div>
       <p className="text-[11px] text-muted-foreground">
-        Agendamentos podem ser feitos com no mínimo 24h de antecedência.
+        Agendamentos podem ser feitos com no mínimo {minLeadHours(now)}h de antecedência.
       </p>
     </div>
   );

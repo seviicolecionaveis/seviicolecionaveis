@@ -38,7 +38,7 @@ export const chooseOrderFulfillment = createServerFn({ method: "POST" })
     if (error || rows?.length !== data.orderIds.length || rows.some((o) => !canGroupOrder(o))) throw new Error("Há pedidos que não podem ser incluídos.");
     const first = rows[0];
     if (!first) throw new Error("Selecione um pedido.");
-    const { validateSchedule } = await import("./scheduling");
+    const { validateSchedule, minLeadMs } = await import("./scheduling");
     let eventName: string | null = null;
     if (data.kind === "event") {
       const { data: ev } = await context.supabase.from("events").select("*").eq("id", data.eventId ?? "").maybeSingle();
@@ -68,7 +68,7 @@ export const chooseOrderFulfillment = createServerFn({ method: "POST" })
         const pointError = validatePickupNotes(existing.notes);
         if (pointError) throw new Error(pointError);
       }
-      if (groupError || !existing || existing.reschedule_required || existing.scheduled_at !== data.at || existing.schedule_kind !== data.kind || new Date(data.at).getTime() < Date.now() + 86400000) throw new Error("Este agendamento não está mais disponível.");
+      if (groupError || !existing || existing.reschedule_required || existing.scheduled_at !== data.at || existing.schedule_kind !== data.kind || new Date(data.at).getTime() < Date.now() + minLeadMs()) throw new Error("Este agendamento não está mais disponível.");
       return applyGroup([...new Set([...data.orderIds, ...active.map((o) => o.id)])], existing.fulfillment_data as Record<string, unknown>, data.key, { existingId: data.existingId, serviceId: existing.fulfillment_service_order_id });
     }
     return applyGroup(data.orderIds, {

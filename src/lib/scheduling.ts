@@ -8,9 +8,28 @@ export const STORE_WHATSAPP = "5579981509552";
 
 const TZ_OFFSET_HOURS = -3; // America/Fortaleza (sem horário de verão)
 
-/** Antecedência mínima para qualquer agendamento. */
+/** Antecedência mínima padrão para qualquer agendamento. */
 export const MIN_LEAD_MS = 24 * 3_600_000;
 export const SLOT_EXPIRED_MESSAGE = "Esse horário não está mais disponível. Escolha outra data.";
+
+/**
+ * Janela em que a separação do pedido leva 48h úteis (24/12/2026 a 16/01/2027).
+ * Enquanto durar, o agendamento de retirada e entrega exige a mesma antecedência;
+ * depois volta a 24h. Espelha a regra de prazo de separação usada nos avisos ao cliente.
+ */
+export const PREPARATION_48H_START = "2026-12-24";
+export const PREPARATION_48H_END = "2027-01-16";
+
+/** Antecedência mínima em horas para um agendamento feito em `now`. */
+export function minLeadHours(now: Date = new Date()): 24 | 48 {
+  const day = localParts(now.toISOString()).ymd;
+  return day >= PREPARATION_48H_START && day <= PREPARATION_48H_END ? 48 : 24;
+}
+
+/** Antecedência mínima em milissegundos para um agendamento feito em `now`. */
+export function minLeadMs(now: Date = new Date()): number {
+  return minLeadHours(now) * 3_600_000;
+}
 
 /**
  * Datas excepcionais de Entrega em mãos, fora da regra semanal (YYYY-MM-DD, fuso de Fortaleza).
@@ -85,11 +104,11 @@ export function validateSchedule(kind: ScheduleKind, iso: string, now: Date = ne
       : "Retirada em mãos só de segunda a sexta.";
   }
   if (!slotsFor(kind).includes(p.time)) return "Horário indisponível.";
-  if (ts - now.getTime() < MIN_LEAD_MS) return SLOT_EXPIRED_MESSAGE;
+  if (ts - now.getTime() < minLeadMs(now)) return SLOT_EXPIRED_MESSAGE;
   return null;
 }
 
-/** Horário ainda pode ser agendado (dia permitido e 24h+ de antecedência). */
+/** Horário ainda pode ser agendado (dia permitido e antecedência mínima). */
 export function isSlotBookable(kind: ScheduleKind, iso: string, now: Date = new Date()): boolean {
   return validateSchedule(kind, iso, now) === null;
 }

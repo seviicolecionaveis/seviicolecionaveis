@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ptBR } from "date-fns/locale";
 import { Calendar } from "@/components/ui/calendar";
 import { cn } from "@/lib/utils";
-import { isDayBookable, isScheduleDayAllowed, isSlotBookable, nextBookableDay, slotsFor, toIso, type ScheduleKind } from "@/lib/scheduling";
+import { isDayBookable, isScheduleDayAllowed, isSlotBookable, minLeadHours, nextBookableDay, slotsFor, toIso, type ScheduleKind } from "@/lib/scheduling";
 
 interface Props {
   kind: ScheduleKind;
@@ -18,7 +18,7 @@ function fromYmd(s: string) {
   return new Date(y, m - 1, d);
 }
 
-/** Mini calendário + horários. Regras (24h de antecedência, fuso de Fortaleza) vêm de @/lib/scheduling. */
+/** Mini calendário + horários. Regras (antecedência mínima, fuso de Fortaleza) vêm de @/lib/scheduling. */
 export function ScheduleSlotPicker({ kind, value, onChange }: Props) {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
@@ -80,7 +80,7 @@ export function ScheduleSlotPicker({ kind, value, onChange }: Props) {
                       key={s}
                       type="button"
                       disabled={closed}
-                      title={closed ? "Indisponível (menos de 24h de antecedência)" : undefined}
+                      title={closed ? `Indisponível (menos de ${minLeadHours(now)}h de antecedência)` : undefined}
                       onClick={() => onChange(iso)}
                       className={cn(
                         "rounded-md border px-3 py-1.5 text-sm font-medium transition-colors disabled:opacity-40 disabled:line-through disabled:cursor-not-allowed",
@@ -97,7 +97,7 @@ export function ScheduleSlotPicker({ kind, value, onChange }: Props) {
         </div>
       </div>
       <p className="text-[11px] text-muted-foreground">
-        Agendamentos podem ser feitos com no mínimo 24h de antecedência.
+        Agendamentos podem ser feitos com no mínimo {minLeadHours(now)}h de antecedência.
       </p>
     </div>
   );

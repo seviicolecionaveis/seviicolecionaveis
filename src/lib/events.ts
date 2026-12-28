@@ -1,6 +1,6 @@
 // Regras de "Retirada em eventos" (horário de Fortaleza, UTC-3). Browser-safe.
 
-import { addDaysYmd, localParts, MIN_LEAD_MS, SLOT_EXPIRED_MESSAGE, toIso } from "./scheduling";
+import { addDaysYmd, localParts, minLeadMs, SLOT_EXPIRED_MESSAGE, toIso } from "./scheduling";
 
 export interface PickupEvent {
   id: string;
@@ -68,9 +68,9 @@ export function eventReopenDeadline(e: PickupEvent): Date {
   return new Date(toIso(addDaysYmd(e.end_date, 1), "10:00"));
 }
 
-/** O dia do evento fecha 24h antes do horário de início daquele dia. */
+/** O dia do evento fecha na antecedência mínima (48h até 16/01/2027) antes do horário de início daquele dia. */
 export function isEventDayClosed(e: PickupEvent, ymd: string, now: Date = new Date()): boolean {
-  return now.getTime() >= new Date(eventDayStartIso(e, ymd)).getTime() - MIN_LEAD_MS;
+  return now.getTime() >= new Date(eventDayStartIso(e, ymd)).getTime() - minLeadMs(now);
 }
 
 /** Valida um agendamento de evento; retorna mensagem de erro ou null. */

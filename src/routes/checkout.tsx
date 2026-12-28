@@ -34,7 +34,7 @@ import { ScheduleSlotPicker } from "@/components/ScheduleSlotPicker";
 import { EventSlotPicker, type EventSelection } from "@/components/EventSlotPicker";
 import { listActiveEvents } from "@/lib/events.functions";
 import { validateEventSchedule, type PickupEvent } from "@/lib/events";
-import { isSlotBookable, SLOT_EXPIRED_MESSAGE } from "@/lib/scheduling";
+import { isSlotBookable, minLeadHours, SLOT_EXPIRED_MESSAGE } from "@/lib/scheduling";
 import { formatSchedule, HAND_DELIVERY_PIX_KEY } from "@/lib/scheduling";
 import { CardStackTermsDialog } from "@/components/CardStackTermsDialog";
 import {
@@ -1019,7 +1019,7 @@ function CheckoutPage() {
                     ⚠️ Não é permitido o envio pelos Correios para quem mora em Aracaju.
                   </div>
                   <p className="text-xs text-muted-foreground">
-                    Escolha retirada, Entrega em mãos ou Pilha de cartas nas opções acima. Para Entrega em mãos, selecione a data disponível e confirme o agendamento aqui no site, com pelo menos 24h de antecedência.
+                    Escolha retirada, Entrega em mãos ou Pilha de cartas nas opções acima. Para Entrega em mãos, selecione a data disponível e confirme o agendamento aqui no site, com pelo menos {minLeadHours()}h de antecedência.
                   </p>
                 </div>
               ) : (

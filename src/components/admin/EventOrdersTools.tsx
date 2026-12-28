@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { eventDays, eventSlotsForDay, formatYmd, isEventDayClosed, type PickupEvent } from "@/lib/events";
-import { toIso, MIN_LEAD_MS } from "@/lib/scheduling";
+import { toIso, minLeadMs } from "@/lib/scheduling";
 import { slotCounts } from "@/lib/event-hub";
 import { OUT_OF_WINDOW_WARNING } from "@/lib/admin-shipping-edit";
 import { ORDER_STATUS_LABELS } from "@/lib/order-status";
@@ -20,7 +20,7 @@ export function EventSlotChooser({ event, orders, value, onChange }: {
   const days = eventDays(event);
   const [ymd, setYmd] = useState(days[0]);
   const counts = useMemo(() => slotCounts(orders, ymd), [orders, ymd]);
-  const outside = value ? new Date(value).getTime() - Date.now() < MIN_LEAD_MS || isEventDayClosed(event, ymd) : false;
+  const outside = value ? new Date(value).getTime() - Date.now() < minLeadMs() || isEventDayClosed(event, ymd) : false;
   return (
     <div className="space-y-2">
       {days.length > 1 && (

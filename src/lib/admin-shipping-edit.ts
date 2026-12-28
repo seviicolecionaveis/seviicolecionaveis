@@ -68,7 +68,7 @@ export function validateAdminShippingInput(i: AdminShippingInput): string | null
   }
 }
 
-/** Avisos (não bloqueiam): fora do prazo de 24h, dia/horário inválido ou evento sem disponibilidade. */
+/** Avisos (não bloqueiam): fora do prazo mínimo do período, dia/horário inválido ou evento sem disponibilidade. */
 export function adminShippingWarnings(i: AdminShippingInput, ev: PickupEvent | null, now = new Date()): string[] {
   if (!i.at) return [];
   const out: string[] = [];

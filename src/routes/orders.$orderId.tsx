@@ -21,7 +21,7 @@ import { EventSlotPicker, type EventSelection } from "@/components/EventSlotPick
 import { listActiveEvents } from "@/lib/events.functions";
 import { validateEventSchedule, type PickupEvent } from "@/lib/events";
 import { reschedulePickupFn } from "@/lib/pickup-reschedule.functions";
-import { isSlotBookable, SLOT_EXPIRED_MESSAGE } from "@/lib/scheduling";
+import { isSlotBookable, minLeadHours, SLOT_EXPIRED_MESSAGE } from "@/lib/scheduling";
 import { effectiveFulfillment, canGroupOrder } from "@/lib/fulfillment-groups";
 import { OrderFulfillmentChooser } from "@/components/OrderFulfillmentChooser";
 
@@ -518,7 +518,7 @@ function OrderDetailPage() {
               em <Link to="/conta" className="underline font-semibold">Minha conta → Arte em Cards</Link>.
             </p>
             <p className="text-xs text-amber-900">
-              Retiradas: 14h às 18h em dias úteis, mediante contato com 24h de antecedência.
+              Retiradas: 14h às 18h em dias úteis, mediante contato com {minLeadHours()}h de antecedência.
             </p>
           </section>
         )}
