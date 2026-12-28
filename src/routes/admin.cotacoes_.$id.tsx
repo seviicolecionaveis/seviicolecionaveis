@@ -3,6 +3,8 @@ import { useEffect, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
+import { Check, Copy } from "lucide-react";
+import { copyToClipboard } from "@/lib/clipboard";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -48,6 +50,7 @@ function QuoteEditor() {
   const q = query.data;
   const [values, setValues] = useState<Record<string, { value: string; unavailable: boolean }>>({});
   const [message, setMessage] = useState("");
+  const [copiedItem, setCopiedItem] = useState<string | null>(null);
   useEffect(() => {
     if (q)
       setValues(
@@ -149,12 +152,36 @@ function QuoteEditor() {
               number={i.card_number}
             />
             <div className="min-w-0">
-              <h2 className="font-semibold">{i.card_name}</h2>
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="font-semibold">{i.card_name}</h2>
+                <button
+                  type="button"
+                  title="Copiar numeração"
+                  aria-label={`Copiar numeração ${i.card_number} de ${i.card_name}`}
+                  className="inline-flex shrink-0 items-center gap-1 rounded border border-border bg-secondary/70 px-1.5 py-0.5 text-xs font-semibold text-foreground transition hover:bg-secondary hover:border-primary"
+                  onClick={async () => {
+                    const ok = await copyToClipboard(i.card_number);
+                    if (!ok) {
+                      toast.error("Não foi possível copiar a numeração");
+                      return;
+                    }
+                    setCopiedItem(i.id);
+                    toast.success(`Numeração ${i.card_number} copiada`);
+                  }}
+                >
+                  <span>#{i.card_number}</span>
+                  {copiedItem === i.id ? (
+                    <Check className="h-3 w-3 text-condition-mint" />
+                  ) : (
+                    <Copy className="h-3 w-3 opacity-60" />
+                  )}
+                </button>
+              </div>
               <p className="text-sm text-muted-foreground">
                 {i.set_id} — {i.set_name}
               </p>
               <p className="text-sm text-muted-foreground">
-                #{i.card_number} · Japonês
+                Japonês
               </p>
               {i.selected && <p className="text-xs font-semibold mt-2">Selecionada pelo cliente</p>}
             </div>
