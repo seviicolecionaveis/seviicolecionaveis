@@ -156,17 +156,17 @@ function QuoteEditor() {
                 <h2 className="font-semibold">{i.card_name}</h2>
                 <button
                   type="button"
-                  title="Copiar numeração"
-                  aria-label={`Copiar numeração ${i.card_number} de ${i.card_name}`}
+                  title="Copiar nome e numeração"
+                  aria-label={`Copiar nome e numeração ${i.card_name} #${i.card_number}`}
                   className="inline-flex shrink-0 items-center gap-1 rounded border border-border bg-secondary/70 px-1.5 py-0.5 text-xs font-semibold text-foreground transition hover:bg-secondary hover:border-primary"
                   onClick={async () => {
-                    const ok = await copyToClipboard(i.card_number);
+                    const ok = await copyToClipboard(`${i.card_name} #${i.card_number}`);
                     if (!ok) {
-                      toast.error("Não foi possível copiar a numeração");
+                      toast.error("Não foi possível copiar o nome e a numeração");
                       return;
                     }
                     setCopiedItem(i.id);
-                    toast.success(`Numeração ${i.card_number} copiada`);
+                    toast.success(`${i.card_name} #${i.card_number} copiado`);
                   }}
                 >
                   <span>#{i.card_number}</span>
