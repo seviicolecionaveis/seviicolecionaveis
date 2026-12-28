@@ -278,8 +278,11 @@ function EncomendasPage() {
                         number={card.localId}
                       />
                       <h2 className="text-sm font-semibold break-words">{card.name}</h2>
+                      <p className="text-xs font-medium text-muted-foreground">
+                        #{card.localId}
+                      </p>
                       <p className="text-xs text-muted-foreground">
-                        {card.setId} · #{card.localId}
+                        {card.setId}
                         {allSets && <span className="block truncate">{card.setName}</span>}
                       </p>
                       <Button
