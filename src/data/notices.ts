@@ -15,10 +15,11 @@ export const NOTICES: Notice[] = [
     date: "Permanente",
     category: "Promoção",
     summary:
-      "Novos clientes ganham 10% de desconto na primeira compra com o cupom PRIMEIRACOMPRA10.",
+      "Novos clientes ganham 10% de desconto em cartas e acessórios na primeira compra com o cupom PRIMEIRACOMPRA10.",
     body: [
       "Como boas-vindas, oferecemos 10% de desconto na primeira compra.",
       "Use o cupom PRIMEIRACOMPRA10 no checkout. Válido apenas para a primeira compra de cada cliente.",
+      "Válido somente para compras de cartas e acessórios. Produtos lacrados não são válidos.",
     ],
     active: true,
   },

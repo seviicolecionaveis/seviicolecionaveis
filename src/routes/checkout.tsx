@@ -29,6 +29,11 @@ import { trackEvent } from "@/lib/analytics";
 import { TrustBadges } from "@/components/TrustBadges";
 import { computeBundleDiscount } from "@/lib/bundles";
 import { noDiscountSubtotalCents } from "@/lib/no-discount-items";
+import {
+  FIRST_PURCHASE_COUPON,
+  FIRST_PURCHASE_SCOPE_MESSAGE,
+  firstPurchaseCouponBaseCents,
+} from "@/lib/first-purchase-coupon";
 import { copyToClipboard } from "@/lib/clipboard";
 import { ScheduleSlotPicker } from "@/components/ScheduleSlotPicker";
 import { EventSlotPicker, type EventSelection } from "@/components/EventSlotPicker";
@@ -394,6 +399,7 @@ function CheckoutPage() {
   // Base sobre a qual cupom e Pix podem incidir (exclui itens em combo)
   const noDiscountCents = noDiscountSubtotalCents(items);
   const nonBundleSubtotalCents = Math.max(0, subtotalCents - bundleSubtotalCents - noDiscountCents);
+  const firstPurchaseBaseCents = firstPurchaseCouponBaseCents(items, bundleSubtotalCents, noDiscountCents);
 
   // Valida cupom no servidor (debounced) — cobre cupons da tabela `coupons` (vales-presente, broadcasts)
   useEffect(() => {
@@ -406,7 +412,11 @@ function CheckoutPage() {
     const handle = setTimeout(async () => {
       try {
         const res = await previewCoupon({
-          data: { code: couponNormalized, subtotalCents: nonBundleSubtotalCents },
+          data: {
+            code: couponNormalized,
+            subtotalCents: nonBundleSubtotalCents,
+            firstPurchaseEligibleCents: firstPurchaseBaseCents,
+          },
         });
         setCouponPreview(res);
       } catch (e) {
@@ -416,11 +426,14 @@ function CheckoutPage() {
       }
     }, 350);
     return () => clearTimeout(handle);
-  }, [couponNormalized, nonBundleSubtotalCents, user]);
+  }, [couponNormalized, nonBundleSubtotalCents, firstPurchaseBaseCents, user]);
 
   const couponDiscountCents =
     couponPreview && couponPreview.valid && couponPreview.code === couponNormalized
-      ? Math.min(couponPreview.discountCents, nonBundleSubtotalCents)
+      ? Math.min(
+          couponPreview.discountCents,
+          couponPreview.code === FIRST_PURCHASE_COUPON ? firstPurchaseBaseCents : nonBundleSubtotalCents,
+        )
       : 0;
 
   // Pontos resgatados — base = subtotal − combo − cupom, limitado ao
@@ -1125,6 +1138,9 @@ function CheckoutPage() {
               placeholder="Ex: PRIMEIRACOMPRA10"
               className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm uppercase tracking-wide focus:outline-none focus:ring-2 focus:ring-foreground"
             />
+            {couponNormalized === FIRST_PURCHASE_COUPON && (
+              <p className="mt-1 text-xs text-muted-foreground">{FIRST_PURCHASE_SCOPE_MESSAGE}</p>
+            )}
             {couponNormalized && couponChecking && (
               <p className="mt-1 text-xs text-muted-foreground">Validando cupom…</p>
             )}

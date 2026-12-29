@@ -17,6 +17,15 @@ import { TEST_ADMIN_CARD_ID } from "@/lib/test-card";
 import { parseVariants, parseAccessoryCartId } from "@/lib/accessory-variants";
 import { assertSalesOpen } from "@/lib/event-mode.server";
 import { validatePickupNotes } from "@/lib/pickup-points";
+import {
+  FIRST_PURCHASE_COUPON,
+  FIRST_PURCHASE_MAX_DISCOUNT_CENTS,
+  FIRST_PURCHASE_PERCENT,
+  FIRST_PURCHASE_SCOPE_MESSAGE,
+  FIRST_PURCHASE_USED_MESSAGE,
+  firstPurchaseCouponBaseCents,
+  firstPurchaseDiscountCents,
+} from "@/lib/first-purchase-coupon";
 
 async function sendOrderReceivedEmail(orderId: string) {
   const { data: order } = await supabaseAdmin
@@ -69,9 +78,6 @@ async function cancelOtherPendingOrdersForUser(userId: string, exceptOrderId?: s
 const SHIPPING_FIXED_CENTS = 2500;
 const ADMIN_COUPON_CODE = "POKEAGIOTAGEM";
 const ADMIN_COUPON_PERCENT = 30;
-const FIRST_PURCHASE_COUPON = "PRIMEIRACOMPRA10";
-const FIRST_PURCHASE_PERCENT = 10;
-const FIRST_PURCHASE_MAX_DISCOUNT_CENTS = 2000; // teto de R$ 20,00
 export const PIX_DISCOUNT_PERCENT = 5; // desconto automático no Pix sobre o subtotal (após cupom)
 const PIX_EXPIRES_MINUTES = 30;
 export const ARTE_EM_CARDS_FEE_CENTS = 500; // taxa semanal R$ 5,00
@@ -193,10 +199,22 @@ async function userReachedCouponLimit(
   return (count ?? 0) >= limit;
 }
 
+async function hasFirstPurchaseOrder(userId: string): Promise<boolean> {
+  const { count, error } = await supabaseAdmin
+    .from("orders")
+    .select("id", { count: "exact", head: true })
+    .eq("user_id", userId)
+    .eq("coupon_code", FIRST_PURCHASE_COUPON)
+    .neq("status", "cancelled");
+  if (error) throw new Error(error.message);
+  return (count ?? 0) > 0;
+}
+
 async function validateCoupon(
   userId: string,
   rawCode: string | null | undefined,
   subtotalCents: number,
+  firstPurchaseBaseCents: number,
 ): Promise<{ discountCents: number; code: string | null; walletCouponId: string | null; walletDeductionCents: number }> {
   const code = (rawCode ?? "").trim().toUpperCase();
   if (!code) return { discountCents: 0, code: null, walletCouponId: null, walletDeductionCents: 0 };
@@ -219,21 +237,12 @@ async function validateCoupon(
   }
 
   if (code === FIRST_PURCHASE_COUPON) {
+    if (firstPurchaseBaseCents <= 0) throw new Error(FIRST_PURCHASE_SCOPE_MESSAGE);
     // Uso único por conta: bloqueia se já existir QUALQUER pedido do usuário
     // com este cupom que não tenha sido cancelado (pago ou pendente vale).
-    const { count, error } = await supabaseAdmin
-      .from("orders")
-      .select("id", { count: "exact", head: true })
-      .eq("user_id", userId)
-      .eq("coupon_code", FIRST_PURCHASE_COUPON)
-      .neq("status", "cancelled");
-    if (error) throw new Error(error.message);
-    if ((count ?? 0) > 0) {
-      throw new Error("Cupom PRIMEIRACOMPRA10 já foi utilizado nesta conta");
-    }
-    const raw = Math.round((subtotalCents * FIRST_PURCHASE_PERCENT) / 100);
+    if (await hasFirstPurchaseOrder(userId)) throw new Error(FIRST_PURCHASE_USED_MESSAGE);
     return {
-      discountCents: Math.min(raw, FIRST_PURCHASE_MAX_DISCOUNT_CENTS),
+      discountCents: firstPurchaseDiscountCents(firstPurchaseBaseCents),
       code: FIRST_PURCHASE_COUPON,
       walletCouponId: null,
       walletDeductionCents: 0,
@@ -315,6 +324,7 @@ export async function previewCouponServer(
   userId: string,
   rawCode: string,
   subtotalCents: number,
+  firstPurchaseBaseCents = subtotalCents,
 ): Promise<
   | { valid: true; discountCents: number; code: string; label: string; kind: "amount" | "percent"; percent: number | null; amountCents: number | null }
   | { valid: false; error: string }
@@ -341,19 +351,13 @@ export async function previewCouponServer(
       };
     }
     if (code === FIRST_PURCHASE_COUPON) {
-      const { count } = await supabaseAdmin
-        .from("orders")
-        .select("id", { count: "exact", head: true })
-        .eq("user_id", userId)
-        .eq("coupon_code", FIRST_PURCHASE_COUPON)
-        .neq("status", "cancelled");
-      if ((count ?? 0) > 0) return { valid: false, error: "Cupom PRIMEIRACOMPRA10 já foi utilizado nesta conta" };
-      const raw = Math.round((subtotalCents * FIRST_PURCHASE_PERCENT) / 100);
+      if (firstPurchaseBaseCents <= 0) return { valid: false, error: FIRST_PURCHASE_SCOPE_MESSAGE };
+      if (await hasFirstPurchaseOrder(userId)) return { valid: false, error: FIRST_PURCHASE_USED_MESSAGE };
       return {
         valid: true,
-        discountCents: Math.min(raw, FIRST_PURCHASE_MAX_DISCOUNT_CENTS),
+        discountCents: firstPurchaseDiscountCents(firstPurchaseBaseCents),
         code,
-        label: `${code} −${FIRST_PURCHASE_PERCENT}% (1ª compra, até R$ ${FIRST_PURCHASE_MAX_DISCOUNT_CENTS / 100})`,
+        label: `${code} −${FIRST_PURCHASE_PERCENT}% em cartas e acessórios (1ª compra, até R$ ${FIRST_PURCHASE_MAX_DISCOUNT_CENTS / 100})`,
         kind: "percent",
         percent: FIRST_PURCHASE_PERCENT,
         amountCents: null,
@@ -890,6 +894,7 @@ export async function createOrderCheckoutServer(data: StripeInput, userId: strin
     userId,
     data.couponCode,
     nonBundleSubtotalCents,
+    firstPurchaseCouponBaseCents(items, bundle.bundleSubtotalCents, noDiscountCents),
   );
   // Resgate de pontos limitado ao valor das cartas avulsas (lacrados,
   // acessórios, videogames e painéis não podem ser pagos com pontos).
@@ -1063,6 +1068,7 @@ export async function createPixOrderServer(data: PixInput, userId: string, origi
     userId,
     data.couponCode,
     nonBundleSubtotalCents,
+    firstPurchaseCouponBaseCents(items, bundle.bundleSubtotalCents, noDiscountCents),
   );
 
   // Resgate de pontos limitado ao valor das cartas avulsas (lacrados,
@@ -1286,6 +1292,7 @@ export async function createCardOrderServer(data: CardInput, userId: string, ori
     userId,
     data.couponCode,
     nonBundleSubtotalCents,
+    firstPurchaseCouponBaseCents(items, bundle.bundleSubtotalCents, noDiscountCents),
   );
   // Resgate de pontos limitado ao valor das cartas avulsas (lacrados,
   // acessórios, videogames e painéis não podem ser pagos com pontos).
@@ -1828,7 +1835,12 @@ export async function previewCheckoutTotalsServer(data: PixInput, userId: string
   let couponError: string | null = null;
   let couponCode: string | null = null;
   if (data.couponCode?.trim()) {
-    const c = await previewCouponServer(userId, data.couponCode, nonBundleSubtotalCents);
+    const c = await previewCouponServer(
+      userId,
+      data.couponCode,
+      nonBundleSubtotalCents,
+      firstPurchaseCouponBaseCents(items, bundle.bundleSubtotalCents, noDiscountCents),
+    );
     if (c.valid) {
       couponDiscountCents = c.discountCents;
       couponCode = c.code;
