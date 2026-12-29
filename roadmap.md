@@ -161,7 +161,9 @@
 - [ ] Homologação ponta a ponta do pagamento: aguarda ambiente Mercado Pago comprovadamente de teste e aplicação isolada. Nenhuma cobrança nem compra em fornecedor executada; frete/recebimento definidos depois no fluxo existente.
 
 ## Scanner de cartas em linha de produção
-- [ ] Câmera fixa, trava de lote, captura estável, tecla Espaço e histórico editável.
-- [ ] Reconhecimento leve, busca prioritária no catálogo e complemento TCGdex apenas quando necessário.
-- [ ] Confirmação atômica/idempotente de estoque e variantes; validar sem alterar cartas reais.
-- [ ] Testes das regras e conferência administrativa no computador/celular.
+- [x] Câmera fixa, trava de lote, captura estável, tecla Espaço e histórico editável.
+- [x] Reconhecimento leve com Gateway SDK, busca prioritária delimitada por número/coleção e complemento TCGdex apenas sem candidatos; leitura real de Pikachu conferida na IA e tela.
+- [x] Confirmação atômica/idempotente de estoque e variantes; 12 testes no PostgreSQL descartável, incluindo concorrência, rollback e admin revogado. Nenhum estoque real foi confirmado.
+- [x] 27 testes passando; computador/celular, trava, captura automática com vídeo simulado, foco da quantidade, revisão/cancelamento e remoção conferidos. Revisão independente sem achados críticos/altos.
+
+- Scanner: uso prolongado com webcam/celular e pedal físicos depende do equipamento da loja; suporte implementado, não homologado em hardware real. Lotes de até 500 leituras por confirmação, permitindo repetir para 10.000+ cartas.

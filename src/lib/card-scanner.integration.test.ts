@@ -1,6 +1,7 @@
 // Every database command targets a disposable LOCAL PostgreSQL server, never Lovable Cloud.
-import { execFileSync } from "node:child_process";
+import { execFile, execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
+import { promisify } from "node:util";
 import { beforeAll, describe, expect, it } from "vitest";
 const env = { ...process.env, PGHOST: "127.0.0.1", PGPORT: "55443", PGUSER: "nobody", PGDATABASE: "postgres", PGPASSWORD: "", PGSSLMODE: "disable" };
 const sql = (query: string) => execFileSync("psql",["-X","-qAt","-v","ON_ERROR_STOP=1","-c",query],{env,encoding:"utf8",stdio:["pipe","pipe","pipe"]}).trim();
@@ -10,7 +11,7 @@ const row = (patch: Record<string,unknown> = {}) => ({ sourceId: source, name: "
 function call(rows: unknown[], id = crypto.randomUUID(), who = actor) { return sql(`select set_config('test.actor','${who}',false);select confirm_card_scanner_batch('${id}','${JSON.stringify(rows).replace(/'/g,"''")}'::jsonb);`).split("\n").at(-1) ?? ""; }
 describe.skipIf(process.env["SCANNER_TEST_POSTGRES"] !== "1")("Scanner atomic local transactions", () => {
   beforeAll(() => {
-    sql(`CREATE SCHEMA auth; DO $$ BEGIN CREATE ROLE anon; EXCEPTION WHEN duplicate_object THEN NULL; END $$; DO $$ BEGIN CREATE ROLE authenticated; EXCEPTION WHEN duplicate_object THEN NULL; END $$; DO $$ BEGIN CREATE ROLE service_role; EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+    sql(`DROP SCHEMA IF EXISTS public CASCADE;CREATE SCHEMA public;DROP SCHEMA IF EXISTS auth CASCADE;CREATE SCHEMA auth; DO $$ BEGIN CREATE ROLE anon; EXCEPTION WHEN duplicate_object THEN NULL; END $$; DO $$ BEGIN CREATE ROLE authenticated; EXCEPTION WHEN duplicate_object THEN NULL; END $$; DO $$ BEGIN CREATE ROLE service_role; EXCEPTION WHEN duplicate_object THEN NULL; END $$;
       CREATE TYPE app_role AS ENUM ('admin','user'); CREATE TYPE card_language AS ENUM ('Português','Inglês','Japonês');CREATE TYPE card_finish AS ENUM ('Normal','Foil','Reverse Foil','Promo','Liga');CREATE TYPE card_condition AS ENUM ('NM','SP','MP','HP');CREATE TYPE card_category AS ENUM ('Pokémon','Treinador','Energia');
       CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql AS $$SELECT nullif(current_setting('test.actor',true),'')::uuid$$;CREATE TABLE test_admins(id uuid PRIMARY KEY);INSERT INTO test_admins VALUES('${actor}');CREATE FUNCTION has_role(uuid,app_role) RETURNS boolean LANGUAGE sql AS $$SELECT EXISTS(SELECT 1 FROM test_admins WHERE id=$1)$$;
       CREATE TABLE cards(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),name text NOT NULL,card_number text NOT NULL,collection text NOT NULL,language card_language NOT NULL,finish card_finish NOT NULL,condition card_condition NOT NULL,stock integer NOT NULL DEFAULT 0,base_price_cents integer,image text NOT NULL DEFAULT '',category card_category NOT NULL,created_by uuid,trainer_subcategory text,pokemon_type text,illustrator_id uuid,liga_subcategory text,event_reserved integer DEFAULT 0);
@@ -28,4 +29,16 @@ describe.skipIf(process.env["SCANNER_TEST_POSTGRES"] !== "1")("Scanner atomic lo
   it("prevents unauthenticated and non-admin writes", () => { expect(() => call([row()],crypto.randomUUID(),"00000000-0000-4000-8000-000000000099")).toThrow(); expect(() => sql("select confirm_card_scanner_batch(gen_random_uuid(),'[]')")).toThrow(); expect(sql("select has_function_privilege('anon','confirm_card_scanner_batch(uuid,jsonb)','execute')")).toBe("f"); });
   it("rechecks role on a retry after revocation", () => { const id=crypto.randomUUID();call([row()],id);sql("delete from test_admins");expect(() => call([row()],id)).toThrow();sql(`insert into test_admins values('${actor}')`); });
   it("keeps Liga subtypes distinct", () => { sql(`update cards set liga_subcategory='Foil' where id='${source}'`);call([row()]);expect(sql("select count(*) from cards where name='Pikachu' and language='Inglês'")).toBe("2"); });
+  it("serializes concurrent confirmations of the same batch without double stock", async () => {
+    const id = crypto.randomUUID(); const before=Number(sql("select sum(stock) from cards"));
+    const query=`select set_config('test.actor','${actor}',false);select confirm_card_scanner_batch('${id}','${JSON.stringify([row()])}'::jsonb);`;
+    await Promise.all([1,2].map(() => promisify(execFile)("psql",["-X","-qAt","-v","ON_ERROR_STOP=1","-c",query],{env})));
+    expect(Number(sql("select sum(stock) from cards"))).toBe(before+2);
+  });
+  it("sums independent concurrent batches targeting the same variant", async () => {
+    const before=Number(sql("select sum(stock) from cards"));
+    await Promise.all([1,2].map(() => promisify(execFile)("psql",["-X","-qAt","-v","ON_ERROR_STOP=1","-c",`select set_config('test.actor','${actor}',false);select confirm_card_scanner_batch('${crypto.randomUUID()}','${JSON.stringify([row({quantity:3})])}'::jsonb);`],{env})));
+    expect(Number(sql("select sum(stock) from cards"))).toBe(before+6);
+  });
+
 });

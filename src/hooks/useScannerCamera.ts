@@ -27,7 +27,7 @@ export function useScannerCamera(onCapture: (image: string) => void, busy: boole
       await video.play();
       const h = Math.min(video.videoHeight * .85, video.videoWidth * .9 / (63/88));
       setGeometry({ aspect: video.videoWidth/video.videoHeight, width: h*(63/88)/video.videoWidth*100, height:h/video.videoHeight*100 });
-      setActive(true);
+      setActive(true); video.focus();
     } catch { stop(); setError("Não foi possível abrir a câmera. Permita o acesso no navegador ou envie uma foto."); }
   };
   const capture = useCallback(() => {
@@ -73,7 +73,8 @@ export function useScannerCamera(onCapture: (image: string) => void, busy: boole
     const key = (e: KeyboardEvent) => {
       const target = e.target;
       if (e.code !== "Space" || e.repeat || !active || busyRef.current || document.querySelector('[role="dialog"]')) return;
-      if (target instanceof HTMLElement && (target.closest("input,textarea,select,button") || target.isContentEditable)) return;
+      // The latest quantity is focused automatically; a USB pedal must still work there.
+      if (target instanceof HTMLElement && (target.closest("input:not([type=number]),textarea,select,button") || target.isContentEditable)) return;
       e.preventDefault(); capture();
     };
     window.addEventListener("keydown",key); return () => window.removeEventListener("keydown",key);
