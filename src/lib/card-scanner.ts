@@ -52,7 +52,7 @@ export function scannerMatch(candidate: ScannerCandidate, reading: { name: strin
   const total = (v: string) => { const t = v.split("/")[1]?.trim() ?? ""; return /^\d+$/.test(t) ? Number(t) : null; };
   const sameTotal = total(candidate.card_number) !== null && total(candidate.card_number) === total(reading.number);
   // A number alone is never enough: it needs the collection, or the exact name plus the printed set total.
-  return { score: (number ? 40 : 0) + (collection ? 40 : 0) + (exactName ? 20 : 0), certain: number && (collection || (exactName && sameTotal)) };
+  return { score: (number ? 40 : 0) + (collection ? 40 : 0) + (exactName ? 20 : 0), certain: number && (collection || (!col && exactName && sameTotal)) };
 }
 export type StabilityState = { previous: number[] | null; anchor: number[] | null; since: number | null; captured: number[] | null };
 export function emptyStability(): StabilityState { return { previous: null, anchor: null, since: null, captured: null }; }

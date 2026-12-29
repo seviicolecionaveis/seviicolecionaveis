@@ -20,7 +20,14 @@ describe("Scanner catalog-first bounded lookup",()=>{
   const f=db([[card,{...card,id:"id2",liga_subcategory:"Foil"}]]);const r=await findScannerCards(f.client,{name:"Pikachu",number:"001/100",collection:"TEST",confidence:1},defaults);expect(r.selectedId).toBeNull();
  });
  it("offers approximate-name matches for review when OCR number fails",async ()=>{
-  const f=db([[],[card]]);const r=await findScannerCards(f.client,{name:"Pikach",number:"999",collection:"UNKNOWN",confidence:.9},defaults);expect(r.candidates.length).toBe(1);expect(r.selectedId).toBeNull();expect(f.urls[1]?.searchParams.get("name")).toBe("ilike.%Pikach%");
+  const f=db([[],[],[card]]);const r=await findScannerCards(f.client,{name:"Pikach",number:"999",collection:"UNKNOWN",confidence:.9},defaults);expect(r.candidates.length).toBe(1);expect(r.selectedId).toBeNull();expect(f.urls[2]?.searchParams.get("name")).toBe("ilike.%Pikach%");
+ });
+ it("keeps the number filter when recovering an unread collection and requires review for contradictory codes",async ()=>{
+  const f=db([[],[card]]);const r=await findScannerCards(f.client,{name:"Pikachu",number:"001/100",collection:"UNKNOWN",confidence:.9},defaults);
+  expect(f.urls[1]?.searchParams.get("or")).toContain("card_number");expect(f.urls[1]?.searchParams.has("collection")).toBe(false);expect(r.candidates[0]?.id).toBe("id1");expect(r.selectedId).toBeNull();
+ });
+ it("selects an unambiguous name and printed total when there is no collection code",async ()=>{
+  const f=db([[card]]);const r=await findScannerCards(f.client,{name:"Pikachu",number:"001/100",collection:"",confidence:.9},defaults);expect(r.selectedId).toBe("id1");
  });
  it("does not bind a low-confidence reading automatically",async ()=>{const f=db([[card]]);const r=await findScannerCards(f.client,{name:"Pikachu",number:"001/100",collection:"TEST",confidence:.4},defaults);expect(r.selectedId).toBeNull();});
 });

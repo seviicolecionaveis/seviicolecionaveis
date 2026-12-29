@@ -167,3 +167,8 @@
 - [x] 27 testes passando; computador/celular, trava, captura automática com vídeo simulado, foco da quantidade, revisão/cancelamento e remoção conferidos. Revisão independente sem achados críticos/altos.
 
 - Scanner: uso prolongado com webcam/celular e pedal físicos depende do equipamento da loja; suporte implementado, não homologado em hardware real. Lotes de até 500 leituras por confirmação, permitindo repetir para 10.000+ cartas.
+
+## Correção do scanner — 29/12/2026
+- [x] Captura automática inicialmente ativa e reconhece a primeira carta já posicionada; tolera ruído da câmera sem capturas repetidas da mesma carta.
+- [x] Acabamentos e condições iguais a Gerenciar cartas, incluindo M e D; correspondência por nome/número antes de abandonar filtros da coleção.
+- [x] Reconhecimento real de Pikachu 043/128 com câmera simulada, sem confirmar estoque; uso da IA explicado. Equipamento físico ainda depende da resposta da loja.
