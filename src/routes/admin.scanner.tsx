@@ -7,7 +7,8 @@ import { useAuth } from "@/hooks/useAuth";
 import { useScannerCamera } from "@/hooks/useScannerCamera";
 import { invalidateCardsCache } from "@/hooks/useCardsCatalog";
 import { scanCard, searchScannerCard, confirmScannerBatch } from "@/lib/card-scanner.functions";
-import { scannerPrice, scannerBatchSchema, type ScannerRow, type ScannerCandidate, type ScannerDefaults } from "@/lib/card-scanner";
+import { CONDITION_LABEL } from "@/data/cards";
+import { scannerPrice, scannerBatchSchema, SCANNER_CONDITIONS, SCANNER_FINISHES, type ScannerRow, type ScannerCandidate, type ScannerDefaults } from "@/lib/card-scanner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { AlertDialog, AlertDialogContent, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from "@/components/ui/alert-dialog";
@@ -68,8 +69,13 @@ function ScannerPage() {
     if (working.current || busy || !locked || entries.length >= 500) return;
     working.current = true; setMessage("");
     const snapshot = { ...defaults };
-    try { const result = await scanMutation.mutateAsync({ data: { image, defaults: snapshot } }); add(result, snapshot); }
-    catch (e) { camera.setAuto(false); setFailed(true); setMessage(e instanceof Error ? e.message : "Não foi possível ler a carta."); }
+    try {
+      const result = await scanMutation.mutateAsync({ data: { image, defaults: snapshot } });
+      // No card in the marked area: add nothing and keep reading at the next change.
+      if (!result.reading.name.trim() && !result.reading.number.trim()) { setFailed(true); setMessage("Nenhuma carta legível na área marcada. Ajuste a posição ou a luz e troque a carta para ler de novo."); }
+      else add(result, snapshot);
+    }
+    catch (e) { camera.setAuto(false); setFailed(true); setMessage(`${e instanceof Error ? e.message : "Não foi possível ler a carta."} A captura automática foi pausada.`); }
     finally { working.current = false; }
   }
   async function upload(file: File) {
@@ -117,8 +123,8 @@ function ScannerPage() {
       <div className="flex items-center justify-between gap-2"><h2 className="flex gap-2 items-center font-semibold"><LockKeyhole className="h-4 w-4" />Trava de lote</h2><span className="text-xs text-muted-foreground">{locked ? "Valores fixados para as próximas leituras" : "Defina os atributos da sua pilha"}</span></div>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
         <label className="text-xs space-y-1">Idioma<select aria-label="Idioma do lote" className={field} disabled={locked || busy} value={defaults.language} onChange={(e) => setDefaults({ ...defaults, language: e.target.value as ScannerDefaults["language"] })}>{["Português","Inglês","Japonês"].map((v) => <option key={v}>{v}</option>)}</select></label>
-        <label className="text-xs space-y-1">Acabamento<select aria-label="Acabamento do lote" className={field} disabled={locked || busy} value={defaults.finish} onChange={(e) => setDefaults({ ...defaults, finish: e.target.value as ScannerDefaults["finish"] })}>{["Normal","Foil","Reverse Foil","Promo"].map((v) => <option key={v}>{v}</option>)}</select></label>
-        <label className="text-xs space-y-1">Estado<select aria-label="Estado do lote" className={field} disabled={locked || busy} value={defaults.condition} onChange={(e) => setDefaults({ ...defaults, condition: e.target.value as ScannerDefaults["condition"] })}>{["NM","SP","MP","HP"].map((v) => <option key={v}>{v}</option>)}</select></label>
+        <label className="text-xs space-y-1">Acabamento<select aria-label="Acabamento do lote" className={field} disabled={locked || busy} value={defaults.finish} onChange={(e) => setDefaults({ ...defaults, finish: e.target.value as ScannerDefaults["finish"] })}>{SCANNER_FINISHES.map((v) => <option key={v} value={v}>{v}</option>)}</select></label>
+        <label className="text-xs space-y-1">Condição<select aria-label="Condição do lote" className={field} disabled={locked || busy} value={defaults.condition} onChange={(e) => setDefaults({ ...defaults, condition: e.target.value as ScannerDefaults["condition"] })}>{SCANNER_CONDITIONS.map((v) => <option key={v} value={v}>{CONDITION_LABEL[v]}</option>)}</select></label>
         <label className="text-xs space-y-1">Preço padrão (R$)<Input aria-label="Preço padrão (R$)" inputMode="decimal" placeholder="Manter preço atual" disabled={locked || busy} value={price} onChange={(e) => setPrice(e.target.value)} /></label>
         <Button className="self-end" disabled={busy} onClick={() => { if (locked) { camera.setAuto(false); setLocked(false); return; } try { setDefaults({ ...defaults, price: scannerPrice(price) }); setLocked(true); setMessage(""); } catch (e) { setFailed(true); setMessage(e instanceof Error ? e.message : "Preço inválido."); } }}>{locked ? "Alterar trava" : "Fixar lote"}</Button>
       </div><p className="text-xs text-muted-foreground">Alterar a trava não muda as cartas já lidas. Sem preço padrão, preservamos o preço cadastrado.</p>
@@ -129,6 +135,7 @@ function ScannerPage() {
         <div className="relative overflow-hidden rounded-lg bg-muted" style={{ aspectRatio: camera.geometry.aspect }}><video ref={camera.videoRef} muted playsInline tabIndex={0} className="h-full w-full object-contain" aria-label="Prévia da câmera" />
           {!camera.active && <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-muted-foreground"><Camera className="h-10 w-10" /><span className="text-sm">Webcam ou câmera do celular</span></div>}
           {camera.active && <div className="pointer-events-none absolute border-2 border-primary rounded-lg" style={{ left: `${(100-camera.geometry.width)/2}%`, top: `${(100-camera.geometry.height)/2}%`, width: `${camera.geometry.width}%`, height: `${camera.geometry.height}%` }} />}
+          {camera.active && !locked && <div className="absolute inset-x-0 bottom-0 bg-background/90 p-3 text-center text-sm font-medium">Clique em “Fixar lote” para começar a ler as cartas.</div>}
           {scanMutation.isPending && <div className="absolute inset-0 bg-background/80 flex items-center justify-center gap-2"><Loader2 className="h-5 w-5 animate-spin" />Lendo carta…</div>}
         </div>
         <div className="flex flex-wrap gap-2">
@@ -138,10 +145,10 @@ function ScannerPage() {
           <input aria-label="Foto da carta" ref={fileRef} type="file" accept="image/*" className="hidden" onChange={(e) => { const file = e.target.files?.[0]; if (file) void upload(file); }} />
         </div>
         {devices.length > 1 && <label className="text-sm">Câmera<select className={field} aria-label="Selecionar câmera" disabled={busy} onChange={(e) => { void camera.start(e.target.value); }}>{devices.map((d) => <option key={d.deviceId} value={d.deviceId}>{d.label || "Câmera"}</option>)}</select></label>}
-        <label className="flex gap-2 items-center text-sm"><input type="checkbox" checked={camera.auto} disabled={!camera.active || !locked || busy || entries.length >= 500} onChange={(e) => camera.setAuto(e.target.checked)} />Captura automática após 0,6 segundo</label>
-        <p role="status" className="text-sm text-muted-foreground">{camera.status}</p>
+        <label className="flex gap-2 items-center text-sm"><input type="checkbox" checked={camera.auto} onChange={(e) => camera.setAuto(e.target.checked)} />Captura automática (carta parada por 0,6 segundo)</label>
+        <p role="status" className="text-sm text-muted-foreground">{!camera.active ? "Ligue a câmera para começar." : !locked ? "Fixe o lote para liberar a leitura." : !camera.auto ? "Captura automática desligada: use o botão Capturar ou a tecla Espaço." : camera.status}</p>
         {camera.error && <p role="alert" className="text-sm text-destructive">{camera.error}</p>}
-        <div className="rounded-lg bg-muted/50 p-3 text-xs text-muted-foreground space-y-2"><p>Fixe a câmera, deixe a estação vazia e ative a captura automática. Coloque uma carta inteira dentro da marcação.</p><p>O beep confirma a captura. Espere a leitura terminar e troque a carta. Espaço também funciona com pedal USB, inclusive no campo de quantidade.</p><p>Cada captura usa créditos de IA. Se houver falha, a captura automática pausa. Fotos são enviadas para reconhecimento, mas não viram imagens públicas do catálogo.</p></div>
+        <div className="rounded-lg bg-muted/50 p-3 text-xs text-muted-foreground space-y-2"><p>Fixe o lote, ligue a câmera e coloque uma carta inteira dentro da marcação. Com a captura automática marcada, a leitura acontece sozinha quando a carta fica parada.</p><p>O beep confirma a captura. Espere a leitura terminar e troque a carta. Espaço também funciona com pedal USB, inclusive no campo de quantidade.</p><p>Cada leitura usa cerca de 0,01 a 0,02 crédito de IA, mesmo quando a carta não é reconhecida. Se houver falha, a captura automática pausa. Fotos são enviadas para reconhecimento, mas não viram imagens públicas do catálogo.</p></div>
       </section>
       <section className="space-y-3 min-w-0" aria-label="Histórico do lote">
         <div className="flex flex-wrap justify-between items-center gap-2"><h2 className="font-semibold">Histórico do lote <span className="text-muted-foreground">({entries.length}/500)</span></h2><span className="text-xs text-muted-foreground">{entries.reduce((n,e) => n+e.quantity,0)} unidade(s)</span></div>

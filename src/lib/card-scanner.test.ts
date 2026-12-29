@@ -17,3 +17,19 @@ describe("Scanner batch rules", () => {
   it("resets stability on movement", () => { let r=advanceStability(emptyStability(),a,0); r=advanceStability(r.state,b,400); r=advanceStability(r.state,b,600); expect(r.capture).toBe(false); });
   it("requires reviewed valid stock inputs and caps a confirmation at 500 rows", () => { const row = { sourceId: candidate.id, name:"Pikachu",number:"001/100",collection:"TEST",category:"Pokémon",image:"",quantity:2,defaults }; const batchId = candidate.id; expect(scannerBatchSchema.parse({batchId,rows:[row]}).rows[0]?.defaults).toEqual(defaults); expect(() => scannerBatchSchema.parse({batchId,rows:[{...row,quantity:0}]})).toThrow(); expect(() => scannerBatchSchema.parse({batchId,rows:Array(501).fill(row)})).toThrow(); });
 });
+describe("Scanner site attributes and capture start", () => {
+  const row = { sourceId: candidate.id, name: "Pikachu", number: "001/100", collection: "TEST", category: "Pokémon", image: "", quantity: 1 };
+  it("accepts every finish and condition registered on the site", () => {
+    for (const finish of ["Normal", "Reverse Foil", "Foil", "Pokebola", "Masterball", "Rocket", "Energia", "Promo", "Ímã", "Shattered Holo", "Illustration Rare", "Ultra Rara", "Black Star Promo", "Double Rare", "Liga"])
+      for (const condition of ["M", "NM", "SP", "MP", "HP", "D"])
+        expect(scannerBatchSchema.parse({ batchId: candidate.id, rows: [{ ...row, defaults: { ...defaults, finish, condition } }] }).rows[0]?.defaults).toMatchObject({ finish, condition });
+    expect(() => scannerBatchSchema.parse({ batchId: candidate.id, rows: [{ ...row, defaults: { ...defaults, finish: "Holo" } }] })).toThrow();
+  });
+  it("captures a card that is already in place when automatic capture starts", () => { let r = advanceStability(emptyStability(), a, 0); r = advanceStability(r.state, a, 600); expect(r.capture).toBe(true); });
+  it("tolerates ordinary webcam noise while waiting for stability", () => { let r = advanceStability(emptyStability(), a, 0); r = advanceStability(r.state, a.map((n) => n + 4), 300); r = advanceStability(r.state, a, 600); expect(r.capture).toBe(true); });
+  it("binds by exact name and printed total when the collection code was not read", () => {
+    expect(scannerMatch(candidate, { name: "Pikachu", number: "001/100", collection: "" }).certain).toBe(true);
+    expect(scannerMatch(candidate, { name: "Pikachu", number: "001/120", collection: "" }).certain).toBe(false);
+    expect(scannerMatch(candidate, { name: "Raichu", number: "001/100", collection: "" }).certain).toBe(false);
+  });
+});

@@ -1,9 +1,14 @@
 import { z } from "zod";
+import type { Condition, Finish } from "@/data/cards";
+
+/** Same finishes and conditions offered in Gerenciar cartas (the card_finish / card_condition enums). */
+export const SCANNER_FINISHES = ["Normal", "Reverse Foil", "Foil", "Pokebola", "Masterball", "Rocket", "Energia", "Promo", "Ímã", "Shattered Holo", "Illustration Rare", "Ultra Rara", "Black Star Promo", "Double Rare", "Liga"] as const satisfies readonly Finish[];
+export const SCANNER_CONDITIONS = ["M", "NM", "SP", "MP", "HP", "D"] as const satisfies readonly Condition[];
 
 export const scannerDefaultsSchema = z.object({
   language: z.enum(["Português", "Inglês", "Japonês"]),
-  finish: z.enum(["Normal", "Foil", "Reverse Foil", "Promo"]),
-  condition: z.enum(["NM", "SP", "MP", "HP"]),
+  finish: z.enum(SCANNER_FINISHES),
+  condition: z.enum(SCANNER_CONDITIONS),
   price: z.number().int().min(0).max(100_000_000).nullable(),
 });
 export type ScannerDefaults = z.infer<typeof scannerDefaultsSchema>;
@@ -44,8 +49,10 @@ export function scannerMatch(candidate: ScannerCandidate, reading: { name: strin
   const number = !!reading.number && scannerNumber(candidate.card_number) === scannerNumber(reading.number);
   const collection = !!col && (scannerNormalize(candidate.collection) === col || scannerNormalize(candidate.collection.split(" - ")[0] ?? "") === scannerNormalize(reading.collection.split(" - ")[0] ?? ""));
   const exactName = !!name && scannerNormalize(candidate.name) === name;
-  // A number alone is never enough to select a product automatically.
-  return { score: (number ? 40 : 0) + (collection ? 40 : 0) + (exactName ? 20 : 0), certain: number && collection };
+  const total = (v: string) => { const t = v.split("/")[1]?.trim() ?? ""; return /^\d+$/.test(t) ? Number(t) : null; };
+  const sameTotal = total(candidate.card_number) !== null && total(candidate.card_number) === total(reading.number);
+  // A number alone is never enough: it needs the collection, or the exact name plus the printed set total.
+  return { score: (number ? 40 : 0) + (collection ? 40 : 0) + (exactName ? 20 : 0), certain: number && (collection || (exactName && sameTotal)) };
 }
 export type StabilityState = { previous: number[] | null; anchor: number[] | null; since: number | null; captured: number[] | null };
 export function emptyStability(): StabilityState { return { previous: null, anchor: null, since: null, captured: null }; }
@@ -60,7 +67,7 @@ export function advanceStability(state: StabilityState, frame: number[], now: nu
     if (frameDifference(state.captured, frame) < 18) return { state: { ...state, previous: frame }, capture: false };
     return { state: { previous: frame, anchor: frame, since: now, captured: null }, capture: false };
   }
-  const moving = !state.previous || frameDifference(state.previous, frame) > 3 || (!!state.anchor && frameDifference(state.anchor, frame) > 5);
+  const moving = !state.previous || frameDifference(state.previous, frame) > 6 || (!!state.anchor && frameDifference(state.anchor, frame) > 10);
   if (moving) return { state: { previous: frame, anchor: frame, since: now, captured: null }, capture: false };
   const varied = Math.max(...frame) - Math.min(...frame) > 35;
   if (varied && state.since !== null && now - state.since >= 600) return { state: { ...state, previous: frame, captured: frame }, capture: true };

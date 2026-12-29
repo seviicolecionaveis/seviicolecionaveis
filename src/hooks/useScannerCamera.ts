@@ -8,13 +8,13 @@ export function useScannerCamera(onCapture: (image: string) => void, busy: boole
   const busyRef = useRef(busy); busyRef.current = busy;
   const state = useRef(emptyStability());
   const [active, setActive] = useState(false);
-  const [auto, setAuto] = useState(false);
+  const [auto, setAuto] = useState(true);
   const [error, setError] = useState("");
   const [status, setStatus] = useState("Posicione uma carta na área marcada.");
   const [geometry, setGeometry] = useState({ aspect: 16/9, width: 34.2, height: 85 });
   const stop = useCallback(() => {
     streamRef.current?.getTracks().forEach((t) => t.stop()); streamRef.current = null;
-    setActive(false); setAuto(false); state.current = emptyStability();
+    setActive(false); state.current = emptyStability();
   }, []);
   const start = async (deviceId?: string) => {
     setError(""); stop();
@@ -60,11 +60,9 @@ export function useScannerCamera(onCapture: (image: string) => void, busy: boole
       ctx.drawImage(video, (video.videoWidth-w)/2, (video.videoHeight-h)/2, w, h, 0, 0, 32, 44);
       const pixels = ctx.getImageData(0,0,32,44).data, frame: number[] = [];
       for (let i=0;i<pixels.length;i+=4) frame.push(((pixels[i] ?? 0)+(pixels[i+1] ?? 0)+(pixels[i+2] ?? 0))/3);
-      // First frame is the empty station: only a change can arm auto-capture.
-      if (!state.current.previous) { state.current = { previous: frame, anchor: frame, since: null, captured: frame }; return; }
       const next = advanceStability(state.current, frame, performance.now()); state.current = next.state;
       if (next.capture) capture();
-      else setStatus(next.state.captured ? "Aguardando troca da carta." : "Aguarde 0,6 segundo sem mover a carta.");
+      else setStatus(next.state.captured ? "Aguardando a troca da carta." : "Procurando carta parada na área marcada…");
     }, 100);
     return () => window.clearInterval(timer);
   }, [active, auto, capture]);
