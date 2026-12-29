@@ -575,6 +575,13 @@
       "when": 1798494707137,
       "tag": "0081_japanese_set_names",
       "breakpoints": true
+    },
+    {
+      "idx": 82,
+      "version": "7",
+      "when": 1798511048704,
+      "tag": "0082_card_scanner_atomic_batches",
+      "breakpoints": true
     }
   ]
 }

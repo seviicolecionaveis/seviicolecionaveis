@@ -75,6 +75,7 @@ import { Route as AdminPopupsRouteImport } from './routes/admin.popups'
 import { Route as AdminPreVendaRouteImport } from './routes/admin.pre-venda'
 import { Route as AdminReconhecerCartasRouteImport } from './routes/admin.reconhecer-cartas'
 import { Route as AdminReembolsosRouteImport } from './routes/admin.reembolsos'
+import { Route as AdminScannerRouteImport } from './routes/admin.scanner'
 import { Route as AdminSealedRouteImport } from './routes/admin.sealed'
 import { Route as AdminShippingRouteImport } from './routes/admin.shipping'
 import { Route as AdminSorteiosRouteImport } from './routes/admin.sorteios'
@@ -493,6 +494,11 @@ const AdminReconhecerCartasRoute = AdminReconhecerCartasRouteImport.update({
 const AdminReembolsosRoute = AdminReembolsosRouteImport.update({
   id: '/reembolsos',
   path: '/reembolsos',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminScannerRoute = AdminScannerRouteImport.update({
+  id: '/scanner',
+  path: '/scanner',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminSealedRoute = AdminSealedRouteImport.update({
@@ -1032,6 +1038,7 @@ export interface FileRoutesByFullPath {
   '/admin/pre-venda': typeof AdminPreVendaRoute
   '/admin/reconhecer-cartas': typeof AdminReconhecerCartasRoute
   '/admin/reembolsos': typeof AdminReembolsosRoute
+  '/admin/scanner': typeof AdminScannerRoute
   '/admin/sealed': typeof AdminSealedRoute
   '/admin/shipping': typeof AdminShippingRoute
   '/admin/sorteios': typeof AdminSorteiosRoute
@@ -1182,6 +1189,7 @@ export interface FileRoutesByTo {
   '/admin/pre-venda': typeof AdminPreVendaRoute
   '/admin/reconhecer-cartas': typeof AdminReconhecerCartasRoute
   '/admin/reembolsos': typeof AdminReembolsosRoute
+  '/admin/scanner': typeof AdminScannerRoute
   '/admin/sealed': typeof AdminSealedRoute
   '/admin/shipping': typeof AdminShippingRoute
   '/admin/sorteios': typeof AdminSorteiosRoute
@@ -1338,6 +1346,7 @@ export interface FileRoutesById {
   '/admin/pre-venda': typeof AdminPreVendaRoute
   '/admin/reconhecer-cartas': typeof AdminReconhecerCartasRoute
   '/admin/reembolsos': typeof AdminReembolsosRoute
+  '/admin/scanner': typeof AdminScannerRoute
   '/admin/sealed': typeof AdminSealedRoute
   '/admin/shipping': typeof AdminShippingRoute
   '/admin/sorteios': typeof AdminSorteiosRoute
@@ -1495,6 +1504,7 @@ export interface FileRouteTypes {
     | '/admin/pre-venda'
     | '/admin/reconhecer-cartas'
     | '/admin/reembolsos'
+    | '/admin/scanner'
     | '/admin/sealed'
     | '/admin/shipping'
     | '/admin/sorteios'
@@ -1645,6 +1655,7 @@ export interface FileRouteTypes {
     | '/admin/pre-venda'
     | '/admin/reconhecer-cartas'
     | '/admin/reembolsos'
+    | '/admin/scanner'
     | '/admin/sealed'
     | '/admin/shipping'
     | '/admin/sorteios'
@@ -1800,6 +1811,7 @@ export interface FileRouteTypes {
     | '/admin/pre-venda'
     | '/admin/reconhecer-cartas'
     | '/admin/reembolsos'
+    | '/admin/scanner'
     | '/admin/sealed'
     | '/admin/shipping'
     | '/admin/sorteios'
@@ -2451,6 +2463,13 @@ declare module '@tanstack/react-router' {
       path: '/reembolsos'
       fullPath: '/admin/reembolsos'
       preLoaderRoute: typeof AdminReembolsosRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/scanner': {
+      id: '/admin/scanner'
+      path: '/scanner'
+      fullPath: '/admin/scanner'
+      preLoaderRoute: typeof AdminScannerRouteImport
       parentRoute: typeof AdminRoute
     }
     '/admin/sealed': {
@@ -3125,6 +3144,7 @@ interface AdminRouteChildren {
   AdminPreVendaRoute: typeof AdminPreVendaRoute
   AdminReconhecerCartasRoute: typeof AdminReconhecerCartasRoute
   AdminReembolsosRoute: typeof AdminReembolsosRoute
+  AdminScannerRoute: typeof AdminScannerRoute
   AdminSealedRoute: typeof AdminSealedRoute
   AdminShippingRoute: typeof AdminShippingRoute
   AdminSorteiosRoute: typeof AdminSorteiosRoute
@@ -3170,6 +3190,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminPreVendaRoute: AdminPreVendaRoute,
   AdminReconhecerCartasRoute: AdminReconhecerCartasRoute,
   AdminReembolsosRoute: AdminReembolsosRoute,
+  AdminScannerRoute: AdminScannerRoute,
   AdminSealedRoute: AdminSealedRoute,
   AdminShippingRoute: AdminShippingRoute,
   AdminSorteiosRoute: AdminSorteiosRoute,

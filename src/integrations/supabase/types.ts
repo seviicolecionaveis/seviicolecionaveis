@@ -1995,6 +1995,31 @@ export type Database = {
         }
         Relationships: []
       }
+      card_scanner_batches: {
+        Row: {
+          created_at: string
+          id: string
+          payload: NonNullable<Json>
+          result: NonNullable<Json>
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id: string
+          payload: NonNullable<Json>
+          result: NonNullable<Json>
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          payload?: NonNullable<Json>
+          result?: NonNullable<Json>
+          user_id?: string
+        }
+        Relationships: []
+      }
       card_stack_items: {
         Row: {
           auction_date: string | null
@@ -5744,6 +5769,10 @@ export type Database = {
       clear_event_reserved: {
         Args: Record<PropertyKey, never>
         Returns: number
+      }
+      confirm_card_scanner_batch: {
+        Args: { p_id: string; p_rows: Json }
+        Returns: Json
       }
       confirm_event_presence: { Args: { _event_id: string }; Returns: Json }
       confirm_order_receipt: { Args: { _order_id: string }; Returns: Json }

@@ -159,3 +159,9 @@
 - [x] Fechamento autenticado com termos reais, preços/validade/seleção validados e pedido único sem estoque; reutiliza pagamento existente e acompanhamento, sem confundir seleção com pagamento.
 - [x] 28 testes passaram, incluindo transações/permissões em PostgreSQL descartável; navegador conferiu catálogo/celular, solicitação, admin/preços/WhatsApp e concordância obrigatória. Uma notificação de teste enviada ao proprietário; cotação fictícia e aviso do painel removidos.
 - [ ] Homologação ponta a ponta do pagamento: aguarda ambiente Mercado Pago comprovadamente de teste e aplicação isolada. Nenhuma cobrança nem compra em fornecedor executada; frete/recebimento definidos depois no fluxo existente.
+
+## Scanner de cartas em linha de produção
+- [ ] Câmera fixa, trava de lote, captura estável, tecla Espaço e histórico editável.
+- [ ] Reconhecimento leve, busca prioritária no catálogo e complemento TCGdex apenas quando necessário.
+- [ ] Confirmação atômica/idempotente de estoque e variantes; validar sem alterar cartas reais.
+- [ ] Testes das regras e conferência administrativa no computador/celular.
