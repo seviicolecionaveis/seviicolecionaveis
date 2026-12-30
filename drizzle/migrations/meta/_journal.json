@@ -603,6 +603,13 @@
       "when": 1798651674038,
       "tag": "0085_scanner_explicit_batch_confirmation",
       "breakpoints": true
+    },
+    {
+      "idx": 86,
+      "version": "7",
+      "when": 1798656894789,
+      "tag": "0086_loyalty_settings_server_only_read",
+      "breakpoints": true
     }
   ]
 }
