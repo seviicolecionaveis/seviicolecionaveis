@@ -54,6 +54,45 @@ export function scannerMatch(candidate: ScannerCandidate, reading: { name: strin
   // A number alone is never enough: it needs the collection, or the exact name plus the printed set total.
   return { score: (number ? 40 : 0) + (collection ? 40 : 0) + (exactName ? 20 : 0), certain: number && (collection || (!col && exactName && sameTotal)) };
 }
+export const SCANNER_MODES = ["auto", "local", "ai"] as const;
+export type ScannerMode = (typeof SCANNER_MODES)[number];
+export const SCANNER_MODE_LABEL: Record<ScannerMode, string> = { auto: "Auto (OCR → IA)", local: "Apenas Local/OCR", ai: "Sempre IA" };
+/** AI is only the fallback: no valid local number, or no unambiguous catalog match for it. */
+export function scannerNeedsAi(mode: ScannerMode, local: { number: string; selectedId: string | null } | null) {
+  if (mode === "ai") return true;
+  if (mode === "local") return false;
+  return !local?.number || !local.selectedId;
+}
+const OCR_NUMBER = /(?:^|[^A-Za-z0-9])([A-Z]{0,3}\d{1,3})\s?\/\s?([A-Z]{0,3}\d{2,3})(?![A-Za-z0-9])/;
+const OCR_LANGUAGE = /^(PT|EN|ES|IT|FR|DE|JP)(?=\d)/;
+/** Reads "045/165" (and the set code when printed as "MEG PT 045/165") from local OCR text. A number without its printed total is not valid. */
+export function parseScannerOcr(text: string): { number: string; setCode: string } | null {
+  const match = OCR_NUMBER.exec(text);
+  if (!match?.[1] || !match[2]) return null;
+  const number = match[1].replace(OCR_LANGUAGE, "");
+  const before = text.slice(0, match.index + 1) + (number === match[1] ? "" : ` ${match[1].slice(0, 2)}`);
+  const code = /(?:^|[^A-Za-z0-9])([A-Z][A-Z0-9]{2,3})\s+(?:PT|EN|ES|IT|FR|DE|JP)\s*$/.exec(before);
+  return { number: `${number}/${match[2]}`, setCode: code?.[1] ?? "" };
+}
+/** Stored forms of one printed number: as read, without leading zeros and padded to three digits. */
+export function scannerNumberVariants(value: string) {
+  const n = (value.split("/")[0] ?? "").trim().replace(/[^A-Za-z0-9]/g, "");
+  if (!n) return [];
+  return Array.from(new Set(/^\d+$/.test(n) ? [n, String(Number(n)), n.padStart(3, "0")] : [n]));
+}
+/** Local resolution by printed number: needs the set code or the printed total, and one single card identity in the locked language. */
+export function resolveScannerNumber(rows: ScannerCandidate[], ocr: { number: string; setCode: string }, defaults: ScannerDefaults) {
+  const total = (v: string) => { const t = v.split("/")[1]?.trim() ?? ""; return t ? scannerNumber(t) : ""; };
+  const code = scannerNormalize(ocr.setCode), wantedTotal = total(ocr.number);
+  const hits = rows.filter((c) => scannerNumber(c.card_number) === scannerNumber(ocr.number));
+  const strong = (c: ScannerCandidate) => code ? scannerNormalize(c.collection.split(" - ")[0] ?? "") === code : !!wantedTotal && total(c.card_number) === wantedTotal;
+  const score = (c: ScannerCandidate) => (strong(c) ? 100 : 0) + (c.language === defaults.language ? 8 : 0) + (c.finish === defaults.finish ? 4 : 0) + (c.condition === defaults.condition ? 2 : 0);
+  const ranked = [...hits].sort((a, b) => score(b) - score(a));
+  const certain = ranked.filter(strong), inLanguage = certain.filter((c) => c.language === defaults.language);
+  const pool = inLanguage.length ? inLanguage : certain;
+  const identities = new Set(pool.map((c) => `${c.name}|${c.collection}|${c.card_number}|${c.liga_subcategory ?? ""}`));
+  return { candidates: ranked.slice(0, 12), selectedId: identities.size === 1 ? pool[0]?.id ?? null : null };
+}
 export type StabilityState = { previous: number[] | null; anchor: number[] | null; since: number | null; captured: number[] | null };
 export function emptyStability(): StabilityState { return { previous: null, anchor: null, since: null, captured: null }; }
 export function frameDifference(a: number[], b: number[]) {

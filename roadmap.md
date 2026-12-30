@@ -172,3 +172,8 @@
 - [x] Captura automática inicialmente ativa e reconhece a primeira carta já posicionada; tolera ruído da câmera sem capturas repetidas da mesma carta.
 - [x] Acabamentos e condições iguais a Gerenciar cartas, incluindo M e D; correspondência por nome/número antes de abandonar filtros da coleção.
 - [x] Reconhecimento real de Pikachu 043/128 com câmera simulada, sem confirmar estoque; uso da IA explicado. Equipamento físico ainda depende da resposta da loja.
+
+## Scanner com leitura local antes da IA — 30/12/2026
+- [x] Índices por número e coleção + número; leitura local do número (sem créditos), busca por número no catálogo, três modos de leitura e botão "Ler com IA"; 26 testes passaram e câmera simulada resolveu Pikachu 043/128 sem chamada de IA.
+- [ ] Confirmação do lote ainda recusa acabamentos/condições fora de Normal/Foil/Reverse Foil/Promo e NM/SP/MP/HP; aguarda resposta da usuária.
+- Leitura local não homologada na câmera física da loja; cartas com reflexo ou número pequeno caem na IA.

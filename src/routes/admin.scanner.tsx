@@ -2,13 +2,14 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Camera, Check, ImagePlus, Loader2, LockKeyhole, ScanLine, Search, Trash2 } from "lucide-react";
+import { Camera, Check, ImagePlus, Loader2, LockKeyhole, ScanLine, Search, Sparkles, Trash2 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { useScannerCamera } from "@/hooks/useScannerCamera";
 import { invalidateCardsCache } from "@/hooks/useCardsCatalog";
-import { scanCard, searchScannerCard, confirmScannerBatch } from "@/lib/card-scanner.functions";
+import { scanCard, resolveScannerCard, searchScannerCard, confirmScannerBatch } from "@/lib/card-scanner.functions";
 import { CONDITION_LABEL } from "@/data/cards";
-import { scannerPrice, scannerBatchSchema, SCANNER_CONDITIONS, SCANNER_FINISHES, type ScannerRow, type ScannerCandidate, type ScannerDefaults } from "@/lib/card-scanner";
+import { scannerPrice, scannerBatchSchema, SCANNER_CONDITIONS, SCANNER_FINISHES, SCANNER_MODES, SCANNER_MODE_LABEL, scannerNeedsAi, type ScannerMode, type ScannerRow, type ScannerCandidate, type ScannerDefaults } from "@/lib/card-scanner";
+import { cropScannerAreas, readScannerNumber, type ScannerAreas } from "@/lib/scanner-ocr";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { AlertDialog, AlertDialogContent, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from "@/components/ui/alert-dialog";
@@ -22,13 +23,13 @@ export const Route = createFileRoute("/admin/scanner")({
     { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex,nofollow" },
   ] }), component: ScannerPage,
 });
-type Entry = ScannerRow & { key: string; candidates: ScannerCandidate[]; priceText: string; priceTouched: boolean; reviewed: boolean; confidence: number; notes: string };
+type Entry = ScannerRow & { key: string; candidates: ScannerCandidate[]; priceText: string; priceTouched: boolean; reviewed: boolean; confidence: number; notes: string; source: "local" | "ai"; photo: string | null };
 type ScanResult = Awaited<ReturnType<typeof scanCard>>;
 const field = "rounded-md border bg-background px-2 py-2 text-sm w-full";
 function ScannerPage() {
   const { isAdmin, loading } = useAuth();
   const client = useQueryClient();
-  const scan = useServerFn(scanCard), search = useServerFn(searchScannerCard), confirm = useServerFn(confirmScannerBatch);
+  const scan = useServerFn(scanCard), resolve = useServerFn(resolveScannerCard), search = useServerFn(searchScannerCard), confirm = useServerFn(confirmScannerBatch);
   const [defaults, setDefaults] = useState<ScannerDefaults>({ language: "Português", finish: "Normal", condition: "NM", price: null });
   const [price, setPrice] = useState(""); const [locked, setLocked] = useState(false);
   const [entries, setEntries] = useState<Entry[]>([]); const [visible, setVisible] = useState(25);
@@ -37,45 +38,85 @@ function ScannerPage() {
   const pendingBatch = useRef<ReturnType<typeof scannerBatchSchema.parse> | null>(null);
   const working = useRef(false); const quantityRef = useRef<HTMLInputElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const [mode, setMode] = useState<ScannerMode>("auto"); const [reading, setReading] = useState(false);
+  const [usage, setUsage] = useState({ local: 0, ai: 0 });
   const [devices, setDevices] = useState<MediaDeviceInfo[]>([]);
   const choose = (entry: Entry, c: ScannerCandidate): Entry => ({ ...entry, sourceId: c.id, name: c.name, number: c.card_number, collection: c.collection, image: c.image,
     category: c.category === "Treinador" ? "Treinador" : c.category === "Energia" ? "Energia" : "Pokémon", reviewed: true,
     priceText: entry.defaults.price === null && !entry.priceTouched ? (c.base_price_cents === null ? "" : (c.base_price_cents / 100).toFixed(2)) : entry.priceText,
   });
-  const add = (result: ScanResult, snapshot: ScannerDefaults) => {
-    const ext = result.external;
-    let entry: Entry = { key: crypto.randomUUID(), sourceId: null, name: ext?.name ?? result.reading.name,
+  const build = (result: ScanResult, snapshot: ScannerDefaults, source: Entry["source"], photo: string | null, base?: Entry): Entry => {
+    const ext = result.external, ask = "Use “Ler com IA” ou preencha os dados.";
+    let entry: Entry = { key: base?.key ?? crypto.randomUUID(), sourceId: null, name: ext?.name ?? result.reading.name,
       number: ext?.number ?? result.reading.number, collection: ext?.collection ?? result.reading.collection,
-      image: ext?.image ?? "", category: ext?.category ?? "Pokémon", quantity: 1, defaults: { ...snapshot },
-      candidates: result.candidates, priceText: snapshot.price === null ? "" : (snapshot.price / 100).toFixed(2), priceTouched: false,
-      reviewed: false, confidence: result.reading.confidence, notes: ext ? "Dados da TCGdex: confira o nome, coleção e categoria antes de confirmar." : result.candidates.length ? "" : "Novo cadastro: confira os dados; a TCGdex não encontrou correspondência.",
+      image: ext?.image ?? "", category: ext?.category ?? "Pokémon", quantity: base?.quantity ?? 1, defaults: { ...snapshot },
+      candidates: result.candidates, priceText: base?.priceText ?? (snapshot.price === null ? "" : (snapshot.price / 100).toFixed(2)), priceTouched: base?.priceTouched ?? false,
+      reviewed: false, confidence: result.reading.confidence, source, photo,
+      notes: ext ? "Dados da TCGdex: confira o nome, coleção e categoria antes de confirmar."
+        : source === "local" && !result.reading.number ? `A leitura local não encontrou o número da carta. ${ask}`
+        : source === "local" && !result.selectedId ? (result.candidates.length ? "Leitura local sem correspondência única. Escolha o cadastro ou use “Ler com IA”." : `Número lido localmente, sem cadastro correspondente. ${ask}`)
+        : result.candidates.length ? "" : "Novo cadastro: confira os dados; a TCGdex não encontrou correspondência.",
     };
     const selected = result.candidates.find((c) => c.id === result.selectedId);
     if (selected) entry = choose(entry, selected);
-    setEntries((prev) => [entry, ...prev]);
+    return entry;
   };
+  // Photos are kept only on the latest local readings, for “Ler com IA”.
+  const add = (entry: Entry) => setEntries((prev) => [entry, ...prev.map((e, i) => i >= 29 && e.photo ? { ...e, photo: null } : e)]);
   const scanMutation = useMutation({ mutationFn: scan });
+  const resolveMutation = useMutation({ mutationFn: resolve });
   const searchMutation = useMutation({ mutationFn: search });
   const saveMutation = useMutation({ mutationFn: confirm, retry: false });
-  const busy = scanMutation.isPending || saveMutation.isPending || uncertain || searchMutation.isPending;
-  const camera = useScannerCamera((image) => { void analyze(image); }, busy || !locked || entries.length >= 500 || review);
+  const busy = reading || scanMutation.isPending || saveMutation.isPending || uncertain || searchMutation.isPending;
+  const camera = useScannerCamera((image, areas) => { void analyze(image, areas); }, busy || !locked || entries.length >= 500 || review);
   useEffect(() => { if (entries.length) { quantityRef.current?.focus(); quantityRef.current?.select(); } }, [entries[0]?.key]);
   useEffect(() => {
     if (!entries.length) return;
     const prevent = (event: BeforeUnloadEvent) => { event.preventDefault(); };
     window.addEventListener("beforeunload", prevent); return () => window.removeEventListener("beforeunload", prevent);
   }, [entries.length]);
-  async function analyze(image: string) {
+  async function readAi(image: string, snapshot: ScannerDefaults) {
+    const result = await scanMutation.mutateAsync({ data: { image, defaults: snapshot } });
+    setUsage((u) => ({ ...u, ai: u.ai + 1 }));
+    // No card in the marked area: add nothing and keep reading at the next change.
+    if (result.reading.name.trim() || result.reading.number.trim()) return result;
+    setFailed(true); setMessage("Nenhuma carta legível na área marcada. Ajuste a posição ou a luz e troque a carta para ler de novo.");
+    return null;
+  }
+  async function analyze(image: string, areas: ScannerAreas | null) {
     if (working.current || busy || !locked || entries.length >= 500) return;
-    working.current = true; setMessage("");
+    working.current = true; setMessage(""); setReading(true);
     const snapshot = { ...defaults };
     try {
-      const result = await scanMutation.mutateAsync({ data: { image, defaults: snapshot } });
-      // No card in the marked area: add nothing and keep reading at the next change.
-      if (!result.reading.name.trim() && !result.reading.number.trim()) { setFailed(true); setMessage("Nenhuma carta legível na área marcada. Ajuste a posição ou a luz e troque a carta para ler de novo."); }
-      else add(result, snapshot);
+      let local: ScanResult | null = null;
+      if (mode !== "ai") {
+        try {
+          const ocr = areas ? await readScannerNumber(areas) : null;
+          if (ocr) local = await resolveMutation.mutateAsync({ data: { ...ocr, external: mode === "local", defaults: snapshot } });
+        } catch (e) {
+          // In Auto, a local reading failure is not a stop: the AI reading takes over.
+          if (mode === "local") throw new Error(e instanceof Error && /administradores|consultar/.test(e.message) ? e.message : "Não foi possível carregar a leitura local. Confira a conexão ou use outro modo de leitura.");
+        }
+      }
+      if (scannerNeedsAi(mode, local ? { number: local.reading.number, selectedId: local.selectedId } : null)) {
+        const result = await readAi(image, snapshot);
+        if (result) add(build(result, snapshot, "ai", null));
+      } else {
+        setUsage((u) => ({ ...u, local: u.local + 1 }));
+        add(build(local ?? { reading: { name: "", number: "", collection: "", confidence: 0 }, candidates: [], selectedId: null, external: null }, snapshot, "local", image));
+      }
     }
     catch (e) { camera.setAuto(false); setFailed(true); setMessage(`${e instanceof Error ? e.message : "Não foi possível ler a carta."} A captura automática foi pausada.`); }
+    finally { working.current = false; setReading(false); }
+  }
+  async function readWithAi(entry: Entry) {
+    if (!entry.photo || working.current || busy) return;
+    working.current = true; setMessage("");
+    try {
+      const result = await readAi(entry.photo, entry.defaults);
+      if (result) setEntries((prev) => prev.map((e) => e.key === entry.key ? build(result, entry.defaults, "ai", null, entry) : e));
+    }
+    catch (e) { setFailed(true); setMessage(e instanceof Error ? e.message : "Não foi possível ler a carta."); }
     finally { working.current = false; }
   }
   async function upload(file: File) {
@@ -84,8 +125,10 @@ function ScannerPage() {
       const bitmap = await createImageBitmap(file), canvas = document.createElement("canvas");
       const scale = Math.min(1, 1100 / Math.max(bitmap.width, bitmap.height));
       canvas.width = Math.round(bitmap.width * scale); canvas.height = Math.round(bitmap.height * scale);
-      canvas.getContext("2d")?.drawImage(bitmap,0,0,canvas.width,canvas.height); bitmap.close();
-      await analyze(canvas.toDataURL("image/jpeg", .85));
+      canvas.getContext("2d")?.drawImage(bitmap,0,0,canvas.width,canvas.height);
+      // A sent photo is read as the whole card: the number is searched in its bottom corners.
+      const areas = cropScannerAreas(bitmap, 0, 0, bitmap.width, bitmap.height); bitmap.close();
+      await analyze(canvas.toDataURL("image/jpeg", .85), areas);
     } catch { setFailed(true); setMessage("Não foi possível abrir a foto. Use JPG ou PNG."); }
     finally { if (fileRef.current) fileRef.current.value = ""; }
   }
@@ -136,7 +179,7 @@ function ScannerPage() {
           {!camera.active && <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-muted-foreground"><Camera className="h-10 w-10" /><span className="text-sm">Webcam ou câmera do celular</span></div>}
           {camera.active && <div className="pointer-events-none absolute border-2 border-primary rounded-lg" style={{ left: `${(100-camera.geometry.width)/2}%`, top: `${(100-camera.geometry.height)/2}%`, width: `${camera.geometry.width}%`, height: `${camera.geometry.height}%` }} />}
           {camera.active && !locked && <div className="absolute inset-x-0 bottom-0 bg-background/90 p-3 text-center text-sm font-medium">Clique em “Fixar lote” para começar a ler as cartas.</div>}
-          {scanMutation.isPending && <div className="absolute inset-0 bg-background/80 flex items-center justify-center gap-2"><Loader2 className="h-5 w-5 animate-spin" />Lendo carta…</div>}
+          {(reading || scanMutation.isPending) && <div className="absolute inset-0 bg-background/80 flex items-center justify-center gap-2"><Loader2 className="h-5 w-5 animate-spin" />{scanMutation.isPending ? "Lendo carta com IA…" : "Lendo número da carta…"}</div>}
         </div>
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" disabled={busy} onClick={async () => { if (camera.active) camera.stop(); else { await camera.start(); try { setDevices((await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === "videoinput")); } catch {} } }}>{camera.active ? "Desligar câmera" : "Ligar câmera"}</Button>
@@ -145,10 +188,13 @@ function ScannerPage() {
           <input aria-label="Foto da carta" ref={fileRef} type="file" accept="image/*" className="hidden" onChange={(e) => { const file = e.target.files?.[0]; if (file) void upload(file); }} />
         </div>
         {devices.length > 1 && <label className="text-sm">Câmera<select className={field} aria-label="Selecionar câmera" disabled={busy} onChange={(e) => { void camera.start(e.target.value); }}>{devices.map((d) => <option key={d.deviceId} value={d.deviceId}>{d.label || "Câmera"}</option>)}</select></label>}
+        <label className="block text-sm space-y-1">Modo de leitura<select aria-label="Modo de leitura" className={field} disabled={busy} value={mode} onChange={(e) => setMode(e.target.value as ScannerMode)}>{SCANNER_MODES.map((v) => <option key={v} value={v}>{SCANNER_MODE_LABEL[v]}</option>)}</select></label>
+        <p className="text-xs text-muted-foreground">{mode === "auto" ? "Lê o número no próprio aparelho, sem créditos. A IA só entra quando o número não é lido ou não há um único cadastro correspondente." : mode === "local" ? "Nunca usa IA sozinho. Cartas não resolvidas ficam na revisão, com o botão “Ler com IA”." : "Toda captura é enviada para a IA e usa créditos."}</p>
+        <p role="status" aria-label="Uso nesta sessão" className="text-xs font-medium">Nesta sessão: {usage.local} leitura(s) local(is) sem crédito · {usage.ai} leitura(s) com IA</p>
         <label className="flex gap-2 items-center text-sm"><input type="checkbox" checked={camera.auto} onChange={(e) => camera.setAuto(e.target.checked)} />Captura automática (carta parada por 0,6 segundo)</label>
         <p role="status" className="text-sm text-muted-foreground">{!camera.active ? "Ligue a câmera para começar." : !locked ? "Fixe o lote para liberar a leitura." : !camera.auto ? "Captura automática desligada: use o botão Capturar ou a tecla Espaço." : camera.status}</p>
         {camera.error && <p role="alert" className="text-sm text-destructive">{camera.error}</p>}
-        <div className="rounded-lg bg-muted/50 p-3 text-xs text-muted-foreground space-y-2"><p>Fixe o lote, ligue a câmera e coloque uma carta inteira dentro da marcação. Com a captura automática marcada, a leitura acontece sozinha quando a carta fica parada.</p><p>O beep confirma a captura. Espere a leitura terminar e troque a carta. Espaço também funciona com pedal USB, inclusive no campo de quantidade.</p><p>Cada leitura usa créditos de IA, mesmo quando a carta não é reconhecida. Nos testes, o uso ficou entre 0,01 e 0,03 crédito por leitura; o custo varia. Se houver falha, a captura automática pausa. Fotos são enviadas para reconhecimento, mas não viram imagens públicas do catálogo.</p></div>
+        <div className="rounded-lg bg-muted/50 p-3 text-xs text-muted-foreground space-y-2"><p>Fixe o lote, ligue a câmera e coloque uma carta inteira dentro da marcação. Com a captura automática marcada, a leitura acontece sozinha quando a carta fica parada.</p><p>O beep confirma a captura. Espere a leitura terminar e troque a carta. Espaço também funciona com pedal USB, inclusive no campo de quantidade.</p><p>A leitura local do número não usa créditos. Só as leituras com IA usam, mesmo quando a carta não é reconhecida: nos testes, entre 0,01 e 0,03 crédito por leitura; o custo varia. Se houver falha, a captura automática pausa. Só as fotos lidas com IA são enviadas para reconhecimento, e nenhuma vira imagem pública do catálogo.</p></div>
       </section>
       <section className="space-y-3 min-w-0" aria-label="Histórico do lote">
         <div className="flex flex-wrap justify-between items-center gap-2"><h2 className="font-semibold">Histórico do lote <span className="text-muted-foreground">({entries.length}/500)</span></h2><span className="text-xs text-muted-foreground">{entries.reduce((n,e) => n+e.quantity,0)} unidade(s)</span></div>
@@ -156,7 +202,7 @@ function ScannerPage() {
         {!entries.length && <div className="rounded-xl border border-dashed p-10 text-center text-muted-foreground"><ScanLine className="mx-auto h-7 w-7 mb-3" /><p>Nenhuma carta lida ainda.</p><p className="text-xs mt-2">Fixe o lote e capture a primeira carta.</p></div>}
         {entries.slice(0,visible).map((entry,index) => <article key={entry.key} aria-label={`Leitura ${entry.name || "sem nome"}`} className="rounded-xl border bg-card p-3 space-y-3">
           <div className="flex gap-3"><div className="w-14 h-20 shrink-0 rounded bg-muted overflow-hidden">{entry.image ? <img src={entry.image} alt={entry.name} className="h-full w-full object-contain" loading="lazy" onError={(e) => { e.currentTarget.style.visibility="hidden"; }} /> : <ScanLine className="w-6 h-6 m-4 text-muted-foreground" />}</div><div className="min-w-0 flex-1"><h3 className="font-semibold break-words">{entry.name || "Carta não identificada"} <span className="text-xs text-muted-foreground">#{entry.number}</span></h3><p className="text-xs text-muted-foreground break-words">{entry.collection}</p><span className={`inline-flex text-xs rounded-full px-2 py-1 mt-1 ${entry.sourceId ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground"}`}>{entry.sourceId ? "Catálogo existente" : entry.candidates.length ? "Selecionar correspondência" : "Novo Cadastro"}</span></div><Button variant="ghost" size="icon" disabled={busy} aria-label={`Remover ${entry.name || "carta"} do lote`} onClick={() => setEntries((prev) => prev.filter((e) => e.key !== entry.key))}><Trash2 className="h-4 w-4" /></Button></div>
-          <p className="text-xs text-muted-foreground">{entry.defaults.language} · {entry.defaults.finish} · {entry.defaults.condition} · Leitura {Math.round(entry.confidence * 100)}%</p>
+          <p className="text-xs text-muted-foreground">{entry.defaults.language} · {entry.defaults.finish} · {entry.defaults.condition} · {entry.source === "local" ? "Leitura local (sem crédito)" : `Leitura com IA ${Math.round(entry.confidence * 100)}%`}</p>
           <div className="grid grid-cols-2 gap-3"><label className="text-xs space-y-1">Quantidade<Input ref={index===0 ? quantityRef : undefined} aria-label={`Quantidade de ${entry.name || "carta"}`} type="number" min={1} max={10000} disabled={busy} value={entry.quantity} onChange={(e) => update(entry.key,{ quantity: Math.min(10000,Math.max(1,Number(e.target.value)||1)) })} /></label><label className="text-xs space-y-1">Preço (R$)<Input aria-label={`Preço de ${entry.name || "carta"}`} inputMode="decimal" placeholder="Sem preço" disabled={busy} value={entry.priceText} onChange={(e) => update(entry.key,{ priceText: e.target.value, priceTouched: true })} /></label></div>
           {!entry.reviewed && <div className="space-y-2 border-t pt-3">
             <Input aria-label="Nome da carta" value={entry.name} disabled={busy} onChange={(e) => update(entry.key,{ name:e.target.value,sourceId:null })} placeholder="Nome da carta" />
@@ -166,6 +212,7 @@ function ScannerPage() {
           {entry.candidates.length > 0 && <label className="block text-xs space-y-1">Cadastro correspondente<select aria-label={`Cadastro correspondente de ${entry.name || "carta"}`} className={field} disabled={busy} value={entry.sourceId ?? ""} onChange={(e) => { const candidate = entry.candidates.find((c) => c.id===e.target.value); if (candidate) update(entry.key,choose(entry,candidate)); else update(entry.key,{sourceId:null,reviewed:false}); }}><option value="">Revise / escolha um cadastro</option>{entry.candidates.map((c) => <option key={c.id} value={c.id}>{c.name} · {c.collection} · #{c.card_number} · {c.language} · {c.finish} · {c.condition}{c.liga_subcategory ? ` · ${c.liga_subcategory}` : ""} · Estoque {c.stock}</option>)}</select></label>}
           {!entry.sourceId && <><label className="block text-xs">Categoria<select aria-label="Categoria da carta" className={field} disabled={busy} value={entry.category} onChange={(e) => update(entry.key,{category:e.target.value as Entry["category"],reviewed:false})}>{["Pokémon","Treinador","Energia"].map((v) => <option key={v}>{v}</option>)}</select></label><label className="flex gap-2 items-start text-xs"><input type="checkbox" disabled={busy || !entry.name || !entry.number || !entry.collection} checked={entry.reviewed} onChange={(e) => update(entry.key,{reviewed:e.target.checked})} />Revisei os dados e autorizo este novo cadastro.</label></>}
           {entry.notes && <p className="text-xs text-muted-foreground">{entry.notes}</p>}
+          {entry.photo && <Button size="sm" variant="outline" disabled={busy} aria-label={`Ler ${entry.name || "carta"} com IA`} onClick={() => { void readWithAi(entry); }}><Sparkles className="h-4 w-4" />Ler com IA</Button>}
           {entry.sourceId && <p className="text-xs text-muted-foreground">A confirmação soma ao estoque da variante travada; se ela não existir, será criada preservando o cadastro original.</p>}
         </article>)}
         {entries.length>visible && <Button variant="outline" disabled={busy} onClick={() => setVisible((n) => n+25)}>Mostrar mais leituras</Button>}

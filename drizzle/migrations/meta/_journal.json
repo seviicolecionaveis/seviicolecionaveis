@@ -582,6 +582,13 @@
       "when": 1798511048704,
       "tag": "0082_card_scanner_atomic_batches",
       "breakpoints": true
+    },
+    {
+      "idx": 83,
+      "version": "7",
+      "when": 1798631008976,
+      "tag": "0083_cards_number_indexes",
+      "breakpoints": true
     }
   ]
 }

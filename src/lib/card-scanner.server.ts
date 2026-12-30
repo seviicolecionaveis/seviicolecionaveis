@@ -2,7 +2,7 @@ import { z } from "zod";
 import { GatewayError, streamChatCompletion } from "@lovable.dev/ai-gateway";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
-import { scannerMatch, scannerNormalize, scannerNumber, type ScannerCandidate, type ScannerDefaults } from "./card-scanner";
+import { resolveScannerNumber, scannerMatch, scannerNormalize, scannerNumber, scannerNumberVariants, type ScannerCandidate, type ScannerDefaults } from "./card-scanner";
 
 const readingSchema = z.object({ name: z.string(), number: z.string(), collection: z.string(), confidence: z.number().min(0).max(1) });
 export type ScannerReading = z.infer<typeof readingSchema>;
@@ -79,6 +79,19 @@ export async function findScannerCards(db: SupabaseClient<Database>, reading: Sc
   const certain = ranked.filter((c) => scannerMatch(c, reading).certain);
   const identities = new Set(certain.map((c) => `${c.name}|${c.collection}|${c.card_number}|${c.liga_subcategory ?? ""}`));
   return { candidates, selectedId: reading.confidence >= .75 && identities.size === 1 && ranked.length < 60 ? certain[0]?.id ?? null : null };
+}
+/** Zero-AI path: the catalog is searched only by the printed number (indexed), then by set code or printed total. */
+export async function findScannerCardsByNumber(db: SupabaseClient<Database>, ocr: { number: string; setCode: string }, defaults: ScannerDefaults) {
+  const numbers = scannerNumberVariants(ocr.number), totals = scannerNumberVariants(ocr.number.split("/")[1] ?? "");
+  if (!numbers.length) return { candidates: [] as ScannerCandidate[], selectedId: null as string | null };
+  // Exact number/total pairs first; bare or differently written numbers only matter when the set code was read.
+  const filters = numbers.flatMap((n) => totals.map((t) => `card_number.eq.${n}/${t}`));
+  if (ocr.setCode || !filters.length) filters.push(...numbers.flatMap((n) => [`card_number.eq.${n}`, `card_number.like.${n}/%`]));
+  const { data, error } = await db.from("cards").select(columns).or(filters.join(",")).order("id").limit(200);
+  if (error) throw new Error("Não foi possível consultar suas cartas. Nenhum estoque foi alterado.");
+  const resolved = resolveScannerNumber(data ?? [], ocr, defaults);
+  // A capped answer may hide another card with the same number.
+  return (data?.length ?? 0) >= 200 ? { ...resolved, selectedId: null } : resolved;
 }
 const tcgCard = z.object({ name: z.string(), localId: z.string(), image: z.string().optional(), category: z.string().optional(), set: z.object({ id: z.string(), name: z.string(), cardCount: z.object({ official: z.number() }).optional() }) });
 export async function scannerTcgLookup(reading: ScannerReading, language: string) {

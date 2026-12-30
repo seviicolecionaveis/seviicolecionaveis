@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { advanceStability, emptyStability } from "@/lib/card-scanner";
+import { cropScannerAreas, type ScannerAreas } from "@/lib/scanner-ocr";
 
-export function useScannerCamera(onCapture: (image: string) => void, busy: boolean) {
+export function useScannerCamera(onCapture: (image: string, areas: ScannerAreas) => void, busy: boolean) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const callback = useRef(onCapture); callback.current = onCapture;
@@ -19,7 +20,7 @@ export function useScannerCamera(onCapture: (image: string) => void, busy: boole
   const start = async (deviceId?: string) => {
     setError(""); stop();
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: deviceId ? { deviceId: { exact: deviceId } } : { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } } });
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: deviceId ? { deviceId: { exact: deviceId } } : { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } } });
       streamRef.current = stream;
       const video = videoRef.current;
       if (!video) { stop(); return; }
@@ -46,7 +47,8 @@ export function useScannerCamera(onCapture: (image: string) => void, busy: boole
       oscillator.frequency.value = 880; gain.gain.value = .06; oscillator.connect(gain); gain.connect(audio.destination);
       oscillator.start(); oscillator.stop(audio.currentTime + .09); oscillator.onended = () => { void audio.close(); };
     } catch { /* Sound permission is optional. */ }
-    callback.current(canvas.toDataURL("image/jpeg", .85));
+    // Full-resolution corners for the local number reading, taken from the same stable frame.
+    callback.current(canvas.toDataURL("image/jpeg", .85), cropScannerAreas(video, (video.videoWidth - w) / 2, (video.videoHeight - h) / 2, w, h));
   }, []);
   useEffect(() => {
     if (!active || !auto) return;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { advanceStability, emptyStability, scannerBatchSchema, scannerMatch, scannerNumber, scannerPrice, type ScannerCandidate } from "./card-scanner";
+import { parseScannerOcr, resolveScannerNumber, scannerNeedsAi, scannerNumberVariants, advanceStability, emptyStability, scannerBatchSchema, scannerMatch, scannerNumber, scannerPrice, type ScannerCandidate } from "./card-scanner";
 const a = Array.from({ length: 64 }, (_, i) => i % 2 ? 200 : 50);
 const b = a.map((n) => n + 30);
 const defaults = { language: "Português" as const, finish: "Foil" as const, condition: "NM" as const, price: null };
@@ -31,5 +31,41 @@ describe("Scanner site attributes and capture start", () => {
     expect(scannerMatch(candidate, { name: "Pikachu", number: "001/100", collection: "" }).certain).toBe(true);
     expect(scannerMatch(candidate, { name: "Pikachu", number: "001/120", collection: "" }).certain).toBe(false);
     expect(scannerMatch(candidate, { name: "Raichu", number: "001/100", collection: "" }).certain).toBe(false);
+  });
+});
+describe("Scanner local reading before AI", () => {
+  const pt = { ...candidate, card_number: "045/165", collection: "MEG - Mega Evolução" };
+  const en = { ...pt, id: "00000000-0000-4000-8000-000000000002", language: "Inglês" };
+  const other = { ...pt, id: "00000000-0000-4000-8000-000000000003", name: "Eevee", collection: "MEW - 151" };
+  it("calls AI only without a valid local number or without one unambiguous catalog match", () => {
+    expect(scannerNeedsAi("auto", null)).toBe(true);
+    expect(scannerNeedsAi("auto", { number: "045/165", selectedId: null })).toBe(true);
+    expect(scannerNeedsAi("auto", { number: "045/165", selectedId: pt.id })).toBe(false);
+    expect(scannerNeedsAi("local", null)).toBe(false);
+    expect(scannerNeedsAi("ai", { number: "045/165", selectedId: pt.id })).toBe(true);
+  });
+  it("reads the printed number and set code from OCR text and rejects numbers without a total", () => {
+    expect(parseScannerOcr("Illus. Someone\nG MEG PT 045/165 x")).toEqual({ number: "045/165", setCode: "MEG" });
+    expect(parseScannerOcr("lw 20/149 2017 Pokemon")).toEqual({ number: "20/149", setCode: "" });
+    expect(parseScannerOcr("SVI EN045/198")).toEqual({ number: "045/198", setCode: "SVI" });
+    expect(parseScannerOcr("TG02/TG30")).toEqual({ number: "TG02/TG30", setCode: "" });
+    expect(parseScannerOcr("2025 Pokemon / Nintendo 045")).toBeNull();
+  });
+  it("searches the number with and without leading zeros and only before the slash", () => {
+    expect(scannerNumberVariants("045/165")).toEqual(["045", "45"]);
+    expect(scannerNumberVariants("7/100")).toEqual(["7", "007"]);
+    expect(scannerNumberVariants("TG02/TG30")).toEqual(["TG02"]);
+  });
+  it("selects one identity by set code or printed total, preferring the locked language and finish", () => {
+    const foil = { ...pt, id: "00000000-0000-4000-8000-000000000004", finish: "Foil" };
+    expect(resolveScannerNumber([en, pt, foil], { number: "45/165", setCode: "" }, defaults).selectedId).toBe(foil.id);
+    expect(resolveScannerNumber([pt, other], { number: "045/165", setCode: "MEG" }, defaults).selectedId).toBe(pt.id);
+    expect(resolveScannerNumber([en], { number: "045/165", setCode: "" }, defaults).selectedId).toBe(en.id);
+  });
+  it("leaves the choice open when the number is ambiguous or the total or set code differs", () => {
+    expect(resolveScannerNumber([pt, other], { number: "045/165", setCode: "" }, defaults).selectedId).toBeNull();
+    expect(resolveScannerNumber([pt], { number: "045/198", setCode: "" }, defaults).selectedId).toBeNull();
+    expect(resolveScannerNumber([pt], { number: "045/165", setCode: "SVI" }, defaults).selectedId).toBeNull();
+    expect(resolveScannerNumber([pt], { number: "046/165", setCode: "" }, defaults).candidates).toEqual([]);
   });
 });

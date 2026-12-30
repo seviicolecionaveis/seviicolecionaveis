@@ -11,3 +11,7 @@
 
 - Quotes use dedicated requests/items/capabilities and service-only atomic operations; admin functions recheck the caller's live role. Public link reads require a hashed capability and never expose all quotes.
 - Atomic quote checkout locks the quotation, checks expiry/terms/selected items, and creates one existing order with custom item IDs and stock_decremented=true; existing payments check quote terms and expiry. A selected quote is not paid until the existing order is confirmed paid.
+
+# Card scanner
+
+- Scanner number OCR runs only in the browser (src/lib/scanner-ocr.ts, tesseract.js via dynamic import, two agreeing passes); resolveScannerCard matches the printed number in cards without AI and scanCard is the fallback decided by scannerNeedsAi, so AI credits are spent only on unresolved cards.
