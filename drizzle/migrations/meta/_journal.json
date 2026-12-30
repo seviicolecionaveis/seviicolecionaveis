@@ -596,6 +596,13 @@
       "when": 1798651576417,
       "tag": "0084_scanner_all_catalog_attributes",
       "breakpoints": true
+    },
+    {
+      "idx": 85,
+      "version": "7",
+      "when": 1798651674038,
+      "tag": "0085_scanner_explicit_batch_confirmation",
+      "breakpoints": true
     }
   ]
 }

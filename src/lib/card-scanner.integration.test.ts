@@ -20,6 +20,7 @@ describe.skipIf(process.env["SCANNER_TEST_POSTGRES"] !== "1")("Scanner atomic lo
       INSERT INTO cards(id,name,card_number,collection,language,finish,condition,stock,base_price_cents,category,event_reserved) VALUES('${source}','Pikachu','001/100','TEST','Português','Normal','NM',10,200,'Pokémon',2);`);
     sql(readFileSync("drizzle/migrations/0082_card_scanner_atomic_batches.sql","utf8"));
     sql(readFileSync("drizzle/migrations/0084_scanner_all_catalog_attributes.sql","utf8"));
+    sql(readFileSync("drizzle/migrations/0085_scanner_explicit_batch_confirmation.sql","utf8"));
   });
   it("creates a variant from trusted catalog identity without modifying the original variant or reservations", () => { call([row()]); expect(sql(`select name||':'||card_number||':'||stock||':'||base_price_cents from cards where language='Inglês'`)).toBe("Pikachu:001/100:2:50"); expect(sql(`select stock||':'||base_price_cents||':'||event_reserved from cards where id='${source}'`)).toBe("10:200:2"); });
   it("sums repeated readings into one existing variant", () => { call([row(),row({quantity:3})]); expect(sql("select stock from cards where language='Inglês'")).toBe("7"); expect(sql("select count(*) from cards")).toBe("2"); });
