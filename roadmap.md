@@ -175,5 +175,5 @@
 
 ## Scanner com leitura local antes da IA — 30/12/2026
 - [x] Índices por número e coleção + número; leitura local do número (sem créditos), busca por número no catálogo, três modos de leitura e botão "Ler com IA"; 26 testes passaram e câmera simulada resolveu Pikachu 043/128 sem chamada de IA.
-- [ ] Confirmação do lote ainda recusa acabamentos/condições fora de Normal/Foil/Reverse Foil/Promo e NM/SP/MP/HP; aguarda resposta da usuária.
+- [x] Confirmação do lote liberada para todos os acabamentos e condições do catálogo, mantendo validação pelos enums, acesso administrativo e idempotência.
 - Leitura local não homologada na câmera física da loja; cartas com reflexo ou número pequeno caem na IA.

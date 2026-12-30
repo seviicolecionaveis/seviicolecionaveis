@@ -589,6 +589,13 @@
       "when": 1798631008976,
       "tag": "0083_cards_number_indexes",
       "breakpoints": true
+    },
+    {
+      "idx": 84,
+      "version": "7",
+      "when": 1798651576417,
+      "tag": "0084_scanner_all_catalog_attributes",
+      "breakpoints": true
     }
   ]
 }
