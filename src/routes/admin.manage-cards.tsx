@@ -503,15 +503,21 @@ function AdminCardsManagePage() {
       image: quickForm.image.trim(),
     };
     if (opts?.asNew) {
-      const { error: insErr } = await supabase.from("cards").insert({ ...payload, created_by: user?.id ?? null } as any);
+      const { data: insertedRow, error: insErr } = await supabase
+        .from("cards")
+        .insert({ ...payload, created_by: user?.id ?? null } as any)
+        .select("*")
+        .single();
       setQuickSaving(false);
       if (insErr) {
         setQuickMsg({ type: "err", text: insErr.message.includes("duplicate") ? "Essa variante já existe (mude acabamento, idioma ou condição)." : insErr.message });
         return;
       }
-      setQuickMsg({ type: "ok", text: "Nova variante criada!" });
+      setRows((prev) => [...prev, insertedRow as CardRow]);
+      setQuickEditId(null);
+      setQuickMsg(null);
+      toast.success("Nova variante criada!");
       invalidateCardsCache();
-      await load();
       return;
     }
     const { error } = await supabase.from("cards").update(payload).eq("id", id);
