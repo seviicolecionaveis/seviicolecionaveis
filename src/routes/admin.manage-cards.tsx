@@ -15,6 +15,7 @@ import { IllustratorCombobox } from "@/components/admin/IllustratorCombobox";
 import { useCustomCollections } from "@/lib/custom-collections";
 import { Button } from "@/components/ui/button";
 import { useIllustrators } from "@/lib/illustrators";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 
 export const Route = createFileRoute("/admin/manage-cards")({
   head: () => ({ meta: [{ title: "Gerenciar cartas — Admin" }] }),
@@ -1137,23 +1138,23 @@ function AdminCardsManagePage() {
               </div>
               <div className={viewMode === "grid" ? "grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5" : "space-y-2"}>
               {filtered.map((r) => (
-                <div key={r.id} className={`relative ${quickEditId === r.id ? "col-span-full flex flex-col gap-3 md:flex-row md:items-start" : ""}`}>
-                  <div className={(viewMode === "grid" || quickEditId === r.id)
-                    ? `flex flex-col gap-2 rounded border bg-card p-2 ${quickEditId === r.id ? "w-full md:w-56 md:shrink-0" : "h-full"} ${selectedIds.has(r.id) ? "border-destructive" : "border-border"}`
+                <div key={r.id} className="relative">
+                  <div className={viewMode === "grid"
+                    ? `flex flex-col gap-2 rounded border bg-card p-2 h-full ${selectedIds.has(r.id) ? "border-destructive" : "border-border"}`
                     : `flex items-center gap-3 rounded border bg-card px-3 py-2 ${selectedIds.has(r.id) ? "border-destructive" : "border-border"}`}>
-                    <label className={`flex shrink-0 cursor-pointer items-center justify-center ${(viewMode === "grid" || quickEditId === r.id) ? "self-start gap-2 text-[10px]" : "h-8 w-8"}`} title="Selecionar para remover do estoque">
+                    <label className={`flex shrink-0 cursor-pointer items-center justify-center ${viewMode === "grid" ? "self-start gap-2 text-[10px]" : "h-8 w-8"}`} title="Selecionar para remover do estoque">
                       <input
                         type="checkbox"
                         className="h-4 w-4"
                         checked={selectedIds.has(r.id)}
                         onChange={() => toggleSelected(r.id)}
                       />
-                      {(viewMode === "grid" || quickEditId === r.id) && <span>Selecionar</span>}
+                      {viewMode === "grid" && <span>Selecionar</span>}
                     </label>
                     {r.image ? (
-                      <img src={r.image} alt={r.name} className={(viewMode === "grid" || quickEditId === r.id) ? `aspect-[5/7] object-contain rounded bg-secondary ${quickEditId === r.id ? "mx-auto w-40" : "w-full"}` : "w-10 h-14 object-contain rounded shrink-0 bg-secondary"} loading="lazy" />
+                      <img src={r.image} alt={r.name} className={viewMode === "grid" ? `aspect-[5/7] object-contain rounded bg-secondary w-full` : "w-10 h-14 object-contain rounded shrink-0 bg-secondary"} loading="lazy" />
                     ) : (
-                      <div className={(viewMode === "grid" || quickEditId === r.id) ? `aspect-[5/7] rounded bg-secondary ${quickEditId === r.id ? "mx-auto w-40" : "w-full"}` : "w-10 h-14 rounded bg-secondary shrink-0"} />
+                      <div className={viewMode === "grid" ? `aspect-[5/7] rounded bg-secondary w-full` : "w-10 h-14 rounded bg-secondary shrink-0"} />
                     )}
                     <div className="flex-1 min-w-0">
                       <p className={`text-sm font-semibold ${viewMode === "grid" ? "line-clamp-2" : "truncate"}`}>{r.name}</p>
@@ -1169,18 +1170,20 @@ function AdminCardsManagePage() {
                       </p>
                     </div>
 
-                    <div className={`text-xs shrink-0 ${(viewMode === "grid" || quickEditId === r.id) ? "flex justify-between" : "text-right"}`}>
+                    <div className={`text-xs shrink-0 ${viewMode === "grid" ? "flex justify-between" : "text-right"}`}>
                       <p>Estoque: <strong>{r.stock}</strong></p>
                       <p className="text-muted-foreground">
                         {r.base_price_cents != null ? `R$ ${(r.base_price_cents / 100).toFixed(2)}` : "—"}
                       </p>
                     </div>
-                    <div className={`flex gap-1 ${(viewMode === "grid" || quickEditId === r.id) ? "flex-wrap" : "shrink-0"}`}>
+                    <div className={`flex gap-1 ${viewMode === "grid" ? "flex-wrap" : "shrink-0"}`}>
                     <button
                       onClick={() => openQuickEdit(r)}
-                      className={`rounded border px-2 py-1.5 text-[10px] font-bold hover:bg-secondary ${quickEditId === r.id ? "border-primary bg-primary text-primary-foreground" : "border-border"}`}
+                      aria-haspopup="dialog"
+                      aria-expanded={quickEditId === r.id}
+                      className="rounded border border-border px-2 py-1.5 text-[10px] font-bold hover:bg-secondary"
                     >
-                      {quickEditId === r.id ? "▲ Recolher" : "▼ Expandir"}
+                      Expandir
                     </button>
                     <button
                       onClick={() => handleEdit(r)}
@@ -1199,9 +1202,21 @@ function AdminCardsManagePage() {
                     </div>
                   </div>
                   {quickEditId === r.id && (
-                    <div className="min-w-0 flex-1 rounded-lg border border-primary/40 bg-card p-4 shadow-lg">
-                      <div className="mb-3 flex items-center justify-between gap-2">
-                        <p className="text-xs font-bold uppercase tracking-wide">Edição rápida</p>
+                    <Dialog
+                      open
+                      onOpenChange={(open) => {
+                        if (!open) {
+                          setQuickEditId(null);
+                          setQuickMsg(null);
+                        }
+                      }}
+                    >
+                    <DialogContent className="max-h-[90dvh] w-[calc(100%-2rem)] max-w-5xl gap-0 overflow-y-auto p-4 sm:p-6">
+                      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 pr-8">
+                        <div className="min-w-0">
+                          <DialogTitle className="text-xs font-bold uppercase tracking-wide">Edição rápida</DialogTitle>
+                          <DialogDescription className="mt-1 break-words text-xs">{r.name} · {r.collection}</DialogDescription>
+                        </div>
                         <button
                           type="button"
                           onClick={() => setQuickMore((v) => !v)}
@@ -1396,7 +1411,8 @@ function AdminCardsManagePage() {
                           </span>
                         )}
                       </div>
-                    </div>
+                    </DialogContent>
+                    </Dialog>
                   )}
                 </div>
               ))}
